@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\PaketRetur;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * DashboardAnalyticsService - Aggregation logic for Atasan dashboard.
+ *
+ * Handles:
+ *   - Kerugian trend over time (daily/weekly/monthly)
+ *   - Platform distribution (retur count + kerugian per platform)
+ *   - Top returning customers (by nama_pelanggan)
+ *   - All-time summary totals
+ *
+ * Uses PHP-side aggregation for database-agnostic compatibility
+ * (works with both MySQL and SQLite for testing).
+ *
+ * Per context.md Section 4: Atasan dashboard features
+ */
+class DashboardAnalyticsService
+{
+    /**
+     * Get kerugian trend over time.
+     *
+     * @param string $period 'daily' | 'weekly' | 'monthly'
+     * @param Carbon|null $from Start date (default: 30 days ago)
+     * @param Carbon|null $to End date (default: today)
+     * @return array{period: string, data: array, from: string, to: string}
+     */
+    public function getKerugianTrend(
+        string $period = 'monthly',
+        ?Carbon $from = null,
+        ?Carbon $to = null
+    ): array {
+        $from = $from ?? Carbon::now('Asia/Jakarta')->subDays(30)->startOfDay();
+        $to = $to ?? Carbon::now('Asia/Jakarta')->endOfDay();
+
+        $pakets = PaketRetur::whereIn('status', [
+            PaketRetur::STATUS_TAHAP2_COMPLETED,
+            PaketRetur::STATUS_SYNCED,
+        ])
+            ->whereBetween('tanggal', [$from, $to])
+            ->get(['id', 'tanggal', 'total_kerugian']);
+
+        $grouped = [];
+        foreach ($pakets as $paket) {
+            $tanggal = $paket->tanggal instanceof Carbon
+                ? $paket->tanggal
+                : Carbon::parse($paket->tanggal);
+
+            $key = match ($period) {
+                'daily' => $tanggal->toDateString(),
+                'weekly' => $tanggal->startOfWeek()->toDateString(),
+                'monthly' => $tanggal->format('Y-m'),
+                default => $tanggal->format('Y-m'),
+            };
+
+            $label = match ($period) {
+                'daily' => $tanggal->toDateString(),
+                'weekly' => $tanggal->startOfWeek()->toDateString(),
+                'monthly' => $tanggal->format('M Y'),
+                default => $tanggal->format('M Y'),
+            };
+
+            if (!isset($grouped[$key])) {
+                $grouped[$key] = [
+                    'period_label' => $label,
+                    'paket_count' => 0,
+                    'total_kerugian' => 0.0,
+                ];
+            }
+
+            $grouped[$key]['paket_count']++;
+            $grouped[$key]['total_kerugian'] += (float) ($paket->total_kerugian ?? 0);
+        }
+
+        ksort($grouped);
+        $data = array_values($grouped);
+
+        return [
+            'period' => $period,
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'data' => $data,
+        ];
+    }
+
+    /**
+     * Get platform distribution - retur count and kerugian per platform.
+     *
+     * Uses paket_retur.total_kerugian (already computed at Tahap 2 finalization)
+     * for consistency with getKerugianTrend(), getTopCustomers(), and getSummary().
+     * Does NOT sum data_produk.kerugian_per_baris directly, to avoid row-multiplication
+     * from the join and to stay consistent with the single source of truth per paket.
+     *
+     * @return array{data: array, total_paket: int, total_kerugian: float}
+     */
+    public function getPlatformDistribution(): array
+    {
+        $data = DB::table('data_resi')
+            ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
+            ->join('enum_platform', 'data_resi.platform_id', '=', 'enum_platform.id')
+            ->whereIn('paket_retur.status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->selectRaw('enum_platform.id as platform_id')
+            ->selectRaw('enum_platform.nama as platform_nama')
+            ->selectRaw('COUNT(DISTINCT paket_retur.id) as paket_count')
+            ->selectRaw('COALESCE(SUM(paket_retur.total_kerugian), 0) as total_kerugian')
+            ->groupBy('enum_platform.id', 'enum_platform.nama')
+            ->orderByDesc('paket_count')
+            ->get()
+            ->toArray();
+
+        $totalPaket = (int) array_sum(array_column($data, 'paket_count'));
+        $totalKerugian = (float) array_sum(array_column($data, 'total_kerugian'));
+
+        return [
+            'data' => $data,
+            'total_paket' => $totalPaket,
+            'total_kerugian' => $totalKerugian,
+        ];
+    }
+
+    /**
+     * Get top returning customers by nama_pelanggan.
+     *
+     * @param int $limit Number of top customers to return (default: 10)
+     * @return array{data: array, total_distinct_customers: int}
+     */
+    public function getTopCustomers(int $limit = 10): array
+    {
+        $data = DB::table('data_resi')
+            ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
+            ->whereIn('paket_retur.status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->selectRaw('TRIM(UPPER(nama_pelanggan)) as customer_name')
+            ->selectRaw('COUNT(DISTINCT paket_retur.id) as return_count')
+            ->selectRaw('SUM(COALESCE(paket_retur.total_kerugian, 0)) as total_kerugian')
+            ->whereNotNull('nama_pelanggan')
+            ->where('nama_pelanggan', '!=', '')
+            ->groupByRaw('TRIM(UPPER(nama_pelanggan))')
+            ->orderByDesc('return_count')
+            ->limit($limit)
+            ->get()
+            ->toArray();
+
+        $totalDistinct = DB::table('data_resi')
+            ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
+            ->whereIn('paket_retur.status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->whereNotNull('nama_pelanggan')
+            ->where('nama_pelanggan', '!=', '')
+            ->selectRaw('COUNT(DISTINCT TRIM(UPPER(nama_pelanggan))) as total')
+            ->value('total');
+
+        return [
+            'data' => $data,
+            'total_distinct_customers' => (int) $totalDistinct,
+        ];
+    }
+
+    /**
+     * Get all-time summary totals for the dashboard overview.
+     *
+     * @return array{total_paket: int, total_kerugian: float, avg_kerugian_per_paket: float, bulan_ini_paket: int, bulan_ini_kerugian: float}
+     */
+    public function getSummary(): array
+    {
+        $now = Carbon::now('Asia/Jakarta');
+
+        $allTime = DB::table('paket_retur')
+            ->whereIn('status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->selectRaw('COUNT(*) as total_paket')
+            ->selectRaw('COALESCE(SUM(total_kerugian), 0) as total_kerugian')
+            ->first();
+
+        $thisMonth = DB::table('paket_retur')
+            ->whereIn('status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->whereYear('tanggal', $now->year)
+            ->whereMonth('tanggal', $now->month)
+            ->selectRaw('COUNT(*) as paket_count')
+            ->selectRaw('COALESCE(SUM(total_kerugian), 0) as total_kerugian')
+            ->first();
+
+        $totalPaket = (int) ($allTime->total_paket ?? 0);
+        $totalKerugian = (float) ($allTime->total_kerugian ?? 0);
+
+        return [
+            'total_paket' => $totalPaket,
+            'total_kerugian' => $totalKerugian,
+            'avg_kerugian_per_paket' => $totalPaket > 0
+                ? round($totalKerugian / $totalPaket, 2)
+                : 0.0,
+            'bulan_ini_paket' => (int) ($thisMonth->paket_count ?? 0),
+            'bulan_ini_kerugian' => (float) ($thisMonth->total_kerugian ?? 0),
+        ];
+    }
+}

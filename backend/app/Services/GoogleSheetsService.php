@@ -1,0 +1,438 @@
+<?php
+
+/**
+ * GoogleSheetsService
+ *
+ * Low-level Google Sheets API v4 wrapper.
+ * Wraps the google/apiclient library with service-account authentication.
+ *
+ * Key design:
+ * - Lazy initialization: credentials are validated only when first API call is made,
+ *   not when the service is constructed. This allows the system to run without
+ *   crashing when credentials are missing.
+ * - All public API methods throw RuntimeException on failure (not configured, auth
+ *   errors, rate limits, network errors) — callers decide how to handle.
+ *
+ * Usage:
+ *   $service = new GoogleSheetsService();
+ *   $service->appendRow($spreadsheetId, $sheetTitle, ['val1', 'val2']);
+ */
+
+namespace App\Services;
+
+use Google\Client;
+use Google\Service\Sheets;
+use Illuminate\Support\Facades\Log;
+
+class GoogleSheetsService
+{
+    /** Header row values for each sheet tab. */
+    public const HEADERS = [
+        'Tanggal',
+        'No. Resi',
+        'Kode Transit',
+        'Jenis Shipping',
+        'Ekspedisi',
+        'Platform',
+        'Brand',
+        'Kode Toko',
+        'Nama Pelanggan',
+        'Kota',
+        'Total Kerugian',
+        'Worker Tahap 1',
+        'Worker Tahap 2',
+        'Tahap 1 Selesai',
+        'Tahap 2 Selesai',
+    ];
+
+    private ?Sheets $sheets = null;
+
+    /**
+     * Ensure the service is configured with valid credentials.
+     * Lazy-initializes the Google Sheets client.
+     *
+     * Throws RuntimeException if credentials are missing or invalid.
+     */
+    public function ensureConfigured(): void
+    {
+        if ($this->sheets !== null) {
+            return;
+        }
+
+        $credentialsPath = config('services.google_sheets.credentials_path');
+
+        if (empty($credentialsPath) || !file_exists($credentialsPath)) {
+            throw new \RuntimeException(
+                'Google Sheets credentials not configured. ' .
+                'Please place your service-account JSON file and set ' .
+                'GOOGLE_SHEETS_CREDENTIALS_PATH in your .env file.'
+            );
+        }
+
+        $client = new Client();
+        $client->setAuthConfig($credentialsPath);
+        $client->addScope(Sheets::SPREADSHEETS);
+
+        $this->sheets = new Sheets($client);
+    }
+
+    /**
+     * Get the raw Sheets service instance.
+     * Initializes if needed.
+     *
+     * @throws \RuntimeException if not configured
+     */
+    public function getSheets(): Sheets
+    {
+        $this->ensureConfigured();
+        return $this->sheets;
+    }
+
+    /**
+     * Get the configured spreadsheet ID.
+     *
+     * @throws \RuntimeException if not configured
+     */
+    public function getSpreadsheetId(): string
+    {
+        $id = config('services.google_sheets.spreadsheet_id');
+
+        if (empty($id)) {
+            throw new \RuntimeException(
+                'Google Sheets spreadsheet ID not configured. ' .
+                'Please set GOOGLE_SHEETS_SPREADSHEET_ID in your .env file.'
+            );
+        }
+
+        return $id;
+    }
+
+    /**
+     * List all sheet (tab) titles in the spreadsheet.
+     *
+     * @return string[] Array of sheet titles
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function listSheets(): array
+    {
+        // Always check credentials first (same pattern as other public methods)
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+
+        try {
+            $spreadsheet = $this->getSheets()->spreadsheets->get($spreadsheetId);
+            $sheets = $spreadsheet->getSheets();
+
+            return array_map(fn($s) => $s->getProperties()->getTitle(), $sheets);
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to list sheets', [
+                'spreadsheet_id' => $spreadsheetId,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Check if a sheet (tab) with the given title exists.
+     *
+     * @param string $title Sheet title
+     * @return bool
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function sheetExists(string $title): bool
+    {
+        return in_array($title, $this->listSheets(), true);
+    }
+
+    /**
+     * Create a new sheet (tab) with the header row.
+     *
+     * @param string $title Sheet title (e.g. "Retur 2026-07")
+     * @return array{name: string, gridProperties: array{rowCount: int, columnCount: int}}
+     * @throws \RuntimeException on API error, not configured, or if tab already exists
+     */
+    public function createSheet(string $title): array
+    {
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+
+        if ($this->sheetExists($title)) {
+            throw new \RuntimeException("Sheet '{$title}' already exists.");
+        }
+
+        $body = new \Google\Service\Sheets\BatchUpdateSpreadsheetRequest([
+            'requests' => [
+                [
+                    'addSheet' => [
+                        'properties' => [
+                            'title' => $title,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        try {
+            $response = $this->getSheets()->spreadsheets->batchUpdate($spreadsheetId, $body);
+            $sheetId = $response->getReplies()[0]->getAddSheet()->getProperties()->getSheetId();
+
+            // Write header row
+            $this->writeRange($title, 'A1:O1', [self::HEADERS]);
+
+            Log::info('GoogleSheetsService: Created sheet', [
+                'title' => $title,
+                'sheet_id' => $sheetId,
+            ]);
+
+            return [
+                'name' => $title,
+                'sheet_id' => $sheetId,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to create sheet', [
+                'title' => $title,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Get the next empty row number in a sheet (1-based, after header).
+     *
+     * @param string $title Sheet title
+     * @return int Row number (1-based)
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function getNextRowNumber(string $title): int
+    {
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+        $range = "'{$title}'!A:A";
+
+        try {
+            $response = $this->getSheets()->spreadsheets_values->get($spreadsheetId, $range, [
+                'majorDimension' => 'ROWS',
+            ]);
+
+            $values = $response->getValues() ?? [];
+            return count($values) + 1; // 1-based; if 1 row (header only), next is row 2
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to get next row', [
+                'title' => $title,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Append a row to a sheet.
+     * Auto-creates the tab with headers if it doesn't exist.
+     *
+     * @param string $sheetTitle Sheet tab title (e.g. "Retur 2026-07")
+     * @param array $row Array of values (15 columns)
+     * @return array{row_number: int, spreadsheet_id: string, sheet_title: string}
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function appendRow(string $sheetTitle, array $row): array
+    {
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+
+        // Auto-create tab if missing
+        if (!$this->sheetExists($sheetTitle)) {
+            $this->createSheet($sheetTitle);
+        }
+
+        $rowNumber = $this->getNextRowNumber($sheetTitle);
+        $range = "'{$sheetTitle}'!A{$rowNumber}:O{$rowNumber}";
+
+        $body = new \Google\Service\Sheets\ValueRange([
+            'values' => [$row],
+        ]);
+
+        $params = [
+            'valueInputOption' => 'USER_ENTERED',
+        ];
+
+        try {
+            $this->getSheets()->spreadsheets_values->update(
+                $spreadsheetId,
+                $range,
+                $body,
+                $params
+            );
+
+            Log::debug('GoogleSheetsService: Appended row', [
+                'sheet_title' => $sheetTitle,
+                'row_number' => $rowNumber,
+            ]);
+
+            return [
+                'row_number' => $rowNumber,
+                'spreadsheet_id' => $spreadsheetId,
+                'sheet_title' => $sheetTitle,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to append row', [
+                'sheet_title' => $sheetTitle,
+                'row' => $row,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Update an existing row in a sheet.
+     * The sheets_row_id format: "{sheetTitle}!A{rowNumber}"
+     *
+     * @param string $sheetsRowId Full row ID (e.g. "Retur 2026-07!A5")
+     * @param array $row Array of values (15 columns)
+     * @return array{row_number: int, spreadsheet_id: string, sheet_title: string}
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function updateRow(string $sheetsRowId, array $row): array
+    {
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+
+        // Parse sheetsRowId format: "SheetTitle!A{rowNumber}"
+        if (!preg_match('/^(.+)!A(\d+)$/', $sheetsRowId, $matches)) {
+            throw new \RuntimeException(
+                "Invalid sheets_row_id format: '{$sheetsRowId}'. Expected format: 'SheetTitle!A{rowNumber}'."
+            );
+        }
+
+        $sheetTitle = $matches[1];
+        $rowNumber = (int) $matches[2];
+        $range = "'{$sheetTitle}'!A{$rowNumber}:O{$rowNumber}";
+
+        $body = new \Google\Service\Sheets\ValueRange([
+            'values' => [$row],
+        ]);
+
+        $params = [
+            'valueInputOption' => 'USER_ENTERED',
+        ];
+
+        try {
+            $this->getSheets()->spreadsheets_values->update(
+                $spreadsheetId,
+                $range,
+                $body,
+                $params
+            );
+
+            Log::debug('GoogleSheetsService: Updated row', [
+                'sheets_row_id' => $sheetsRowId,
+                'row_number' => $rowNumber,
+            ]);
+
+            return [
+                'row_number' => $rowNumber,
+                'spreadsheet_id' => $spreadsheetId,
+                'sheet_title' => $sheetTitle,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to update row', [
+                'sheets_row_id' => $sheetsRowId,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Write a range of values to a sheet.
+     *
+     * @param string $title Sheet title
+     * @param string $range A1 notation (e.g. "A1:O1")
+     * @param array $values 2D array of values
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function writeRange(string $title, string $range, array $values): void
+    {
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+
+        $body = new \Google\Service\Sheets\ValueRange([
+            'values' => $values,
+        ]);
+
+        $params = [
+            'valueInputOption' => 'USER_ENTERED',
+        ];
+
+        try {
+            $this->getSheets()->spreadsheets_values->update(
+                $spreadsheetId,
+                "'{$title}'!{$range}",
+                $body,
+                $params
+            );
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to write range', [
+                'title' => $title,
+                'range' => $range,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Wrap a Google API exception into a clear RuntimeException.
+     */
+    private function wrapException(\Throwable $e): \RuntimeException
+    {
+        $message = $e->getMessage();
+
+        // Provide clearer messages for common errors
+        if (str_contains($message, 'invalid credentials') ||
+            str_contains($message, 'UNAUTHENTICATED') ||
+            str_contains($message, 'invalid grant') ||
+            str_contains($message, 'could not be found')) {
+            return new \RuntimeException(
+                'Google Sheets authentication failed. Please verify your service-account credentials are valid.',
+                0,
+                $e
+            );
+        }
+
+        if (str_contains($message, 'PERMISSION_DENIED') ||
+            str_contains($message, '403')) {
+            return new \RuntimeException(
+                'Google Sheets permission denied. Ensure the service account has Editor access to the spreadsheet.',
+                0,
+                $e
+            );
+        }
+
+        if (str_contains($message, 'RESOURCE_EXHAUSTED') ||
+            str_contains($message, '429')) {
+            return new \RuntimeException(
+                'Google Sheets rate limit exceeded. Please try again in a few minutes.',
+                0,
+                $e
+            );
+        }
+
+        if (str_contains($message, 'NOT_FOUND') ||
+            str_contains($message, 'does not exist')) {
+            return new \RuntimeException(
+                'Spreadsheet not found. Please verify GOOGLE_SHEETS_SPREADSHEET_ID is correct.',
+                0,
+                $e
+            );
+        }
+
+        return new \RuntimeException(
+            "Google Sheets API error: {$message}",
+            0,
+            $e
+        );
+    }
+}

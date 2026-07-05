@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Http\Controllers\Api\Produk;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\EditProdukRequest;
+use App\Http\Requests\Api\LookupBarcodeRequest;
+use App\Http\Requests\Api\TambahProdukRequest;
+use App\Services\ProdukScanService;
+use Illuminate\Http\JsonResponse;
+
+/**
+ * ProdukController - Tahap 2: Barcode Scan + Produk Matching
+ *
+ * Handles:
+ *   - Barcode lookup against master_produk
+ *   - Adding/editing/removing product lines on a paket_retur
+ *   - Summary view with total kerugian
+ *   - Finalizing Tahap 2
+ *
+ * Per context.md Section 3 Tahap 2:
+ *   1. Worker scans barcode → lookup
+ *   2. System matches to master_produk → product name + unit price
+ *   3. Fallback: manual input if barcode not found
+ *   4. Combine Tahap 1 + 2 by paket ID → compute total kerugian
+ *   5. Worker verifies summary → confirm save
+ *
+ * Barcode decoding itself is client-side (ZXing/html5-qrcode) — per context.md Section 7.
+ *
+ * @see context.md Section 3 - Tahap 2
+ * @see context.md Section 7 - Barcode library decision: ZXing/html5-qrcode
+ */
+class ProdukController extends Controller
+{
+    public function __construct(
+        private ProdukScanService $produkService
+    ) {}
+
+    /**
+     * POST /api/produk/lookup-barcode
+     *
+     * Look up a barcode against master_produk.
+     * Returns product details if found, or "not found" (NOT an error)
+     * so the frontend can offer manual entry.
+     *
+     * @param LookupBarcodeRequest $request Validated with 'barcode' string
+     * @return JsonResponse
+     */
+    public function lookupBarcode(LookupBarcodeRequest $request): JsonResponse
+    {
+        $result = $this->produkService->lookupBarcode($request->validated('barcode'));
+
+        return response()->json($result);
+    }
+
+    /**
+     * POST /api/produk/{paketId}/tambah
+     *
+     * Add a product line to a paket_retur.
+     * Supports both barcode-matched (master_produk_id) and manual-input paths.
+     *
+     * @param TambahProdukRequest $request Validated
+     * @param string $paketId UUID of paket_retur
+     * @return JsonResponse
+     */
+    public function tambahProduk(TambahProdukRequest $request, string $paketId): JsonResponse
+    {
+        $workerId = $request->user()?->id;
+        $result = $this->produkService->tambahProduk($paketId, $request->validated(), $workerId);
+
+        if (!$result['success']) {
+            $status = isset($result['locked']) && $result['locked']
+                ? 409
+                : (isset($result['message']) && str_contains($result['message'], 'tidak ditemukan')
+                    ? 404
+                    : 422);
+
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], $status);
+        }
+
+        return response()->json($result, 201);
+    }
+
+    /**
+     * PATCH /api/produk/{paketId}/{dataProdukId}
+     *
+     * Edit an existing product line.
+     * All fields optional — worker updates what's changed.
+     *
+     * @param EditProdukRequest $request Validated
+     * @param string $paketId UUID of paket_retur
+     * @param int $dataProdukId
+     * @return JsonResponse
+     */
+    public function editProduk(EditProdukRequest $request, string $paketId, int $dataProdukId): JsonResponse
+    {
+        $result = $this->produkService->editProduk($paketId, $dataProdukId, $request->validated());
+
+        if (!$result['success']) {
+            $status = isset($result['locked']) && $result['locked']
+                ? 409
+                : (isset($result['message']) && str_contains($result['message'], 'tidak ditemukan')
+                    ? 404
+                    : 422);
+
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], $status);
+        }
+
+        return response()->json($result);
+    }
+
+    /**
+     * DELETE /api/produk/{paketId}/{dataProdukId}
+     *
+     * Remove a product line before Tahap 2 is finalized.
+     *
+     * @param string $paketId UUID of paket_retur
+     * @param int $dataProdukId
+     * @return JsonResponse
+     */
+    public function hapusProduk(string $paketId, int $dataProdukId): JsonResponse
+    {
+        $result = $this->produkService->hapusProduk($paketId, $dataProdukId);
+
+        if (!$result['success']) {
+            $status = isset($result['locked']) && $result['locked']
+                ? 409
+                : (isset($result['message']) && str_contains($result['message'], 'tidak ditemukan')
+                    ? 404
+                    : 422);
+
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], $status);
+        }
+
+        return response()->json($result);
+    }
+
+    /**
+     * GET /api/produk/{paketId}/ringkasan
+     *
+     * Get summary of all product lines + total kerugian for review.
+     * Per context.md Tahap 2 step 5: "Worker verifikasi ringkasan → konfirmasi simpan".
+     *
+     * @param string $paketId UUID of paket_retur
+     * @return JsonResponse
+     */
+    public function ringkasan(string $paketId): JsonResponse
+    {
+        $result = $this->produkService->getRingkasan($paketId);
+
+        if (!$result['success']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], 404);
+        }
+
+        return response()->json($result);
+    }
+
+    /**
+     * POST /api/produk/{paketId}/selesai
+     *
+     * Finalize Tahap 2: lock record, update status to tahap2_completed.
+     * After this, no more edits/adds/deletes are allowed on this paket.
+     *
+     * @param string $paketId UUID of paket_retur
+     * @return JsonResponse
+     */
+    public function selesai(string $paketId): JsonResponse
+    {
+        $result = $this->produkService->finalizeTahap2($paketId);
+
+        if (!$result['success']) {
+            $status = isset($result['message']) && str_contains($result['message'], 'sudah diselesaikan')
+                ? 409
+                : 422;
+
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], $status);
+        }
+
+        return response()->json($result);
+    }
+}

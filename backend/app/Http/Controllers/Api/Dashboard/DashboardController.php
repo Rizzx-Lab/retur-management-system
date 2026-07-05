@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Http\Controllers\Api\Dashboard;
+
+use App\Http\Controllers\Controller;
+use App\Services\DashboardAnalyticsService;
+use App\Services\GoogleSheetsService;
+use App\Services\GoogleSheetsSyncService;
+use App\Services\SheetsSyncOrchestrator;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * DashboardController - Atasan Dashboard Analytics
+ *
+ * Provides analytics data for the Atasan web dashboard:
+ *   - Kerugian trend over time (line chart)
+ *   - Platform distribution (bar chart)
+ *   - Top returning customers (table)
+ *   - All-time summary totals
+ *
+ * Per context.md Section 4: Atasan role features
+ * Per context.md Section 3: "Dashboard atasan... grafik kerugian, distribusi platform,
+ * frekuensi retur per pelanggan, kelola data master, kontrol akses user"
+ *
+ * NOTE: Authentication is not yet implemented. These endpoints are open to all.
+ * Auth middleware will be added in a future auth prompt (see Section 11 gap).
+ *
+ * @see PLANNING.md PROMPT 7 analysis for API contract
+ */
+class DashboardController extends Controller
+{
+    public function __construct(
+        private DashboardAnalyticsService $analyticsService,
+        private GoogleSheetsService $sheetsService,
+        private GoogleSheetsSyncService $syncService,
+        private SheetsSyncOrchestrator $orchestrator
+    ) {}
+
+    /**
+     * GET /api/dashboard/kerugian-trend
+     *
+     * Kerugian trend over time for line chart visualization.
+     *
+     * Query params:
+     *   - period: 'daily' | 'weekly' | 'monthly' (default: 'monthly')
+     *   - from: YYYY-MM-DD (default: 30 days ago)
+     *   - to: YYYY-MM-DD (default: today)
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function kerugianTrend(Request $request): JsonResponse
+    {
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'monthly';
+        }
+
+        $from = $request->query('from')
+            ? Carbon::parse($request->query('from'))->startOfDay()
+            : null;
+        $to = $request->query('to')
+            ? Carbon::parse($request->query('to'))->endOfDay()
+            : null;
+
+        $result = $this->analyticsService->getKerugianTrend($period, $from, $to);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
+    /**
+     * GET /api/dashboard/platform-distribution
+     *
+     * Breakdown of retur volume and kerugian by platform.
+     * Returns platform_id, platform_nama, paket_count, total_kerugian.
+     *
+     * @return JsonResponse
+     */
+    public function platformDistribution(): JsonResponse
+    {
+        $result = $this->analyticsService->getPlatformDistribution();
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
+    /**
+     * GET /api/dashboard/top-customers
+     *
+     * Top N returning customers by nama_pelanggan.
+     *
+     * NOTE: nama_pelanggan is free-text from OCR/manual input.
+     * Aggregation is on exact match (case-insensitive, trimmed).
+     * Near-duplicates (e.g., "Siti" vs "Siti Rahayu") are NOT grouped.
+     * See getTopCustomers() in DashboardAnalyticsService for limitation note.
+     *
+     * Query params:
+     *   - limit: int (default: 10, max: 100)
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function topCustomers(Request $request): JsonResponse
+    {
+        $limit = (int) $request->query('limit', 10);
+        $limit = max(1, min(100, $limit)); // Clamp to 1-100
+
+        $result = $this->analyticsService->getTopCustomers($limit);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
+    /**
+     * GET /api/dashboard/summary
+     *
+     * All-time and this-month totals for dashboard overview cards.
+     *
+     * @return JsonResponse
+     */
+    public function summary(): JsonResponse
+    {
+        $result = $this->analyticsService->getSummary();
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
+    /**
+     * POST /api/dashboard/sync-sheets
+     *
+     * On-demand trigger to sync all eligible paket_retur records to Google Sheets.
+     *
+     * Response when not configured:
+     *   { "success": false, "not_configured": true, "message": "..." }
+     *
+     * Response on success:
+     *   { "success": true, "total_eligible": N, "synced_count": M, "failed_count": F }
+     *
+     * @return JsonResponse
+     */
+    public function syncSheets(): JsonResponse
+    {
+        // Check configuration first
+        try {
+            $this->sheetsService->ensureConfigured();
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'not_configured' => true,
+                'message' => 'Google Sheets is not configured. ' .
+                             'Please add your service-account credentials to continue.',
+                'detail' => $e->getMessage(),
+            ], 503);
+        }
+
+        $report = $this->orchestrator->runSync();
+
+        if ($report->notConfigured) {
+            return response()->json([
+                'success' => false,
+                'not_configured' => true,
+                'message' => 'Google Sheets is not configured.',
+                'detail' => $report->notConfiguredMessage,
+            ], 503);
+        }
+
+        $statusCode = $report->isFullySuccessful() ? 200 : 207; // 207 = Multi-Status if partial failure
+
+        return response()->json($report->toArray(), $statusCode);
+    }
+
+    /**
+     * GET /api/dashboard/sync-status
+     *
+     * Return current sync eligibility stats (no API calls made).
+     * Used by the dashboard to show "N records pending sync" without triggering a sync.
+     *
+     * Response:
+     *   {
+     *     "eligible_now": 5,
+     *     "never_synced": 3,
+     *     "needs_resync": 2,
+     *     "last_synced_at": "2026-07-04T12:00:00+07:00",
+     *     "sheets_configured": true
+     *   }
+     *
+     * @return JsonResponse
+     */
+    public function syncStatus(): JsonResponse
+    {
+        $stats = $this->orchestrator->getSyncStats();
+
+        $sheetsConfigured = false;
+        try {
+            $this->sheetsService->ensureConfigured();
+            $sheetsConfigured = true;
+        } catch (\RuntimeException $e) {
+            // Not configured
+        }
+
+        return response()->json([
+            'success' => true,
+            'sheets_configured' => $sheetsConfigured,
+            ...$stats,
+        ]);
+    }
+}

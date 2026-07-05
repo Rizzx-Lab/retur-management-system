@@ -1,0 +1,12 @@
+﻿# Claude Code local config
+.claude/settings.local.json
+
+# Data sensitif (jika ada foto resi asli)
+samples/resi/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Stray debug scripts
+fix_test.php
