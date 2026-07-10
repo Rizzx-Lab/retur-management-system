@@ -26,7 +26,23 @@ export const Login: React.FC = () => {
       const redirectTo = await login(email, password);
       navigate(redirectTo); // /worker atau /dashboard
     } catch (err: any) {
-      setError(err.response?.data?.errors?.email?.[0] || 'Email atau password salah.');
+      // Extract the most helpful error message from Laravel's 422 response.
+      // Laravel returns validation errors in:
+      //   { errors: { field: ["message"] } }  for field-level errors
+      //   { message: "..." }                  for custom thrown errors
+      //   { message: "The email field is required." }  for built-in validation
+      const data = err.response?.data;
+      const errorMsg =
+        // 1. Field-specific validation error (e.g. email field has a custom message)
+        data?.errors?.email?.[0] ||
+        // 2. Any other field-specific validation error (catch-all for unknown fields)
+        Object.values(data?.errors || {}).flat()[0] ||
+        // 3. Top-level message from ValidationException or server error
+        data?.message ||
+        // 4. Fallback for truly unexpected errors (network failure, etc.)
+        'Terjadi kesalahan. Coba lagi.';
+
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }
