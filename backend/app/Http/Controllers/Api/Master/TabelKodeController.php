@@ -40,7 +40,7 @@ class TabelKodeController extends Controller
         $includeInactive = $request->boolean('include_inactive', false);
 
         $query = TabelKode::with(['brand', 'platform', 'ekspedisi'])
-            ->orderBy('kode_toko');
+            ->orderBy('id');
 
         if (!$includeInactive) {
             $query->where('is_active', true);

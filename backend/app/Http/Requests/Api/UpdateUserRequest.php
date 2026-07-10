@@ -10,16 +10,23 @@ use Illuminate\Validation\Rule;
  * UpdateUserRequest - Validates user updates in the dashboard.
  *
  * All fields are optional — only provided fields are validated.
+ *
+ * Security:
+ *   - Password requires: min 8 chars, uppercase, lowercase, number (if provided)
+ *   - Role change is restricted (cannot change own role)
+ *
  * @see UserController for usage
  */
 class UpdateUserRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
+     *
+     * Note: Authorization is handled by auth:sanctum + role:atasan middleware
+     * at the route level. This returns true as a fallback.
      */
     public function authorize(): bool
     {
-        // TODO: Auth check — Atasan role required
         return true;
     }
 
@@ -41,7 +48,14 @@ class UpdateUserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId),
             ],
-            'password' => ['sometimes', 'string', 'min:8', 'max:255'],
+            'password' => [
+                'sometimes',
+                'string',
+                'min:8',
+                'max:255',
+                'confirmed', // Requires password_confirmation field
+                'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/',
+            ],
             'role' => [
                 'sometimes',
                 'string',
@@ -62,6 +76,9 @@ class UpdateUserRequest extends FormRequest
         return [
             'role.in' => 'Role harus salah satu dari: worker_tahap1, worker_tahap2, atasan.',
             'email.unique' => 'Email sudah digunakan oleh user lain.',
+            'password.regex' => 'Password harus mengandung minimal 1 huruf besar, 1 huruf kecil, dan 1 angka.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.min' => 'Password minimal 8 karakter.',
         ];
     }
 }

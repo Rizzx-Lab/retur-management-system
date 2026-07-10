@@ -212,13 +212,13 @@ class PaketReturManualEntryTest extends TestCase
         $this->postJson('/api/produk/lookup-barcode', ['barcode' => $this->masterProdukBarcode])
             ->assertJsonPath('found', true);
         $add = $this->postJson("/api/produk/{$paketId}/tambah", ['master_produk_id' => $this->masterProdukId, 'qty' => 5]);
-        $add->assertStatus(201)->assertJsonPath('line.kerugian, 425000);
+        $add->assertStatus(201)->assertJsonPath('line.kerugian', 425000);
         $summary = $this->getJson("/api/produk/{$paketId}/ringkasan");
         $summary->assertJsonPath('tahap2_selesai', false);
         $finalize = $this->postJson("/api/produk/{$paketId}/selesai");
-        $finalize->assertStatus(200)->assertJsonPath('total_kerugian, 425000);
+        $finalize->assertStatus(200)->assertJsonPath('total_kerugian', 425000);
         $summary = $this->getJson('/api/dashboard/summary');
-        $summary->assertJsonPath('total_count', 1)->assertJsonPath('total_kerugian, 425000);
+        $summary->assertJsonPath('total_count', 1)->assertJsonPath('total_kerugian', 425000);
         $recent = $this->getJson('/api/resi/recent');
         $recent->assertJsonPath('success', true);
         $recentEntries = $recent->json('entries');

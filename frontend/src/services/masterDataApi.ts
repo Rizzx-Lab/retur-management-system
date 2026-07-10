@@ -9,6 +9,23 @@
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
+// FIX: fetch() polos sebelumnya TIDAK pernah nempelin header Authorization,
+// jadi token dari AuthContext (Sanctum) nggak ikut kekirim ke request-request
+// di file ini -- begitu backend mem-protect endpoint /api/master/* dan
+// /api/enums/* pakai middleware auth:sanctum, semua request di file ini
+// bakal gagal 401 Unauthorized. `apiFetch` di bawah ini pengganti drop-in
+// untuk `fetch()` biasa: otomatis nempelin token dari sessionStorage (sesuai
+// AuthContext yang sudah diubah ke sessionStorage) ke header Authorization,
+// kalau tokennya ada.
+function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const token = sessionStorage.getItem('token');
+  const headers = new Headers(options.headers);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  return fetch(url, { ...options, headers });
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -18,19 +35,19 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 async function apiDelete(url: string): Promise<{ success: boolean; message: string }> {
-  const res = await fetch(url, { method: 'DELETE' });
+  const res = await apiFetch(url, { method: 'DELETE' });
   return handleResponse<{ success: boolean; message: string }>(res);
 }
 
 // ─── Enum Brand ──────────────────────────────────────────────────────────────
 
 export async function listBrands() {
-  const res = await fetch(`${API_BASE}/enums/brand/list?include_inactive=true`);
+  const res = await apiFetch(`${API_BASE}/enums/brand/list?include_inactive=true`);
   return handleResponse<{ success: true; data: import('../types').EnumBrand[] }>(res);
 }
 
 export async function createBrand(data: { nama: string; slug?: string; kategori?: string; is_active?: boolean }) {
-  const res = await fetch(`${API_BASE}/enums/brand`, {
+  const res = await apiFetch(`${API_BASE}/enums/brand`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -39,7 +56,7 @@ export async function createBrand(data: { nama: string; slug?: string; kategori?
 }
 
 export async function updateBrand(id: number, data: Partial<import('../types').EnumBrand>) {
-  const res = await fetch(`${API_BASE}/enums/brand/${id}`, {
+  const res = await apiFetch(`${API_BASE}/enums/brand/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -54,12 +71,12 @@ export async function deleteBrand(id: number) {
 // ─── Enum Platform ───────────────────────────────────────────────────────────
 
 export async function listPlatforms() {
-  const res = await fetch(`${API_BASE}/enums/platform/list?include_inactive=true`);
+  const res = await apiFetch(`${API_BASE}/enums/platform/list?include_inactive=true`);
   return handleResponse<{ success: true; data: import('../types').EnumPlatform[] }>(res);
 }
 
 export async function createPlatform(data: { nama: string; slug?: string; logo_url?: string }) {
-  const res = await fetch(`${API_BASE}/enums/platform`, {
+  const res = await apiFetch(`${API_BASE}/enums/platform`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -68,7 +85,7 @@ export async function createPlatform(data: { nama: string; slug?: string; logo_u
 }
 
 export async function updatePlatform(id: number, data: Partial<import('../types').EnumPlatform>) {
-  const res = await fetch(`${API_BASE}/enums/platform/${id}`, {
+  const res = await apiFetch(`${API_BASE}/enums/platform/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -83,12 +100,12 @@ export async function deletePlatform(id: number) {
 // ─── Enum Ekspedisi ──────────────────────────────────────────────────────────
 
 export async function listEkspedisi() {
-  const res = await fetch(`${API_BASE}/enums/ekspedisi/list`);
+  const res = await apiFetch(`${API_BASE}/enums/ekspedisi/list`);
   return handleResponse<{ success: true; data: import('../types').EnumEkspedisi[] }>(res);
 }
 
 export async function createEkspedisi(data: { nama: string; logo_url?: string; tipe_format?: string; catatan_ocr?: string }) {
-  const res = await fetch(`${API_BASE}/enums/ekspedisi`, {
+  const res = await apiFetch(`${API_BASE}/enums/ekspedisi`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -97,7 +114,7 @@ export async function createEkspedisi(data: { nama: string; logo_url?: string; t
 }
 
 export async function updateEkspedisi(id: number, data: Partial<import('../types').EnumEkspedisi>) {
-  const res = await fetch(`${API_BASE}/enums/ekspedisi/${id}`, {
+  const res = await apiFetch(`${API_BASE}/enums/ekspedisi/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -112,12 +129,12 @@ export async function deleteEkspedisi(id: number) {
 // ─── Enum Jenis Shipping ─────────────────────────────────────────────────────
 
 export async function listJenisShipping() {
-  const res = await fetch(`${API_BASE}/enums/jenis-shipping/list`);
+  const res = await apiFetch(`${API_BASE}/enums/jenis-shipping/list`);
   return handleResponse<{ success: true; data: import('../types').EnumJenisShipping[] }>(res);
 }
 
 export async function createJenisShipping(data: { nama: string; deskripsi?: string }) {
-  const res = await fetch(`${API_BASE}/enums/jenis-shipping`, {
+  const res = await apiFetch(`${API_BASE}/enums/jenis-shipping`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -126,7 +143,7 @@ export async function createJenisShipping(data: { nama: string; deskripsi?: stri
 }
 
 export async function updateJenisShipping(id: number, data: Partial<import('../types').EnumJenisShipping>) {
-  const res = await fetch(`${API_BASE}/enums/jenis-shipping/${id}`, {
+  const res = await apiFetch(`${API_BASE}/enums/jenis-shipping/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -140,13 +157,19 @@ export async function deleteJenisShipping(id: number) {
 
 // ─── Master Produk ────────────────────────────────────────────────────────────
 
-export async function listMasterProduk(params?: { search?: string; brand_id?: number; include_inactive?: boolean; per_page?: number }) {
+// FIX: menambahkan `page` -- sebelumnya tidak ada di sini sama sekali,
+// jadi parameter `page` yang dikirim komponen (MasterProdukView.tsx) selalu
+// dibuang begitu saja. Request ke backend tidak pernah membawa `?page=...`,
+// jadi tombol "berikutnya"/"sebelumnya" tidak pernah benar-benar berpindah
+// halaman -- ini penyebab bug yang kamu laporkan.
+export async function listMasterProduk(params?: { page?: number; search?: string; brand_id?: number; include_inactive?: boolean; per_page?: number }) {
   const qs = new URLSearchParams();
+  if (params?.page) qs.set('page', String(params.page));
   if (params?.search) qs.set('search', params.search);
   if (params?.brand_id) qs.set('brand_id', String(params.brand_id));
   if (params?.include_inactive) qs.set('include_inactive', '1');
   if (params?.per_page) qs.set('per_page', String(params.per_page));
-  const res = await fetch(`${API_BASE}/master/produk?${qs}`);
+  const res = await apiFetch(`${API_BASE}/master/produk?${qs}`);
   return handleResponse<import('../types').MasterProduk[] & { current_page: number; last_page: number; total: number }>(res);
 }
 
@@ -158,7 +181,7 @@ export async function createMasterProduk(data: {
   satuan?: string;
   is_active?: boolean;
 }) {
-  const res = await fetch(`${API_BASE}/master/produk`, {
+  const res = await apiFetch(`${API_BASE}/master/produk`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -167,7 +190,7 @@ export async function createMasterProduk(data: {
 }
 
 export async function updateMasterProduk(id: number, data: Partial<import('../types').MasterProduk>) {
-  const res = await fetch(`${API_BASE}/master/produk/${id}`, {
+  const res = await apiFetch(`${API_BASE}/master/produk/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -181,18 +204,20 @@ export async function deleteMasterProduk(id: number) {
 
 // ─── Master Harga Ongkir ──────────────────────────────────────────────────────
 
-export async function listHargaOngkir(params?: { search?: string; zona?: string; include_inactive?: boolean; per_page?: number }) {
+// FIX: sama seperti listMasterProduk -- menambahkan `page` yang sebelumnya hilang.
+export async function listHargaOngkir(params?: { page?: number; search?: string; zona?: string; include_inactive?: boolean; per_page?: number }) {
   const qs = new URLSearchParams();
+  if (params?.page) qs.set('page', String(params.page));
   if (params?.search) qs.set('search', params.search);
   if (params?.zona) qs.set('zona', params.zona);
   if (params?.include_inactive) qs.set('include_inactive', '1');
   if (params?.per_page) qs.set('per_page', String(params.per_page ?? 100));
-  const res = await fetch(`${API_BASE}/master/harga-ongkir?${qs}`);
+  const res = await apiFetch(`${API_BASE}/master/harga-ongkir?${qs}`);
   return handleResponse<import('../types').MasterHargaOngkir[] & { current_page: number; last_page: number; total: number }>(res);
 }
 
 export async function createHargaOngkir(data: { kota: string; zona?: string; harga_ongkir: number; is_active?: boolean }) {
-  const res = await fetch(`${API_BASE}/master/harga-ongkir`, {
+  const res = await apiFetch(`${API_BASE}/master/harga-ongkir`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -201,7 +226,7 @@ export async function createHargaOngkir(data: { kota: string; zona?: string; har
 }
 
 export async function updateHargaOngkir(id: number, data: Partial<import('../types').MasterHargaOngkir>) {
-  const res = await fetch(`${API_BASE}/master/harga-ongkir/${id}`, {
+  const res = await apiFetch(`${API_BASE}/master/harga-ongkir/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -215,7 +240,9 @@ export async function deleteHargaOngkir(id: number) {
 
 // ─── Tabel Kode ───────────────────────────────────────────────────────────────
 
+// FIX: sama seperti listMasterProduk -- menambahkan `page` yang sebelumnya hilang.
 export async function listTabelKode(params?: {
+  page?: number;
   search?: string;
   brand_id?: number;
   platform_id?: number;
@@ -223,12 +250,13 @@ export async function listTabelKode(params?: {
   per_page?: number;
 }) {
   const qs = new URLSearchParams();
+  if (params?.page) qs.set('page', String(params.page));
   if (params?.search) qs.set('search', params.search);
   if (params?.brand_id) qs.set('brand_id', String(params.brand_id));
   if (params?.platform_id) qs.set('platform_id', String(params.platform_id));
   if (params?.include_inactive) qs.set('include_inactive', '1');
   if (params?.per_page) qs.set('per_page', String(params.per_page));
-  const res = await fetch(`${API_BASE}/master/tabel-kode?${qs}`);
+  const res = await apiFetch(`${API_BASE}/master/tabel-kode?${qs}`);
   return handleResponse<import('../types').TabelKode[] & { current_page: number; last_page: number; total: number }>(res);
 }
 
@@ -239,7 +267,7 @@ export async function createTabelKode(data: {
   kode_toko: string;
   is_active?: boolean;
 }) {
-  const res = await fetch(`${API_BASE}/master/tabel-kode`, {
+  const res = await apiFetch(`${API_BASE}/master/tabel-kode`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -248,7 +276,7 @@ export async function createTabelKode(data: {
 }
 
 export async function updateTabelKode(id: number, data: Partial<import('../types').TabelKode>) {
-  const res = await fetch(`${API_BASE}/master/tabel-kode/${id}`, {
+  const res = await apiFetch(`${API_BASE}/master/tabel-kode/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),

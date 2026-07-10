@@ -42,6 +42,18 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        /*
+        |----------------------------------------------------------------------
+        | API Guard (Sanctum)
+        |----------------------------------------------------------------------
+        | Token-based authentication for API requests.
+        | Uses personal_access_tokens table for token storage.
+        */
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
     ],
 
     /*
