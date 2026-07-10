@@ -2,24 +2,25 @@
  * App.tsx - Main Application Router
  *
  * Worker HP UI routes (mobile-first):
- *   /worker              - 3-tab shell (Date/Scan/Recent) — default landing
- *   /worker/date         - Date tab content (hourly timeline)
- *   /worker/recent      - Recent data tab content (24h list)
- *   /worker/scan         - Camera capture + upload (Tahap 1 step 1)
- *   /worker/review/:paketId     - Review extracted fields (Tahap 1 step 2)
- *   /worker/foto/:paketId       - Foto isi paket (Tahap 1 step 3)
- *   /worker/manual        - Manual entry fallback
+ *   /login                  - Login page (public)
+ *   /worker                 - 3-tab shell (Date/Scan/Recent) — default landing (protected)
+ *   /worker/date            - Date tab content (hourly timeline)
+ *   /worker/recent          - Recent data tab content (24h list)
+ *   /worker/scan            - Camera capture + upload (Tahap 1 step 1)
+ *   /worker/review/:paketId - Review extracted fields (Tahap 1 step 2)
+ *   /worker/foto/:paketId   - Foto isi paket (Tahap 1 step 3)
+ *   /worker/manual          - Manual entry fallback
  *   /worker/produk/scan/:paketId   - Scan barcode products (Tahap 2)
  *   /worker/produk/ringkasan/:paketId - Verify + finalize (Tahap 2)
  *
  * Dashboard Atasan routes (desktop):
- *   /dashboard                  - Overview (summary + charts)
+ *   /dashboard                  - Overview (summary + charts) — khusus atasan
  *   /dashboard/brand            - Brand management
  *   /dashboard/platform         - Platform management
  *   /dashboard/ekspedisi        - Ekspedisi management
- *   /dashboard/jenis-shipping  - Jenis Shipping management
+ *   /dashboard/jenis-shipping   - Jenis Shipping management
  *   /dashboard/produk           - Produk management
- *   /dashboard/tabel-kode      - Tabel Kode management
+ *   /dashboard/tabel-kode       - Tabel Kode management
  *   /dashboard/ongkir           - Ongkir Kota management
  *   /dashboard/users            - User management
  *
@@ -28,6 +29,12 @@
  */
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { Login } from './views/auth/Login';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { RoleBasedRoute } from './components/RoleBasedRoute';
+
+// Worker imports
 import {
   WorkerShell,
   DateTab,
@@ -39,6 +46,8 @@ import {
   ProdukScan,
   ProdukRingkasan,
 } from './views/worker';
+
+// Dashboard imports
 import {
   DashboardLayout,
   DashboardOverview,
@@ -54,44 +63,123 @@ import {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Root redirect to worker shell (Date tab) */}
-        <Route path="/" element={<Navigate to="/worker" replace />} />
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* ── Public route ──────────────────────────────────────────── */}
+          {/* Login page — accessible tanpa login */}
+          <Route path="/login" element={<Login />} />
 
-        {/* ── Worker routes ──────────────────────────────────────────── */}
-        {/* Default: 3-tab shell, Date tab is the default landing */}
-        <Route path="/worker" element={<WorkerShell />}>
-          <Route index element={<DateTab />} />
-          <Route path="date" element={<DateTab />} />
-          <Route path="recent" element={<RecentDataTab />} />
-        </Route>
+          {/* ── Root redirect ────────────────────────────────────────── */}
+          {/* Redirect ke worker shell (dilindungi) */}
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <Navigate to="/worker" replace />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Full-screen sub-pages (no nav shell — these are multi-step flows) */}
-        <Route path="/worker/scan" element={<ResiScan />} />
-        <Route path="/worker/review/:paketId" element={<ResiReview />} />
-        <Route path="/worker/foto/:paketId" element={<FotoIsiPaket />} />
-        <Route path="/worker/manual" element={<ManualEntry />} />
-        <Route path="/worker/produk/scan/:paketId" element={<ProdukScan />} />
-        <Route path="/worker/produk/ringkasan/:paketId" element={<ProdukRingkasan />} />
+          {/* ── Worker routes (semua role bisa akses setelah login) ──── */}
 
-        {/* ── Dashboard Atasan routes (desktop layout) ───────────────── */}
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<DashboardOverview />} />
-          <Route path="brand" element={<BrandView />} />
-          <Route path="platform" element={<PlatformView />} />
-          <Route path="ekspedisi" element={<EkspedisiView />} />
-          <Route path="jenis-shipping" element={<JenisShippingView />} />
-          <Route path="produk" element={<MasterProdukView />} />
-          <Route path="tabel-kode" element={<TabelKodeView />} />
-          <Route path="ongkir" element={<OngkirKotaView />} />
-          <Route path="users" element={<UserManagementView />} />
-        </Route>
+          {/* 3-tab shell: Date tab is the default landing */}
+          <Route
+            path="/worker"
+            element={
+              <ProtectedRoute>
+                <WorkerShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<DateTab />} />
+            <Route path="date" element={<DateTab />} />
+            <Route path="recent" element={<RecentDataTab />} />
+          </Route>
 
-        {/* Catch-all redirect */}
-        <Route path="*" element={<Navigate to="/worker" replace />} />
-      </Routes>
-    </BrowserRouter>
+          {/* Full-screen sub-pages (no nav shell — multi-step flows) */}
+          <Route
+            path="/worker/scan"
+            element={
+              <ProtectedRoute>
+                <ResiScan />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/worker/review/:paketId"
+            element={
+              <ProtectedRoute>
+                <ResiReview />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/worker/foto/:paketId"
+            element={
+              <ProtectedRoute>
+                <FotoIsiPaket />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/worker/manual"
+            element={
+              <ProtectedRoute>
+                <ManualEntry />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/worker/produk/scan/:paketId"
+            element={
+              <ProtectedRoute>
+                <ProdukScan />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/worker/produk/ringkasan/:paketId"
+            element={
+              <ProtectedRoute>
+                <ProdukRingkasan />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* ── Dashboard Atasan routes (khusus role: atasan) ────────── */}
+          <Route
+            path="/dashboard"
+            element={
+              <RoleBasedRoute allowedRoles={['atasan']}>
+                <DashboardLayout />
+              </RoleBasedRoute>
+            }
+          >
+            <Route index element={<DashboardOverview />} />
+            <Route path="brand" element={<BrandView />} />
+            <Route path="platform" element={<PlatformView />} />
+            <Route path="ekspedisi" element={<EkspedisiView />} />
+            <Route path="jenis-shipping" element={<JenisShippingView />} />
+            <Route path="produk" element={<MasterProdukView />} />
+            <Route path="tabel-kode" element={<TabelKodeView />} />
+            <Route path="ongkir" element={<OngkirKotaView />} />
+            <Route path="users" element={<UserManagementView />} />
+          </Route>
+
+          {/* ── Catch-all redirect ───────────────────────────────────── */}
+          {/* Redirect ke worker shell (dilindungi) */}
+          <Route
+            path="*"
+            element={
+              <ProtectedRoute>
+                <Navigate to="/worker" replace />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

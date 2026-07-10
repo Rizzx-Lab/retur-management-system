@@ -35,44 +35,6 @@ return new class extends Migration
             // Index for quick lookup during Tahap 1 (context.md Section 3 step 6)
             $table->index(['brand_id', 'platform_id', 'ekspedisi_id']);
         });
-
-        // Seed sample data - context.md mentions M1-M10 for yummys mom n babe
-        // This is a representative sample; full data requires digitizing the paper table
-        $seedData = [
-            // Yummy's Mom n Babe (brand_id assumed 1 from enum_brand seed order)
-            ['brand_id' => 1, 'platform_id' => 1, 'ekspedisi_id' => 1, 'kode_toko' => 'M1'],  // Yummy's, Shopee, J&T
-            ['brand_id' => 1, 'platform_id' => 1, 'ekspedisi_id' => 2, 'kode_toko' => 'M2'],  // Yummy's, Shopee, Sicepat
-            ['brand_id' => 1, 'platform_id' => 1, 'ekspedisi_id' => 3, 'kode_toko' => 'M3'],  // Yummy's, Shopee, JNE
-            ['brand_id' => 1, 'platform_id' => 2, 'ekspedisi_id' => 1, 'kode_toko' => 'M4'],  // Yummy's, TikTok, J&T
-            ['brand_id' => 1, 'platform_id' => 2, 'ekspedisi_id' => 2, 'kode_toko' => 'M5'],  // Yummy's, TikTok, Sicepat
-            ['brand_id' => 1, 'platform_id' => 3, 'ekspedisi_id' => 1, 'kode_toko' => 'M6'],  // Yummy's, Tokopedia, J&T
-            ['brand_id' => 1, 'platform_id' => 3, 'ekspedisi_id' => 2, 'kode_toko' => 'M7'],  // Yummy's, Tokopedia, Sicepat
-            ['brand_id' => 1, 'platform_id' => 1, 'ekspedisi_id' => 4, 'kode_toko' => 'M8'],  // Yummy's, Shopee, Ninja
-            ['brand_id' => 1, 'platform_id' => 2, 'ekspedisi_id' => 4, 'kode_toko' => 'M9'],  // Yummy's, TikTok, Ninja
-            ['brand_id' => 1, 'platform_id' => 3, 'ekspedisi_id' => 3, 'kode_toko' => 'M10'], // Yummy's, Tokopedia, JNE
-
-            // Yummy's Baby Natural Skincare (brand_id 2)
-            ['brand_id' => 2, 'platform_id' => 1, 'ekspedisi_id' => 1, 'kode_toko' => 'B1'],
-            ['brand_id' => 2, 'platform_id' => 1, 'ekspedisi_id' => 2, 'kode_toko' => 'B2'],
-            ['brand_id' => 2, 'platform_id' => 2, 'ekspedisi_id' => 1, 'kode_toko' => 'B3'],
-            ['brand_id' => 2, 'platform_id' => 2, 'ekspedisi_id' => 2, 'kode_toko' => 'B4'],
-
-            // Haibuna Official (brand_id 4)
-            ['brand_id' => 4, 'platform_id' => 1, 'ekspedisi_id' => 1, 'kode_toko' => 'H1'],
-            ['brand_id' => 4, 'platform_id' => 1, 'ekspedisi_id' => 2, 'kode_toko' => 'H2'],
-            ['brand_id' => 4, 'platform_id' => 2, 'ekspedisi_id' => 1, 'kode_toko' => 'H3'],
-
-            // Beautee Haven (brand_id 6)
-            ['brand_id' => 6, 'platform_id' => 1, 'ekspedisi_id' => 1, 'kode_toko' => 'BH1'],
-            ['brand_id' => 6, 'platform_id' => 1, 'ekspedisi_id' => 3, 'kode_toko' => 'BH2'],
-            ['brand_id' => 6, 'platform_id' => 2, 'ekspedisi_id' => 2, 'kode_toko' => 'BH3'],
-        ];
-
-        foreach ($seedData as $row) {
-            $row['created_at'] = now();
-            $row['updated_at'] = now();
-            DB::table('tabel_kode')->insert($row);
-        }
     }
 
     /**

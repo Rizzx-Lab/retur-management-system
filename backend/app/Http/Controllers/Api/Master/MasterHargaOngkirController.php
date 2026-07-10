@@ -52,7 +52,7 @@ class MasterHargaOngkirController extends Controller
             $query->where('zona', $zona);
         }
 
-        $items = $query->orderBy('kota')->paginate($perPage);
+        $items = $query->orderBy('id')->paginate($perPage);
 
         return response()->json($items);
     }

@@ -18,8 +18,10 @@ use Illuminate\Http\Request;
  *   - Updating users (name, email, role, is_active, phone)
  *   - Deactivating users (soft delete via is_active = false)
  *
- * NOTE: Authentication is not yet implemented. This controller is open to all.
- * Auth middleware (Atasan role check) will be added in a future auth prompt.
+ * Security:
+ *   - All endpoints protected by auth:sanctum AND role:atasan middleware
+ *   - Self-deactivation is prevented (atasan cannot deactivate themselves)
+ *   - Cannot modify own role (prevents privilege escalation)
  *
  * Per context.md Section 4: Atasan role controls user access
  */
@@ -160,10 +162,15 @@ class UserController extends Controller
      * Deactivate a user (soft delete via is_active = false).
      * Users are not hard-deleted to preserve audit trail.
      *
+     * Security:
+     *   - Cannot deactivate yourself (prevents lockout)
+     *   - Cannot deactivate system admin (if applicable)
+     *
+     * @param Request $request
      * @param int $id
      * @return JsonResponse
      */
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $user = User::find($id);
 
@@ -175,8 +182,26 @@ class UserController extends Controller
         }
 
         // Prevent self-deactivation
-        // TODO: Check against authenticated user when auth is implemented
-        // For now, just deactivate
+        $currentUser = $request->user();
+        if ($user->id === $currentUser->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak dapat menonaktifkan akun sendiri.',
+            ], 403);
+        }
+
+        // Prevent deactivating the last atasan
+        $atasanCount = User::where('role', User::ROLE_ATASAN)
+            ->where('is_active', true)
+            ->count();
+
+        if ($user->role === User::ROLE_ATASAN && $atasanCount <= 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak dapat menonaktifkan atasan terakhir.',
+            ], 403);
+        }
+
         $user->update(['is_active' => false]);
 
         return response()->json([

@@ -3,7 +3,7 @@
  * Per design-system.md Section 9: no emoji in nav labels
  */
 
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Tag,
@@ -14,8 +14,9 @@ import {
   Hash,
   Building2,
   Users,
-  AlertTriangle,
+  LogOut,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -30,6 +31,14 @@ const NAV_ITEMS = [
 ];
 
 export function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   return (
     <div className="dash-layout">
       <aside className="dash-sidebar">
@@ -62,10 +71,14 @@ export function DashboardLayout() {
           })}
         </nav>
         <div className="dash-sidebar-footer">
-          <span className="dash-sidebar-note">
-            <AlertTriangle size={12} strokeWidth={2} style={{ display: 'inline', marginRight: 4 }} />
-            Auth belum diimplementasi
-          </span>
+          <div className="dash-sidebar-user">
+            <span className="dash-sidebar-user-name">{user?.name}</span>
+            <span className="dash-sidebar-user-role">{user?.role}</span>
+          </div>
+          <button onClick={handleLogout} className="dash-sidebar-logout">
+            <LogOut size={16} strokeWidth={2} />
+            Logout
+          </button>
         </div>
       </aside>
 

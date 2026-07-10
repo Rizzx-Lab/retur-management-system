@@ -5,6 +5,7 @@
 Based on context.md Section 7 ("Keputusan Teknis") and Section 9 ("Non-Goals / Batasan"):
 
 ### Confirmed Requirements for Scaffold:
+
 | Requirement | Interpretation |
 |-------------|----------------|
 | Laravel backend (API-first) | Pure API backend, no Blade views |

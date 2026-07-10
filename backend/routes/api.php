@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\EnumController;
 use App\Http\Controllers\Api\Master\MasterHargaOngkirController;
@@ -13,198 +14,191 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| API Routes - Tahap 1: Resi Scan
+| API Routes - Authentication
 |--------------------------------------------------------------------------
 |
-| Per context.md Section 3 - Tahap 1 steps 1-9
+| Rate limiting: 5 attempts per minute for login (brute-force protection).
+| Token expiration: 7 days (configurable via AUTH_TOKEN_EXPIRY_DAYS).
 |
 */
 
-// Enum/lookup routes (read-only, used by worker UI dropdowns)
-Route::get('/enums/jenis-shipping', [EnumController::class, 'jenisShipping'])->name('enums.jenis-shipping');
-Route::get('/enums/ekspedisi', [EnumController::class, 'ekspedisi'])->name('enums.ekspedisi');
-Route::get('/enums/platform', [EnumController::class, 'platform'])->name('enums.platform');
-Route::get('/enums/brand', [EnumController::class, 'brand'])->name('enums.brand');
+/*
+|--------------------------------------------------------------------------
+| Public Authentication Routes (Rate Limited)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('throttle:5,1')->group(function () {
+    Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
+});
 
-// Stats routes
-Route::get('/stats/worker', [StatsController::class, 'workerStats'])->name('stats.worker');
-
-// Resi routes
-Route::prefix('resi')->group(function () {
-    // GET /api/resi/recent — entries from last 24 hours (worker Recent Data tab)
-    Route::get('/recent', [ResiController::class, 'recent'])->name('resi.recent');
-
-    // GET /api/resi/daily-stats?date=YYYY-MM-DD — hourly breakdown (worker Date tab)
-    Route::get('/daily-stats', [ResiController::class, 'dailyStats'])->name('resi.daily-stats');
-
-    // POST /api/resi/scan - Upload resi image and process OCR
-    Route::post('/scan', [ResiController::class, 'scan'])->name('resi.scan');
-
-    // DELETE /api/resi/{paketId} — delete paket entry
-    // NOTE: declared BEFORE GET so DELETE is matched first (same URL pattern)
-    Route::delete('/{paketId}', [ResiController::class, 'destroy'])->name('resi.destroy');
-
-    // GET /api/resi/{paketId} - Get extracted data for review
-    Route::get('/{paketId}', [ResiController::class, 'show'])->name('resi.show');
-
-    // PATCH /api/resi/{paketId} - Worker corrects extracted fields
-    Route::patch('/{paketId}', [ResiController::class, 'correct'])->name('resi.correct');
-
-    // POST /api/resi/{paketId}/complete - Mark Tahap 1 complete, attach photo
-    Route::post('/{paketId}/complete', [ResiController::class, 'complete'])->name('resi.complete');
-
-    // POST /api/resi/manual - Create a paket manually (fallback when extraction unavailable)
-    Route::post('/manual', [ResiController::class, 'manual'])->name('resi.manual');
+Route::middleware('auth:sanctum')->group(function () {
+    /*
+    |--------------------------------------------------------------------------
+    | Authenticated Routes
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
+    Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    Route::post('/auth/refresh', [AuthController::class, 'refresh'])->name('auth.refresh');
 });
 
 /*
 |--------------------------------------------------------------------------
-| API Routes - Tahap 2: Produk Scan
+| Enum/lookup routes (read-only, dipakai dropdown worker UI)
 |--------------------------------------------------------------------------
 |
-| Per context.md Section 3 - Tahap 2 steps 1-5
-| Barcode decoding is client-side (ZXing/html5-qrcode) — per Section 7
-|
+| FIX: sebelumnya sama sekali terbuka tanpa login. Sekarang wajib login
+| (auth:sanctum) -- tapi TIDAK dibatasi role tertentu, karena worker
+| (bukan cuma atasan) juga butuh dropdown ini buat Tahap 1 & 2.
 */
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/enums/jenis-shipping', [EnumController::class, 'jenisShipping'])->name('enums.jenis-shipping');
+    Route::get('/enums/ekspedisi', [EnumController::class, 'ekspedisi'])->name('enums.ekspedisi');
+    Route::get('/enums/platform', [EnumController::class, 'platform'])->name('enums.platform');
+    Route::get('/enums/brand', [EnumController::class, 'brand'])->name('enums.brand');
 
-// POST /api/produk/lookup-barcode - Look up barcode against master_produk
-Route::post('/produk/lookup-barcode', [ProdukController::class, 'lookupBarcode'])
-    ->name('produk.lookup-barcode');
+    // Stats routes
+    Route::get('/stats/worker', [StatsController::class, 'workerStats'])->name('stats.worker');
 
-// Routes that require a paketId
-Route::prefix('produk/{paketId}')->group(function () {
-    // GET /api/produk/{paketId}/ringkasan - Summary of all lines + total kerugian
-    Route::get('/ringkasan', [ProdukController::class, 'ringkasan'])
-        ->name('produk.ringkasan');
+    /*
+    |----------------------------------------------------------------------
+    | API Routes - Tahap 1: Resi Scan
+    |----------------------------------------------------------------------
+    */
+    Route::prefix('resi')->group(function () {
+        Route::get('/recent', [ResiController::class, 'recent'])->name('resi.recent');
+        Route::get('/daily-stats', [ResiController::class, 'dailyStats'])->name('resi.daily-stats');
+        Route::post('/scan', [ResiController::class, 'scan'])->name('resi.scan');
 
-    // POST /api/produk/{paketId}/tambah - Add a product line
-    Route::post('/tambah', [ProdukController::class, 'tambahProduk'])
-        ->name('produk.tambah');
+        // NOTE: declared BEFORE GET so DELETE is matched first (same URL pattern)
+        Route::delete('/{paketId}', [ResiController::class, 'destroy'])->name('resi.destroy');
+        Route::get('/{paketId}', [ResiController::class, 'show'])->name('resi.show');
+        Route::patch('/{paketId}', [ResiController::class, 'correct'])->name('resi.correct');
+        Route::post('/{paketId}/complete', [ResiController::class, 'complete'])->name('resi.complete');
+        Route::post('/manual', [ResiController::class, 'manual'])->name('resi.manual');
+    });
 
-    // POST /api/produk/{paketId}/selesai - Finalize Tahap 2
-    Route::post('/selesai', [ProdukController::class, 'selesai'])
-        ->name('produk.selesai');
+    /*
+    |----------------------------------------------------------------------
+    | API Routes - Tahap 2: Produk Scan
+    |----------------------------------------------------------------------
+    */
+    Route::post('/produk/lookup-barcode', [ProdukController::class, 'lookupBarcode'])
+        ->name('produk.lookup-barcode');
 
-    // PATCH /api/produk/{paketId}/{dataProdukId} - Edit a product line
-    Route::patch('/{dataProdukId}', [ProdukController::class, 'editProduk'])
-        ->name('produk.edit');
-
-    // DELETE /api/produk/{paketId}/{dataProdukId} - Remove a product line
-    Route::delete('/{dataProdukId}', [ProdukController::class, 'hapusProduk'])
-        ->name('produk.hapus');
+    Route::prefix('produk/{paketId}')->group(function () {
+        Route::get('/ringkasan', [ProdukController::class, 'ringkasan'])
+            ->name('produk.ringkasan');
+        Route::post('/tambah', [ProdukController::class, 'tambahProduk'])
+            ->name('produk.tambah');
+        Route::post('/selesai', [ProdukController::class, 'selesai'])
+            ->name('produk.selesai');
+        Route::patch('/{dataProdukId}', [ProdukController::class, 'editProduk'])
+            ->name('produk.edit');
+        Route::delete('/{dataProdukId}', [ProdukController::class, 'hapusProduk'])
+            ->name('produk.hapus');
+    });
 });
 
 /*
 |--------------------------------------------------------------------------
-| API Routes - Dashboard (Atasan)
+| API Routes - Dashboard, Master Data, User Management (KHUSUS ATASAN)
 |--------------------------------------------------------------------------
 |
-| Per context.md Section 3 & 4: Dashboard atasan features
-| NOTE: Authentication not yet implemented — all routes open.
-| Auth middleware (Atasan role) will be added in future auth prompt.
+| FIX PENTING: sebelumnya SEMUA route di bawah ini terbuka tanpa login sama
+| sekali (komentar lama bilang "Authentication not yet implemented"). Ini
+| lubang keamanan nyata: siapapun bisa hapus/edit data master, bikin/hapus
+| user, atau lihat data analitik kerugian tanpa login, cukup panggil
+| endpoint-nya langsung (mis. lewat Postman), karena RoleBasedRoute di
+| frontend cuma ngeblok TAMPILAN halaman React, bukan API-nya.
 |
+| Sekarang semua digroup pakai ['auth:sanctum', 'role:atasan'] -- wajib
+| login DAN role user-nya harus 'atasan'. Middleware 'role' didefinisikan
+| di app/Http/Middleware/EnsureUserHasRole.php (file baru, perlu didaftarkan
+| aliasnya di bootstrap/app.php).
 */
+Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
 
-Route::prefix('dashboard')->name('dashboard.')->group(function () {
-    // Analytics
-    Route::get('/kerugian-trend', [DashboardController::class, 'kerugianTrend'])
-        ->name('kerugian-trend');
-    Route::get('/platform-distribution', [DashboardController::class, 'platformDistribution'])
-        ->name('platform-distribution');
-    Route::get('/top-customers', [DashboardController::class, 'topCustomers'])
-        ->name('top-customers');
-    Route::get('/summary', [DashboardController::class, 'summary'])
-        ->name('summary');
+    // Dashboard analytics + Sheets sync
+    Route::prefix('dashboard')->name('dashboard.')->group(function () {
+        Route::get('/kerugian-trend', [DashboardController::class, 'kerugianTrend'])
+            ->name('kerugian-trend');
+        Route::get('/platform-distribution', [DashboardController::class, 'platformDistribution'])
+            ->name('platform-distribution');
+        Route::get('/top-customers', [DashboardController::class, 'topCustomers'])
+            ->name('top-customers');
+        Route::get('/summary', [DashboardController::class, 'summary'])
+            ->name('summary');
+        Route::post('/sync-sheets', [DashboardController::class, 'syncSheets'])
+            ->name('sync-sheets');
+        Route::get('/sync-status', [DashboardController::class, 'syncStatus'])
+            ->name('sync-status');
+    });
 
-    // Google Sheets sync (on-demand trigger for Atasan)
-    Route::post('/sync-sheets', [DashboardController::class, 'syncSheets'])
-        ->name('sync-sheets');
-    Route::get('/sync-status', [DashboardController::class, 'syncStatus'])
-        ->name('sync-status');
-});
+    // Enum CRUD (brand, platform, ekspedisi, jenis_shipping) -- dipakai Dashboard
+    Route::prefix('enums')->name('enums.')->group(function () {
+        // Brand
+        Route::get('/brand/list', [EnumController::class, 'brandList'])->name('brand.list');
+        Route::post('/brand', [EnumController::class, 'brandStore'])->name('brand.store');
+        Route::get('/brand/{id}', [EnumController::class, 'brandShow'])->name('brand.show');
+        Route::patch('/brand/{id}', [EnumController::class, 'brandUpdate'])->name('brand.update');
+        Route::delete('/brand/{id}', [EnumController::class, 'brandDestroy'])->name('brand.destroy');
 
-/*
-|--------------------------------------------------------------------------
-| API Routes - Master Data Management
-|--------------------------------------------------------------------------
-|
-| CRUD for master data tables (brand, platform, ekspedisi, jenis_shipping,
-| master_produk, tabel_kode, master_harga_ongkir_kota).
-|
-*/
+        // Platform
+        Route::get('/platform/list', [EnumController::class, 'platformList'])->name('platform.list');
+        Route::post('/platform', [EnumController::class, 'platformStore'])->name('platform.store');
+        Route::get('/platform/{id}', [EnumController::class, 'platformShow'])->name('platform.show');
+        Route::patch('/platform/{id}', [EnumController::class, 'platformUpdate'])->name('platform.update');
+        Route::delete('/platform/{id}', [EnumController::class, 'platformDestroy'])->name('platform.destroy');
 
-// Enum CRUD (brand, platform, ekspedisi, jenis_shipping)
-Route::prefix('enums')->name('enums.')->group(function () {
-    // Brand
-    Route::get('/brand/list', [EnumController::class, 'brandList'])->name('brand.list');
-    Route::post('/brand', [EnumController::class, 'brandStore'])->name('brand.store');
-    Route::get('/brand/{id}', [EnumController::class, 'brandShow'])->name('brand.show');
-    Route::patch('/brand/{id}', [EnumController::class, 'brandUpdate'])->name('brand.update');
-    Route::delete('/brand/{id}', [EnumController::class, 'brandDestroy'])->name('brand.destroy');
+        // Ekspedisi
+        Route::get('/ekspedisi/list', [EnumController::class, 'ekspedisiList'])->name('ekspedisi.list');
+        Route::post('/ekspedisi', [EnumController::class, 'ekspedisiStore'])->name('ekspedisi.store');
+        Route::get('/ekspedisi/{id}', [EnumController::class, 'ekspedisiShow'])->name('ekspedisi.show');
+        Route::patch('/ekspedisi/{id}', [EnumController::class, 'ekspedisiUpdate'])->name('ekspedisi.update');
+        Route::delete('/ekspedisi/{id}', [EnumController::class, 'ekspedisiDestroy'])->name('ekspedisi.destroy');
 
-    // Platform
-    Route::get('/platform/list', [EnumController::class, 'platformList'])->name('platform.list');
-    Route::post('/platform', [EnumController::class, 'platformStore'])->name('platform.store');
-    Route::get('/platform/{id}', [EnumController::class, 'platformShow'])->name('platform.show');
-    Route::patch('/platform/{id}', [EnumController::class, 'platformUpdate'])->name('platform.update');
-    Route::delete('/platform/{id}', [EnumController::class, 'platformDestroy'])->name('platform.destroy');
+        // Jenis Shipping
+        Route::get('/jenis-shipping/list', [EnumController::class, 'jenisShippingList'])->name('jenis-shipping.list');
+        Route::post('/jenis-shipping', [EnumController::class, 'jenisShippingStore'])->name('jenis-shipping.store');
+        Route::get('/jenis-shipping/{id}', [EnumController::class, 'jenisShippingShow'])->name('jenis-shipping.show');
+        Route::patch('/jenis-shipping/{id}', [EnumController::class, 'jenisShippingUpdate'])->name('jenis-shipping.update');
+        Route::delete('/jenis-shipping/{id}', [EnumController::class, 'jenisShippingDestroy'])->name('jenis-shipping.destroy');
+    });
 
-    // Ekspedisi
-    Route::get('/ekspedisi/list', [EnumController::class, 'ekspedisiList'])->name('ekspedisi.list');
-    Route::post('/ekspedisi', [EnumController::class, 'ekspedisiStore'])->name('ekspedisi.store');
-    Route::get('/ekspedisi/{id}', [EnumController::class, 'ekspedisiShow'])->name('ekspedisi.show');
-    Route::patch('/ekspedisi/{id}', [EnumController::class, 'ekspedisiUpdate'])->name('ekspedisi.update');
-    Route::delete('/ekspedisi/{id}', [EnumController::class, 'ekspedisiDestroy'])->name('ekspedisi.destroy');
+    // Master Produk
+    Route::prefix('master/produk')->name('master.produk.')->group(function () {
+        Route::get('/', [MasterProdukController::class, 'index'])->name('index');
+        Route::post('/', [MasterProdukController::class, 'store'])->name('store');
+        Route::get('/{masterProduk}', [MasterProdukController::class, 'show'])->name('show');
+        Route::patch('/{masterProduk}', [MasterProdukController::class, 'update'])->name('update');
+        Route::delete('/{masterProduk}', [MasterProdukController::class, 'destroy'])->name('destroy');
+    });
 
-    // Jenis Shipping
-    Route::get('/jenis-shipping/list', [EnumController::class, 'jenisShippingList'])->name('jenis-shipping.list');
-    Route::post('/jenis-shipping', [EnumController::class, 'jenisShippingStore'])->name('jenis-shipping.store');
-    Route::get('/jenis-shipping/{id}', [EnumController::class, 'jenisShippingShow'])->name('jenis-shipping.show');
-    Route::patch('/jenis-shipping/{id}', [EnumController::class, 'jenisShippingUpdate'])->name('jenis-shipping.update');
-    Route::delete('/jenis-shipping/{id}', [EnumController::class, 'jenisShippingDestroy'])->name('jenis-shipping.destroy');
-});
+    // Master Harga Ongkir
+    Route::prefix('master/harga-ongkir')->name('master.harga-ongkir.')->group(function () {
+        Route::get('/', [MasterHargaOngkirController::class, 'index'])->name('index');
+        Route::post('/', [MasterHargaOngkirController::class, 'store'])->name('store');
+        Route::get('/{id}', [MasterHargaOngkirController::class, 'show'])->name('show');
+        Route::patch('/{id}', [MasterHargaOngkirController::class, 'update'])->name('update');
+        Route::delete('/{id}', [MasterHargaOngkirController::class, 'destroy'])->name('destroy');
+    });
 
-// Master Produk
-Route::prefix('master/produk')->name('master.produk.')->group(function () {
-    Route::get('/', [MasterProdukController::class, 'index'])->name('index');
-    Route::post('/', [MasterProdukController::class, 'store'])->name('store');
-    Route::get('/{masterProduk}', [MasterProdukController::class, 'show'])->name('show');
-    Route::patch('/{masterProduk}', [MasterProdukController::class, 'update'])->name('update');
-    Route::delete('/{masterProduk}', [MasterProdukController::class, 'destroy'])->name('destroy');
-});
+    // Tabel Kode
+    Route::prefix('master/tabel-kode')->name('master.tabel-kode.')->group(function () {
+        Route::get('/', [TabelKodeController::class, 'index'])->name('index');
+        Route::post('/', [TabelKodeController::class, 'store'])->name('store');
+        Route::get('/{tabelKode}', [TabelKodeController::class, 'show'])->name('show');
+        Route::patch('/{tabelKode}', [TabelKodeController::class, 'update'])->name('update');
+        Route::delete('/{tabelKode}', [TabelKodeController::class, 'destroy'])->name('destroy');
+    });
 
-// Master Harga Ongkir
-Route::prefix('master/harga-ongkir')->name('master.harga-ongkir.')->group(function () {
-    Route::get('/', [MasterHargaOngkirController::class, 'index'])->name('index');
-    Route::post('/', [MasterHargaOngkirController::class, 'store'])->name('store');
-    Route::get('/{id}', [MasterHargaOngkirController::class, 'show'])->name('show');
-    Route::patch('/{id}', [MasterHargaOngkirController::class, 'update'])->name('update');
-    Route::delete('/{id}', [MasterHargaOngkirController::class, 'destroy'])->name('destroy');
-});
-
-// Tabel Kode
-Route::prefix('master/tabel-kode')->name('master.tabel-kode.')->group(function () {
-    Route::get('/', [TabelKodeController::class, 'index'])->name('index');
-    Route::post('/', [TabelKodeController::class, 'store'])->name('store');
-    Route::get('/{tabelKode}', [TabelKodeController::class, 'show'])->name('show');
-    Route::patch('/{tabelKode}', [TabelKodeController::class, 'update'])->name('update');
-    Route::delete('/{tabelKode}', [TabelKodeController::class, 'destroy'])->name('destroy');
-});
-
-/*
-|--------------------------------------------------------------------------
-| API Routes - User Management
-|--------------------------------------------------------------------------
-|
-| CRUD for users (worker + atasan roles).
-| NOTE: Authentication not yet implemented.
-|
-*/
-
-Route::prefix('users')->name('users.')->group(function () {
-    Route::get('/', [UserController::class, 'index'])->name('index');
-    Route::post('/', [UserController::class, 'store'])->name('store');
-    Route::get('/{user}', [UserController::class, 'show'])->name('show');
-    Route::patch('/{user}', [UserController::class, 'update'])->name('update');
-    Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+    // User Management -- paling sensitif, wajib atasan
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::get('/{user}', [UserController::class, 'show'])->name('show');
+        Route::patch('/{user}', [UserController::class, 'update'])->name('update');
+        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+    });
 });

@@ -39,7 +39,7 @@ class MasterProdukController extends Controller
         $includeInactive = $request->boolean('include_inactive', false);
 
         $query = MasterProduk::with('brand')
-            ->orderBy('nama_produk');
+            ->orderBy('id');
 
         if (!$includeInactive) {
             $query->where('is_active', true);

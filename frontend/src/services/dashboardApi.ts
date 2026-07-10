@@ -7,6 +7,29 @@
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
+/**
+ * Get auth token from sessionStorage (consistent with AuthContext)
+ * Returns null if no token exists
+ */
+function getAuthToken(): string | null {
+  return sessionStorage.getItem('token');
+}
+
+/**
+ * Get common headers including Authorization
+ */
+function getHeaders(): HeadersInit {
+  const token = getAuthToken();
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -28,35 +51,45 @@ export async function getKerugianTrend(params?: {
   if (params?.to) qs.set('to', params.to);
 
   const url = `${API_BASE}/dashboard/kerugian-trend${qs.size ? '?' + qs : ''}`;
-  const res = await fetch(url);
+  const res = await fetch(url, {
+    headers: getHeaders(),
+  });
   return handleResponse<import('../types').KerugianTrendResponse>(res);
 }
 
 // Platform distribution
 
 export async function getPlatformDistribution() {
-  const res = await fetch(`${API_BASE}/dashboard/platform-distribution`);
+  const res = await fetch(`${API_BASE}/dashboard/platform-distribution`, {
+    headers: getHeaders(),
+  });
   return handleResponse<import('../types').PlatformDistributionResponse>(res);
 }
 
 // Top customers
 
 export async function getTopCustomers(limit = 10) {
-  const res = await fetch(`${API_BASE}/dashboard/top-customers?limit=${limit}`);
+  const res = await fetch(`${API_BASE}/dashboard/top-customers?limit=${limit}`, {
+    headers: getHeaders(),
+  });
   return handleResponse<import('../types').TopCustomersResponse>(res);
 }
 
 // Dashboard summary
 
 export async function getDashboardSummary() {
-  const res = await fetch(`${API_BASE}/dashboard/summary`);
+  const res = await fetch(`${API_BASE}/dashboard/summary`, {
+    headers: getHeaders(),
+  });
   return handleResponse<import('../types').DashboardSummaryResponse>(res);
 }
 
 // Google Sheets sync status (GET — no API call, just stats)
 
 export async function getSyncStatus() {
-  const res = await fetch(`${API_BASE}/dashboard/sync-status`);
+  const res = await fetch(`${API_BASE}/dashboard/sync-status`, {
+    headers: getHeaders(),
+  });
   return handleResponse<import('../types').SyncStatus>(res);
 }
 
@@ -65,7 +98,8 @@ export async function getSyncStatus() {
 export async function triggerSyncSheets() {
   const res = await fetch(`${API_BASE}/dashboard/sync-sheets`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getHeaders(),
+    body: JSON.stringify({}),
   });
   return handleResponse<import('../types').SyncReport>(res);
 }
