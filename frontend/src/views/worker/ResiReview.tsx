@@ -1,5 +1,14 @@
 /**
  * ResiReview Screen — Tahap 1 Step 2: Review and correct extracted fields.
+ *
+ * Key flow change:
+ * - OCR extracts sender/recipient sides (nama_pengirim, kota_pengirim,
+ *   nama_penerima, kota_penerima) independently
+ * - Server resolves kota_pelanggan by matching nama_pengirim/nama_penerima
+ *   against enum_brand — the customer city is whichever side is NOT our store
+ * - kota_pelanggan is shown as the main editable field (highlighted orange if null)
+ * - Sender/recipient raw fields are in a collapsible section below for reference
+ *
  * Per design-system.md Section 9: no emoji in labels, no exclamation points
  */
 
@@ -33,26 +42,44 @@ export function ResiReview() {
   const [reviewState, setReviewState] = useState<ReviewState>('loading');
   const [errorMessage, setErrorMessage] = useState('');
 
+  // Core resi fields
   const [jenisShipping, setJenisShipping] = useState('');
   const [kodeTransit, setKodeTransit] = useState('');
   const [nomorResi, setNomorResi] = useState('');
-  const [namaPelanggan, setNamaPelanggan] = useState('');
-  const [alamatKota, setAlamatKota] = useState('');
+
+  // Brand / platform / ekspedisi
   const [brand, setBrand] = useState('');
   const [platform, setPlatform] = useState('');
   const [ekspedisi, setEkspedisi] = useState('');
 
+  // --- NEW: sender/recipient split fields (raw OCR — shown in collapsible section) ---
+  const [namaPengirim, setNamaPengirim] = useState('');
+  const [kotaPengirim, setKotaPengirim] = useState('');
+  const [namaPenerima, setNamaPenerima] = useState('');
+  const [kotaPenerima, setKotaPenerima] = useState('');
+
+  // --- NEW: resolved customer city — the main editable field ---
+  const [kotaPelanggan, setKotaPelanggan] = useState<string | null>(null);
+
+  // Confidence scores
   const [confidenceScores, setConfidenceScores] = useState<Record<string, number>>({});
   const [kodeToko, setKodeToko] = useState<string | null>(null);
   const [hasLowConfidence, setHasLowConfidence] = useState(false);
 
+  // Enum dropdown options
   const [jenisShippingOptions, setJenisShippingOptions] = useState<EnumOption[]>([]);
   const [ekspedisiOptions, setEkspedisiOptions] = useState<EnumOption[]>([]);
   const [platformOptions, setPlatformOptions] = useState<EnumOption[]>([]);
   const [brandOptions, setBrandOptions] = useState<EnumOption[]>([]);
 
+  // Collapsible sections
   const [showOcrText, setShowOcrText] = useState(false);
+  const [showSenderRecipient, setShowSenderRecipient] = useState(false);
   const [ocrTextRaw, setOcrTextRaw] = useState<string | null>(null);
+
+  // Legacy compat fields (shown in sender/recipient section for older packages)
+  const [legacyNamaPelanggan, setLegacyNamaPelanggan] = useState('');
+  const [legacyAlamatKota, setLegacyAlamatKota] = useState('');
 
   useEffect(() => {
     if (!paketId) return;
@@ -74,24 +101,46 @@ export function ResiReview() {
 
         const data = paket as PaketDetailResponse;
 
+        // Core fields
         setJenisShipping(data.data?.jenis_shipping?.value ?? '');
         setKodeTransit(data.data?.kode_transit ?? '');
         setNomorResi(data.data?.nomor_resi ?? '');
-        setNamaPelanggan(data.data?.nama_pelanggan ?? '');
-        setAlamatKota(data.data?.alamat_kota ?? '');
         setBrand(data.data?.brand?.value ?? '');
         setPlatform(data.data?.platform?.value ?? '');
         setEkspedisi(data.data?.ekspedisi?.value ?? '');
 
+        // --- NEW: split sender/recipient fields ---
+        setNamaPengirim(data.data?.nama_pengirim ?? '');
+        setKotaPengirim(data.data?.kota_pengirim ?? '');
+        setNamaPenerima(data.data?.nama_penerima ?? '');
+        setKotaPenerima(data.data?.kota_penerima ?? '');
+
+        // --- NEW: resolved customer city ---
+        setKotaPelanggan(data.data?.kota_pelanggan ?? null);
+
+        // Legacy compat (pre-migration packages)
+        setLegacyNamaPelanggan(data.data?.nama_pelanggan ?? '');
+        setLegacyAlamatKota(data.data?.alamat_kota ?? '');
+
+        // Confidence & status
         setConfidenceScores({ ...data.confidence_scores });
         setKodeToko(data.kode_toko);
         setHasLowConfidence(data.has_low_confidence);
         setOcrTextRaw(data.data?.ocr_text_raw ?? null);
 
+        // Enum dropdowns
         setJenisShippingOptions(shippingOpts);
         setEkspedisiOptions(ekspedisiOpts);
         setPlatformOptions(platformOpts);
         setBrandOptions(brandOpts);
+
+        // Auto-expand the sender/recipient section if neither side was extracted
+        const hasSenderRecipient =
+          (data.data?.nama_pengirim || data.data?.kota_pengirim ||
+           data.data?.nama_penerima || data.data?.kota_penerima);
+        if (!hasSenderRecipient) {
+          setShowSenderRecipient(true);
+        }
 
         setReviewState('ready');
       } catch (err: any) {
@@ -103,9 +152,23 @@ export function ResiReview() {
     loadData();
   }, [paketId]);
 
-  const getConfidence = (field: string): number => {
+  /**
+   * Confidence for a field from the stored confidence_scores JSON.
+   * kota_pelanggan is NOT in OCR extraction — it is server-resolved.
+   * Confidence = 1.0 if resolved (non-null), 0.0 if null (needs manual input).
+   */
+  const getConfidence = useCallback((field: string): number => {
+    if (field === 'kota_pelanggan') {
+      // kota_pelanggan confidence: 1.0 = resolved, 0.0 = null (worker must fill)
+      return kotaPelanggan !== null ? 1.0 : 0.0;
+    }
     return confidenceScores[field] ?? 1.0;
-  };
+  }, [confidenceScores, kotaPelanggan]);
+
+  /**
+   * True if kota_pelanggan needs manual input (null = ambiguous/neither side matched)
+   */
+  const kotaPelangganNeedsInput = kotaPelanggan === null;
 
   const handleSave = useCallback(async () => {
     if (!paketId) return;
@@ -113,14 +176,22 @@ export function ResiReview() {
     setReviewState('saving');
 
     const changes: CorrectionPayload = {};
+
     if (jenisShipping) changes.jenis_shipping = jenisShipping;
     if (kodeTransit) changes.kode_transit = kodeTransit;
     if (nomorResi) changes.nomor_resi = nomorResi;
-    if (namaPelanggan) changes.nama_pelanggan = namaPelanggan;
-    if (alamatKota) changes.alamat_kota = alamatKota;
     if (brand) changes.brand = brand;
     if (platform) changes.platform = platform;
     if (ekspedisi) changes.ekspedisi = ekspedisi;
+
+    // --- NEW: sender/recipient fields (editable in collapsible section) ---
+    if (namaPengirim !== undefined) changes.nama_pengirim = namaPengirim;
+    if (kotaPengirim !== undefined) changes.kota_pengirim = kotaPengirim;
+    if (namaPenerima !== undefined) changes.nama_penerima = namaPenerima;
+    if (kotaPenerima !== undefined) changes.kota_penerima = kotaPenerima;
+
+    // --- NEW: kota_pelanggan (main editable field) ---
+    if (kotaPelanggan !== null) changes.kota_pelanggan = kotaPelanggan;
 
     try {
       const response = await correctResi(paketId, changes);
@@ -143,7 +214,8 @@ export function ResiReview() {
       setReviewState('ready');
       setErrorMessage(err.message ?? 'Gagal menyimpan koreksi.');
     }
-  }, [paketId, jenisShipping, kodeTransit, nomorResi, namaPelanggan, alamatKota, brand, platform, ekspedisi, navigate]);
+  }, [paketId, jenisShipping, kodeTransit, nomorResi, brand, platform, ekspedisi,
+      namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan, navigate]);
 
   if (reviewState === 'loading') {
     return (
@@ -184,9 +256,11 @@ export function ResiReview() {
         )}
       </header>
 
-      {hasLowConfidence && (
+      {/* Warning if kota_pelanggan couldn't be auto-resolved */}
+      {kotaPelangganNeedsInput && (
         <div className="review-notice review-notice-warning">
-          Beberapa kolom perlu direview. Kolom dengan border oranye butuh perhatian Anda.
+          Tidak dapat menentukan kota pelanggan secara otomatis.
+          Isi field Kota Pelanggan di bawah ini.
         </div>
       )}
 
@@ -197,6 +271,7 @@ export function ResiReview() {
       )}
 
       <div className="review-form">
+        {/* Row: Jenis Shipping + Kode Transit */}
         <div className="review-row">
           <DropdownField
             label="Jenis Shipping"
@@ -215,6 +290,7 @@ export function ResiReview() {
           />
         </div>
 
+        {/* Nomor Resi */}
         <FieldInput
           label="Nomor Resi"
           value={nomorResi}
@@ -223,24 +299,26 @@ export function ResiReview() {
           required
         />
 
+        {/* =================================================================
+            NEW: Kota Pelanggan — main editable field
+            Highlighted orange if null (auto-resolve failed).
+            Workers fill this when the sender/recipient names could not be matched.
+        ================================================================= */}
         <FieldInput
-          label="Nama Pelanggan (Pengirim)"
-          value={namaPelanggan}
-          onChange={setNamaPelanggan}
-          confidence={getConfidence('nama_pelanggan')}
-          placeholder="Nama pengirim (bukan toko tujuan)"
-          helpText="Nama customer yang retur, bukan nama toko"
-        />
-
-        <FieldInput
-          label="Alamat (Kota)"
-          value={alamatKota}
-          onChange={setAlamatKota}
-          confidence={getConfidence('alamat_kota')}
+          label="Kota Pelanggan"
+          value={kotaPelanggan ?? ''}
+          onChange={(v) => setKotaPelanggan(v || null)}
+          confidence={getConfidence('kota_pelanggan')}
           placeholder="Contoh: Jakarta Selatan"
-          helpText="Hanya nama kota, tidak perlu detail jalan"
+          helpText={
+            kotaPelangganNeedsInput
+              ? 'Tidak dapat otomatis — isi manual'
+              : 'Kota pelanggan sudah otomatis ditentukan dari nama pengirim/penerima'
+          }
+          required
         />
 
+        {/* Row: Brand + Platform + Ekspedisi */}
         <div className="review-row review-row-3">
           <DropdownField
             label="Brand"
@@ -266,6 +344,97 @@ export function ResiReview() {
           />
         </div>
 
+        {/* =================================================================
+            NEW: Collapsible Sender/Recipient section
+            Shows raw OCR fields for audit/debug reference.
+            Workers can also edit these if OCR read them wrong.
+        ================================================================= */}
+        <div className="ocr-section">
+          <button
+            type="button"
+            className="ocr-toggle"
+            onClick={() => setShowSenderRecipient(!showSenderRecipient)}
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ChevronDown size={14} strokeWidth={2} />
+              Detail Label (Pengirim & Penerima)
+            </span>
+            {showSenderRecipient ? (
+              <ChevronUp size={14} strokeWidth={2} />
+            ) : (
+              <ChevronDown size={14} strokeWidth={2} />
+            )}
+          </button>
+
+          {showSenderRecipient && (
+            <div className="sender-recipient-grid">
+              {/* SENDER side */}
+              <div className="sender-recipient-block">
+                <p className="sender-recipient-label">Pengirim (Dari)</p>
+                <FieldInput
+                  label="Nama Pengirim"
+                  value={namaPengirim}
+                  onChange={setNamaPengirim}
+                  confidence={getConfidence('nama_pengirim')}
+                  placeholder="Nama pengirim"
+                  helpText="Nama di sisi kiri label"
+                />
+                <FieldInput
+                  label="Kota Pengirim"
+                  value={kotaPengirim}
+                  onChange={setKotaPengirim}
+                  confidence={getConfidence('kota_pengirim')}
+                  placeholder="Contoh: Jakarta Selatan"
+                  helpText="Kota pengirim"
+                />
+              </div>
+
+              {/* RECIPIENT side */}
+              <div className="sender-recipient-block">
+                <p className="sender-recipient-label">Penerima (Ke)</p>
+                <FieldInput
+                  label="Nama Penerima"
+                  value={namaPenerima}
+                  onChange={setNamaPenerima}
+                  confidence={getConfidence('nama_penerima')}
+                  placeholder="Nama penerima"
+                  helpText="Nama di sisi kanan label"
+                />
+                <FieldInput
+                  label="Kota Penerima"
+                  value={kotaPenerima}
+                  onChange={setKotaPenerima}
+                  confidence={getConfidence('kota_penerima')}
+                  placeholder="Contoh: Surabaya"
+                  helpText="Kota penerima"
+                />
+              </div>
+
+              {/* Legacy fields — only shown when old packages have no new fields */}
+              {(legacyNamaPelanggan || legacyAlamatKota) ? (
+                <div className="sender-recipient-block legacy-block">
+                  <p className="sender-recipient-label">Data Lama (compatibility)</p>
+                  <FieldInput
+                    label="Nama Pelanggan (lama)"
+                    value={legacyNamaPelanggan}
+                    onChange={setLegacyNamaPelanggan}
+                    confidence={1.0}
+                    placeholder="Deprecated field"
+                  />
+                  <FieldInput
+                    label="Alamat Kota (lama)"
+                    value={legacyAlamatKota}
+                    onChange={setLegacyAlamatKota}
+                    confidence={1.0}
+                    placeholder="Deprecated field"
+                  />
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        {/* Raw OCR text (existing) */}
         {ocrTextRaw && (
           <div className="ocr-section">
             <button

@@ -23,22 +23,29 @@ export interface ConfidenceScores {
   jenis_shipping: number;
   kode_transit: number;
   nomor_resi: number;
-  nama_pelanggan: number;
-  alamat_kota: number;
+  nama_pengirim: number;
+  kota_pengirim: number;
+  nama_penerima: number;
+  kota_penerima: number;
   brand: number;
   platform: number;
   ekspedisi: number;
+  kota_pelanggan: number; // Resolved customer city confidence
 }
 
 export interface ExtractionResult {
   jenis_shipping: FieldResult;
   kode_transit: FieldResult;
   nomor_resi: FieldResult;
-  nama_pelanggan: FieldResult;
-  alamat_kota: FieldResult;
+  nama_pengirim: FieldResult;
+  kota_pengirim: FieldResult;
+  nama_penerima: FieldResult;
+  kota_penerima: FieldResult;
   brand: FieldResult;
   platform: FieldResult;
   ekspedisi: FieldResult;
+  // NOTE: kota_pelanggan is NOT in extraction — it is resolved server-side
+  // from nama_pengirim/nama_penerima and appears only in confidence_scores
 }
 
 // =============================================================================
@@ -83,6 +90,15 @@ export interface PaketDetailData {
   jenis_shipping: { value: string | null; raw_value: number | null };
   kode_transit: string | null;
   nomor_resi: string | null;
+  // Sender side (raw OCR — audit/reference)
+  nama_pengirim: string | null;
+  kota_pengirim: string | null;
+  // Recipient side (raw OCR — audit/reference)
+  nama_penerima: string | null;
+  kota_penerima: string | null;
+  // Resolved customer city — downstream read target
+  kota_pelanggan: string | null;
+  // Deprecated legacy fields (kept for backward compat)
   nama_pelanggan: string | null;
   alamat_kota: string | null;
   brand: { value: string | null; raw_value: number | null };
@@ -118,6 +134,14 @@ export interface CorrectionPayload {
   jenis_shipping?: string;
   kode_transit?: string;
   nomor_resi?: string;
+  // New split sender/recipient fields
+  nama_pengirim?: string;
+  kota_pengirim?: string;
+  nama_penerima?: string;
+  kota_penerima?: string;
+  // Resolved customer city (worker override when ambiguous)
+  kota_pelanggan?: string;
+  // Deprecated legacy fields (accepted for backward compat)
   nama_pelanggan?: string;
   alamat_kota?: string;
   brand?: string;
@@ -177,13 +201,22 @@ export interface WorkerStats {
 
 export interface ManualEntryPayload {
   jenis_shipping: string;
-  kode_transit: string;
+  kode_transit?: string;
   nomor_resi: string;
-  nama_pelanggan: string;
-  alamat_kota: string;
-  brand: string;
-  platform: string;
-  ekspedisi: string;
+  // Sender side
+  nama_pengirim: string;
+  kota_pengirim: string;
+  // Recipient side
+  nama_penerima: string;
+  kota_penerima: string;
+  // Resolved customer city (optional — resolveKotaPelanggan() auto-fills from sender/recipient)
+  kota_pelanggan?: string;
+  // Deprecated legacy fields
+  nama_pelanggan?: string;
+  alamat_kota?: string;
+  brand?: string;
+  platform?: string;
+  ekspedisi?: string;
 }
 
 // =============================================================================

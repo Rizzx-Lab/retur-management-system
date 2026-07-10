@@ -17,8 +17,17 @@ class DataResi extends Model
         'jenis_shipping_id',
         'kode_transit',
         'nomor_resi',
+        // DEPRECATED legacy fields — kept for backward compat
         'nama_pelanggan',
         'alamat_kota',
+        // New split sender/recipient fields (raw OCR, for audit)
+        'nama_pengirim',
+        'kota_pengirim',
+        'nama_penerima',
+        'kota_penerima',
+        // Resolved customer city (downstream read target)
+        'kota_pelanggan',
+        // Other fields
         'ocr_text_raw',
         'foto_isi_paket_path',
         'confidence_scores',

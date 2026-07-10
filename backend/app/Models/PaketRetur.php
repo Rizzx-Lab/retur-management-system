@@ -28,6 +28,7 @@ class PaketRetur extends Model
         'tabel_kode_id',
         'total_kerugian',
         'total_kerugian_produk',
+        'ongkir_kerugian',
         'sheets_row_id',
         'synced_at',
     ];
@@ -38,6 +39,7 @@ class PaketRetur extends Model
         'tahap2_completed_at' => 'datetime',
         'total_kerugian' => 'decimal:2',
         'total_kerugian_produk' => 'decimal:2',
+        'ongkir_kerugian' => 'decimal:2',
         'synced_at' => 'datetime',
     ];
 
@@ -97,15 +99,18 @@ class PaketRetur extends Model
     }
 
     /**
-     * Recompute total_kerugian from data_produk lines.
-     * ⚠️ Note: ongkir is NOT included by default (Section 8 #4 unconfirmed).
-     * Call addOngkir() explicitly if Section 8 #4 is confirmed.
+     * Recompute total_kerugian from data_produk lines and ongkir.
+     *
+     * total_kerugian = total_kerugian_produk + COALESCE(ongkir_kerugian, 0)
+     *
+     * ongkir_kerugian is set by ResiScanService::resolveOngkir() when
+     * kota_pelanggan is resolved or changed, and stored independently for audit.
      */
     public function recomputeTotals(): void
     {
         $totalProduk = $this->dataProduk()->sum('kerugian_per_baris');
         $this->total_kerugian_produk = $totalProduk;
-        $this->total_kerugian = $totalProduk; // Ongkir not included unless confirmed
+        $this->total_kerugian = $totalProduk + ($this->ongkir_kerugian ?? 0);
         $this->save();
     }
 
