@@ -41,8 +41,10 @@ async function apiDelete(url: string): Promise<{ success: boolean; message: stri
 
 // ─── Enum Brand ──────────────────────────────────────────────────────────────
 
-export async function listBrands() {
-  const res = await apiFetch(`${API_BASE}/enums/brand/list?include_inactive=true`);
+export async function listBrands(params?: { search?: string; include_inactive?: boolean }) {
+  const qs = new URLSearchParams({ include_inactive: params?.include_inactive !== false ? 'true' : 'false' });
+  if (params?.search) qs.set('search', params.search);
+  const res = await apiFetch(`${API_BASE}/enums/brand/list?${qs}`);
   return handleResponse<{ success: true; data: import('../types').EnumBrand[] }>(res);
 }
 
@@ -70,8 +72,10 @@ export async function deleteBrand(id: number) {
 
 // ─── Enum Platform ───────────────────────────────────────────────────────────
 
-export async function listPlatforms() {
-  const res = await apiFetch(`${API_BASE}/enums/platform/list?include_inactive=true`);
+export async function listPlatforms(params?: { search?: string; include_inactive?: boolean }) {
+  const qs = new URLSearchParams({ include_inactive: params?.include_inactive !== false ? 'true' : 'false' });
+  if (params?.search) qs.set('search', params.search);
+  const res = await apiFetch(`${API_BASE}/enums/platform/list?${qs}`);
   return handleResponse<{ success: true; data: import('../types').EnumPlatform[] }>(res);
 }
 
@@ -99,8 +103,10 @@ export async function deletePlatform(id: number) {
 
 // ─── Enum Ekspedisi ──────────────────────────────────────────────────────────
 
-export async function listEkspedisi() {
-  const res = await apiFetch(`${API_BASE}/enums/ekspedisi/list`);
+export async function listEkspedisi(params?: { search?: string }) {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set('search', params.search);
+  const res = await apiFetch(`${API_BASE}/enums/ekspedisi/list?${qs}`);
   return handleResponse<{ success: true; data: import('../types').EnumEkspedisi[] }>(res);
 }
 
@@ -128,8 +134,10 @@ export async function deleteEkspedisi(id: number) {
 
 // ─── Enum Jenis Shipping ─────────────────────────────────────────────────────
 
-export async function listJenisShipping() {
-  const res = await apiFetch(`${API_BASE}/enums/jenis-shipping/list`);
+export async function listJenisShipping(params?: { search?: string }) {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set('search', params.search);
+  const res = await apiFetch(`${API_BASE}/enums/jenis-shipping/list?${qs}`);
   return handleResponse<{ success: true; data: import('../types').EnumJenisShipping[] }>(res);
 }
 
