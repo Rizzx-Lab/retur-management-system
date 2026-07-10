@@ -59,6 +59,7 @@ import {
   OngkirKotaView,
   TabelKodeView,
   UserManagementView,
+  PaketReturView,
 } from './views/dashboard';
 
 function App() {
@@ -164,6 +165,7 @@ function App() {
             <Route path="produk" element={<MasterProdukView />} />
             <Route path="tabel-kode" element={<TabelKodeView />} />
             <Route path="ongkir" element={<OngkirKotaView />} />
+            <Route path="paket" element={<PaketReturView />} />
             <Route path="users" element={<UserManagementView />} />
           </Route>
 
