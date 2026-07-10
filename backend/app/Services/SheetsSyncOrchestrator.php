@@ -220,10 +220,14 @@ class SheetsSyncOrchestrator
             $paket->tabelKode ? ($paket->tabelKode->kode_toko ?? '') : '',
 
             // I: Nama Pelanggan
-            $resi ? ($resi->nama_pelanggan ?? '') : '',
+            // Uses nama_pengirim as the customer name (legacy field — sender = customer)
+            $resi ? ($resi->nama_pelanggan ?? $resi->nama_pengirim ?? '') : '',
 
             // J: Kota
-            $resi ? ($resi->alamat_kota ?? '') : '',
+            // DOWNSTREAM READ TARGET: kota_pelanggan is the resolved customer city.
+            // This replaced alamat_kota (sender city only) as the single canonical field.
+            // Fallback to alamat_kota for pre-migration records that have no kota_pelanggan.
+            $resi ? ($resi->kota_pelanggan ?? $resi->alamat_kota ?? '') : '',
 
             // K: Total Kerugian
             $paket->total_kerugian

@@ -21,6 +21,7 @@ use App\Models\EnumBrand;
 use App\Models\EnumEkspedisi;
 use App\Models\EnumJenisShipping;
 use App\Models\EnumPlatform;
+use App\Models\MasterHargaOngkirKota;
 use App\Models\PaketRetur;
 use App\Models\TabelKode;
 use App\Models\User;
@@ -143,6 +144,10 @@ class ResiScanService
      * Correct/update extracted fields for an existing paket_retur.
      * Per context.md Section 3, Tahap 1 step 8.
      *
+     * kota_pelanggan is auto-resolved via resolveKotaPelanggan() whenever
+     * nama_pengirim/nama_penerima/kota_pengirim/kota_penerima changes.
+     * Workers can also override kota_pelanggan directly (kota_pelanggan in corrections).
+     *
      * @param string $paketId UUID of paket_retur
      * @param array $corrections Field corrections from worker
      * @return array{success: bool, errors: array}
@@ -166,17 +171,27 @@ class ResiScanService
         try {
             DB::beginTransaction();
 
-            // Update data_resi fields
+            // Map frontend field names to DB columns.
+            // kota_pelanggan is NOT in this map — it is recomputed via resolveKotaPelanggan.
             $fieldMapping = [
                 'jenis_shipping' => 'jenis_shipping_id',
                 'kode_transit' => 'kode_transit',
                 'nomor_resi' => 'nomor_resi',
-                'nama_pelanggan' => 'nama_pelanggan',
-                'alamat_kota' => 'alamat_kota',
+                // Raw sender/recipient fields — stored for audit, editable by worker
+                'nama_pengirim' => 'nama_pengirim',
+                'kota_pengirim' => 'kota_pengirim',
+                'nama_penerima' => 'nama_penerima',
+                'kota_penerima' => 'kota_penerima',
+                // Deprecated but still accepted for backward compat
+                'nama_pelanggan' => 'nama_pengirim',
+                'alamat_kota' => 'kota_pengirim',
+                // enum FKs
                 'brand' => 'brand_id',
                 'platform' => 'platform_id',
                 'ekspedisi' => 'ekspedisi_id',
             ];
+
+            $ekstraFieldsChanged = false;
 
             foreach ($corrections as $field => $value) {
                 if (!isset($fieldMapping[$field])) {
@@ -194,6 +209,11 @@ class ResiScanService
                 } else {
                     $dataResi->$dbField = $value;
                 }
+
+                // Track if sender/recipient/city fields changed (triggers kota_pelanggan recompute)
+                if (in_array($dbField, ['nama_pengirim', 'kota_pengirim', 'nama_penerima', 'kota_penerima'])) {
+                    $ekstraFieldsChanged = true;
+                }
             }
 
             // Update confidence scores if provided
@@ -201,10 +221,35 @@ class ResiScanService
                 $dataResi->confidence_scores = $corrections['confidence_scores'];
             }
 
+            // Recompute kota_pelanggan if any sender/recipient field changed,
+            // OR if worker explicitly overrode kota_pelanggan directly.
+            if ($ekstraFieldsChanged || array_key_exists('kota_pelanggan', $corrections)) {
+                $kotaPelangganResult = $this->resolveKotaPelanggan(
+                    $dataResi->nama_pengirim,
+                    $dataResi->kota_pengirim,
+                    $dataResi->nama_penerima,
+                    $dataResi->kota_penerima,
+                    $corrections['kota_pelanggan'] ?? null
+                );
+                $dataResi->kota_pelanggan = $kotaPelangganResult['kota_pelanggan'];
+
+                // If brand was resolved from sender/recipient name, set brand_id
+                // and recompute kode_toko using the already-resolved ekspedisi/platform
+                if ($kotaPelangganResult['matched_brand_id']) {
+                    $dataResi->brand_id = $kotaPelangganResult['matched_brand_id'];
+                    $this->recomputeKodeToko($paket, $dataResi);
+                }
+
+                // Recompute ongkir_kerugian from the new kota_pelanggan and sync total.
+                $ongkirResult = $this->resolveOngkir($kotaPelangganResult['kota_pelanggan']);
+                $paket->ongkir_kerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+                $paket->recomputeTotals(); // includes product sum + ongkir
+            }
+
             // Recompute has_low_confidence
             $dataResi->checkLowConfidence();
 
-            // Recompute tabel_kode if any of the lookup fields changed
+            // Recompute tabel_kode if enum fields changed
             if (isset($corrections['brand']) || isset($corrections['platform']) || isset($corrections['ekspedisi'])) {
                 $this->recomputeKodeToko($paket, $dataResi);
             }
@@ -281,6 +326,13 @@ class ResiScanService
      * Create a paket manually without OCR extraction.
      * Used as fallback when Gemini is not configured.
      *
+     * Workers fill in sender/recipient fields directly; kota_pelanggan is
+     * resolved via resolveKotaPelanggan() from those values.
+     *
+     * All enum/kode/kota/ongkir resolution happens BEFORE PaketRetur::create()
+     * so the record is created once, fully populated, with no calls to
+     * $paket->save() on an object that doesn't exist yet.
+     *
      * @param array $data Field values (jenis_shipping, kode_transit, nomor_resi, etc.)
      * @param int|null $workerId
      * @return array{success: bool, paket_retur_id: string|null, errors: array}
@@ -294,11 +346,15 @@ class ResiScanService
         ];
 
         try {
-            $paket = PaketRetur::create([
-                'tanggal' => now(),
-                'status' => PaketRetur::STATUS_DRAFT,
-                'worker_tahap1_id' => $workerId,
-            ]);
+            // Raw sender/recipient from manual form
+            $namaPengirim = $data['nama_pengirim'] ?? null;
+            $kotaPengirim = $data['kota_pengirim'] ?? null;
+            $namaPenerima = $data['nama_penerima'] ?? null;
+            $kotaPenerima = $data['kota_penerima'] ?? null;
+
+            // Legacy compat: nama_pelanggan and alamat_kota accepted as fallback
+            $namaPengirim = $namaPengirim ?? $data['nama_pelanggan'] ?? null;
+            $kotaPengirim = $kotaPengirim ?? $data['alamat_kota'] ?? null;
 
             // Resolve enum IDs
             $jenisShippingId = $this->resolveJenisShipping($data['jenis_shipping'] ?? null);
@@ -306,27 +362,65 @@ class ResiScanService
             $platformId = $this->resolvePlatform($data['platform'] ?? null);
             $ekspedisiId = $this->resolveEkspedisi($data['ekspedisi'] ?? null);
 
-            // Auto-lookup tabel_kode
+            // Auto-lookup tabel_kode — resolve the ID only; $paket does not exist yet.
             $kodeTokoId = null;
             if ($brandId && $platformId && $ekspedisiId) {
                 $kode = TabelKode::lookup($brandId, $platformId, $ekspedisiId);
                 if ($kode) {
                     $kodeTokoId = $kode->id;
-                    $paket->tabel_kode_id = $kodeTokoId;
-                    $paket->save();
                 }
             }
+
+            // Resolve kota_pelanggan from sender/recipient names + cities
+            $kotaPelangganResult = $this->resolveKotaPelanggan(
+                $namaPengirim,
+                $kotaPengirim,
+                $namaPenerima,
+                $kotaPenerima,
+                $data['kota_pelanggan'] ?? null  // worker may override directly
+            );
+            $kotaPelanggan = $kotaPelangganResult['kota_pelanggan'];
+
+            // If brand wasn't captured from the form but was resolved via
+            // sender/recipient name matching, use that instead.
+            if ($kotaPelangganResult['matched_brand_id'] && !$brandId) {
+                $brandId = $kotaPelangganResult['matched_brand_id'];
+                if ($brandId && $platformId && $ekspedisiId) {
+                    $kode = TabelKode::lookup($brandId, $platformId, $ekspedisiId);
+                    if ($kode) {
+                        $kodeTokoId = $kode->id;
+                    }
+                }
+            }
+
+            // Resolve ongkir from kota_pelanggan.
+            $ongkirResult = $this->resolveOngkir($kotaPelanggan);
+            $ongkirKerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+
+            // Create paket_retur — single create call, everything already resolved above.
+            $paket = PaketRetur::create([
+                'tanggal' => now(),
+                'status' => PaketRetur::STATUS_DRAFT,
+                'worker_tahap1_id' => $workerId,
+                'tabel_kode_id' => $kodeTokoId,
+                'ongkir_kerugian' => $ongkirKerugian,
+                'total_kerugian_produk' => 0.0,
+                'total_kerugian' => $ongkirKerugian ?? 0.0,
+            ]);
 
             // All manual entry fields have confidence = 1.0 (worker-verified)
             $confidenceScores = [
                 'jenis_shipping' => 1.0,
                 'kode_transit' => 1.0,
                 'nomor_resi' => 1.0,
-                'nama_pelanggan' => 1.0,
-                'alamat_kota' => 1.0,
+                'nama_pengirim' => 1.0,
+                'kota_pengirim' => 1.0,
+                'nama_penerima' => 1.0,
+                'kota_penerima' => 1.0,
                 'brand' => 1.0,
                 'platform' => 1.0,
                 'ekspedisi' => 1.0,
+                'kota_pelanggan' => $kotaPelanggan !== null ? 1.0 : 0.0,
             ];
 
             DataResi::create([
@@ -334,15 +428,23 @@ class ResiScanService
                 'jenis_shipping_id' => $jenisShippingId,
                 'kode_transit' => $data['kode_transit'] ?? null,
                 'nomor_resi' => $data['nomor_resi'] ?? null,
-                'nama_pelanggan' => $data['nama_pelanggan'] ?? null,
-                'alamat_kota' => $data['alamat_kota'] ?? null,
+                // Legacy fields (kept for compat)
+                'nama_pelanggan' => $namaPengirim,
+                'alamat_kota' => $kotaPengirim,
+                // New split fields
+                'nama_pengirim' => $namaPengirim,
+                'kota_pengirim' => $kotaPengirim,
+                'nama_penerima' => $namaPenerima,
+                'kota_penerima' => $kotaPenerima,
+                // Resolved
+                'kota_pelanggan' => $kotaPelanggan,
                 'ocr_text_raw' => '[Manual entry - no OCR]',
                 'foto_isi_paket_path' => null,
                 'confidence_scores' => $confidenceScores,
                 'brand_id' => $brandId,
                 'platform_id' => $platformId,
                 'ekspedisi_id' => $ekspedisiId,
-                'has_low_confidence' => false,
+                'has_low_confidence' => $kotaPelanggan === null,
             ]);
 
             $result['success'] = true;
@@ -370,7 +472,15 @@ class ResiScanService
                 'tanggal' => now(),
                 'status' => PaketRetur::STATUS_DRAFT,
                 'worker_tahap1_id' => $workerId,
+                'total_kerugian_produk' => 0.0,
+                'total_kerugian' => 0.0,
             ]);
+
+            // Raw sender/recipient fields from OCR
+            $namaPengirim = $extraction['nama_pengirim']['value'] ?? null;
+            $kotaPengirim = $extraction['kota_pengirim']['value'] ?? null;
+            $namaPenerima = $extraction['nama_penerima']['value'] ?? null;
+            $kotaPenerima = $extraction['kota_penerima']['value'] ?? null;
 
             // Resolve enum IDs from extracted values
             $jenisShippingId = $this->resolveJenisShipping($extraction['jenis_shipping']['value'] ?? null);
@@ -378,7 +488,7 @@ class ResiScanService
             $platformId = $this->resolvePlatform($extraction['platform']['value'] ?? null);
             $ekspedisiId = $this->resolveEkspedisi($extraction['ekspedisi']['value'] ?? null);
 
-            // Auto-lookup tabel_kode
+            // Auto-lookup tabel_kode using the brand from OCR extraction
             $kodeToko = null;
             $kodeTokoId = null;
             if ($brandId && $platformId && $ekspedisiId) {
@@ -391,20 +501,81 @@ class ResiScanService
                 }
             }
 
+            // Resolve which side (sender/recipient) holds the customer city
+            // by matching sender/recipient names against enum_brand.
+            // This uses the enum-based brand match even if the OCR brand field
+            // failed — the enum_brand list is the source of truth for store names.
+            $kotaPelangganResult = $this->resolveKotaPelanggan(
+                $namaPengirim,
+                $kotaPengirim,
+                $namaPenerima,
+                $kotaPenerima
+            );
+            $kotaPelanggan = $kotaPelangganResult['kota_pelanggan'];
+            $matchedBrandId = $kotaPelangganResult['matched_brand_id'];
+
+            // Resolve ongkir from kota_pelanggan and store on the paket.
+            // If kota_pelanggan is null (unresolved), ongkir_kerugian stays null.
+            $ongkirResult = $this->resolveOngkir($kotaPelanggan);
+            $ongkirKerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+            $paket->ongkir_kerugian = $ongkirKerugian;
+            $paket->recomputeTotals(); // total_kerugian = total_kerugian_produk (0 at Tahap 1) + ongkir_kerugian
+
+            // If enum_brand lookup from sender/recipient resolved a brand that
+            // wasn't captured by the OCR brand field, update brand_id and kode_toko.
+            if ($matchedBrandId && !$brandId) {
+                $brandId = $matchedBrandId;
+                $brandRecord = EnumBrand::find($brandId);
+                Log::info('ResiScanService: Brand resolved via sender/recipient name match', [
+                    'paket_id' => $paket->id,
+                    'brand' => $brandRecord?->nama,
+                    'matched_side' => $kotaPelangganResult['matched_side'],
+                ]);
+                if ($brandId && $platformId && $ekspedisiId) {
+                    $kode = TabelKode::lookup($brandId, $platformId, $ekspedisiId);
+                    if ($kode) {
+                        $paket->tabel_kode_id = $kode->id;
+                        $kodeTokoId = $kode->id;
+                        $kodeToko = $kode->kode_toko;
+                        $paket->save();
+                    }
+                }
+            }
+
+            // If kota_pelanggan resolved as null (ambiguous/neither side matched
+            // known brand), mark the confidence score as low so it gets flagged for
+            // worker review. Override the stored score: 0 means worker must fill it.
+            if ($kotaPelanggan === null) {
+                $confidenceScores['kota_pelanggan'] = 0.0;
+            } else {
+                $confidenceScores['kota_pelanggan'] = 1.0;
+            }
+
             // Create data_resi
             $dataResi = DataResi::create([
                 'paket_retur_id' => $paket->id,
                 'jenis_shipping_id' => $jenisShippingId,
                 'kode_transit' => $extraction['kode_transit']['value'] ?? null,
                 'nomor_resi' => $extraction['nomor_resi']['value'] ?? null,
-                'nama_pelanggan' => $extraction['nama_pelanggan']['value'] ?? null,
-                'alamat_kota' => $extraction['alamat_kota']['value'] ?? null,
+                // DEPRECATED legacy fields — kept for backward compat with existing records
+                'nama_pelanggan' => $namaPengirim,
+                'alamat_kota' => $kotaPengirim,
+                // New split fields
+                'nama_pengirim' => $namaPengirim,
+                'kota_pengirim' => $kotaPengirim,
+                'nama_penerima' => $namaPenerima,
+                'kota_penerima' => $kotaPenerima,
+                // Resolved customer city
+                'kota_pelanggan' => $kotaPelanggan,
+                // OCR raw text + photo
                 'ocr_text_raw' => $extraction['raw_text'] ?? null,
                 'foto_isi_paket_path' => null, // Will be set in completeTahap1
+                // Enums
                 'confidence_scores' => $confidenceScores,
                 'brand_id' => $brandId,
                 'platform_id' => $platformId,
                 'ekspedisi_id' => $ekspedisiId,
+                // Flag
                 'has_low_confidence' => $this->hasLowConfidence($confidenceScores),
             ]);
 
@@ -412,6 +583,8 @@ class ResiScanService
                 'paket_id' => $paket->id,
                 'data_resi_id' => $dataResi->id,
                 'kode_toko' => $kodeToko,
+                'kota_pelanggan' => $kotaPelanggan,
+                'matched_side' => $kotaPelangganResult['matched_side'],
                 'has_low_confidence' => $dataResi->has_low_confidence,
             ]);
 
@@ -481,8 +654,10 @@ class ResiScanService
             'jenis_shipping' => $extraction['jenis_shipping']['confidence'] ?? 0.0,
             'kode_transit' => $extraction['kode_transit']['confidence'] ?? 0.0,
             'nomor_resi' => $extraction['nomor_resi']['confidence'] ?? 0.0,
-            'nama_pelanggan' => $extraction['nama_pelanggan']['confidence'] ?? 0.0,
-            'alamat_kota' => $extraction['alamat_kota']['confidence'] ?? 0.0,
+            'nama_pengirim' => $extraction['nama_pengirim']['confidence'] ?? 0.0,
+            'kota_pengirim' => $extraction['kota_pengirim']['confidence'] ?? 0.0,
+            'nama_penerima' => $extraction['nama_penerima']['confidence'] ?? 0.0,
+            'kota_penerima' => $extraction['kota_penerima']['confidence'] ?? 0.0,
             'brand' => $extraction['brand']['confidence'] ?? 0.0,
             'platform' => $extraction['platform']['confidence'] ?? 0.0,
             'ekspedisi' => $extraction['ekspedisi']['confidence'] ?? 0.0,
@@ -518,6 +693,194 @@ class ResiScanService
         // Try case-insensitive match
         $record = EnumJenisShipping::whereRaw('UPPER(nama) = ?', [$normalized])->first();
         return $record?->id;
+    }
+
+    /**
+     * Resolve which city is the customer's city by matching sender/recipient
+     * names against the enum_brand list.
+     *
+     * Logic:
+     *   1. Try fuzzy-matching nama_pengirim against enum_brand.nama
+     *      → If matched: sender is our brand/store → kota_pelanggan = kota_penerima
+     *   2. Try fuzzy-matching nama_penerima against enum_brand.nama
+     *      → If matched: recipient is our brand/store → kota_pelanggan = kota_pengirim
+     *   3. If neither matches: label type unclear / OCR failed to read names
+     *      → kota_pelanggan = null (worker must fill manually)
+     *   4. If caller provides explicit kota_pelanggan override, use it
+     *
+     * Matching style mirrors resolveBrand(): exact → case-insensitive → slug/partial.
+     * NOTE: Do NOT attempt to clean/merge enum_brand data here — that is a
+     * separate future task. Fuzzy matching tolerates the known messiness.
+     *
+     * @param string|null $namaPengirim   Sender name from OCR
+     * @param string|null $kotaPengirim  Sender city from OCR
+     * @param string|null $namaPenerima  Recipient name from OCR
+     * @param string|null $kotaPenerima  Recipient city from OCR
+     * @param string|null $workerOverride Direct kota_pelanggan override from worker
+     * @return array{kota_pelanggan: string|null, matched_side: string|null, matched_brand_id: int|null}
+     */
+    private function resolveKotaPelanggan(
+        ?string $namaPengirim,
+        ?string $kotaPengirim,
+        ?string $namaPenerima,
+        ?string $kotaPenerima,
+        ?string $workerOverride = null
+    ): array {
+        // If worker explicitly overrode kota_pelanggan, use it
+        if ($workerOverride !== null && trim($workerOverride) !== '') {
+            return [
+                'kota_pelanggan' => trim($workerOverride),
+                'matched_side' => 'worker_override',
+                'matched_brand_id' => null,
+            ];
+        }
+
+        // Try matching sender name against enum_brand (sender is our store → customer = recipient)
+        $brandPengirim = $this->fuzzyMatchBrand($namaPengirim);
+        if ($brandPengirim !== null) {
+            return [
+                'kota_pelanggan' => $kotaPenerima,
+                'matched_side' => 'sender_is_store',
+                'matched_brand_id' => $brandPengirim->id,
+            ];
+        }
+
+        // Try matching recipient name against enum_brand (recipient is our store → customer = sender)
+        $brandPenerima = $this->fuzzyMatchBrand($namaPenerima);
+        if ($brandPenerima !== null) {
+            return [
+                'kota_pelanggan' => $kotaPengirim,
+                'matched_side' => 'recipient_is_store',
+                'matched_brand_id' => $brandPenerima->id,
+            ];
+        }
+
+        // Neither side matched a known brand — ambiguous, return null
+        return [
+            'kota_pelanggan' => null,
+            'matched_side' => null,
+            'matched_brand_id' => null,
+        ];
+    }
+
+    /**
+     * Fuzzy-match a name string against enum_brand.nama.
+     * Returns the matched EnumBrand model or null.
+     *
+     * Strategy (same as resolveBrand()):
+     *   1. Exact match on nama
+     *   2. Case-insensitive match on nama
+     *   3. Slug-partial match (slug contained in nama or nama's slug contained in input)
+     */
+    private function fuzzyMatchBrand(?string $name): ?EnumBrand
+    {
+        if (!$name || trim($name) === '') {
+            return null;
+        }
+
+        $normalized = trim($name);
+
+        // Step 1: Exact match
+        $record = EnumBrand::where('nama', $normalized)->first();
+        if ($record) return $record;
+
+        // Step 2: Case-insensitive match
+        $record = EnumBrand::whereRaw('UPPER(nama) = ?', [strtoupper($normalized)])->first();
+        if ($record) return $record;
+
+        // Step 3: Slug partial match
+        // Strategy A: input slug matches brand's slug (e.g. "yummys" matches "yummys-mom-n-babe")
+        $inputSlug = \Illuminate\Support\Str::slug($normalized);
+        $record = EnumBrand::where('slug', 'like', '%' . $inputSlug . '%')->first();
+        if ($record) return $record;
+
+        // Strategy B: brand's slug matches within the input (e.g. "yummys-mom-n-babe" slug "yummys" inside "Toko Yummy's Mom n Babe Official")
+        $allBrands = EnumBrand::all();
+        foreach ($allBrands as $brand) {
+            if (str_contains(\Illuminate\Support\Str::slug($normalized), $brand->slug)) {
+                return $brand;
+            }
+            if (str_contains($brand->slug, $inputSlug) && strlen($inputSlug) >= 3) {
+                return $brand;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve the shipping cost (ongkir) for a customer city.
+     *
+     * Matches kota_pelanggan against master_harga_ongkir_kota.kota using the same
+     * fuzzy strategy as resolveBrand(): exact → case-insensitive → contains.
+     * Prefixes "Kota ", "Kab. ", "Kabupaten " are stripped before matching since
+     * the master table stores bare city names (e.g. "Surabaya" not "Kota Surabaya").
+     *
+     * Only matches rows where is_active = true.
+     *
+     * Gracefully degrades — returns null if kota_pelanggan is null or no match found.
+     * Does NOT throw or crash, matching the TabelKode::lookup() null-on-no-match pattern.
+     *
+     * @param string|null $kotaPelanggan The resolved customer city (may contain prefix)
+     * @return array{harga_ongkir: float, matched_kota_id: int}|null
+     */
+    public function resolveOngkir(?string $kotaPelanggan): ?array
+    {
+        if ($kotaPelanggan === null || trim($kotaPelanggan) === '') {
+            return null;
+        }
+
+        $input = trim($kotaPelanggan);
+
+        // Strip common Indonesian admin prefixes that OCR/senders may add.
+        // The master table stores bare names like "Surabaya", not "Kota Surabaya".
+        $normalizedInput = preg_replace('/^(kota\s+|kab\.\s*|kabupaten\s+)/i', '', $input);
+
+        // Step 1: Exact match on kota (already stored bare in master table)
+        $record = MasterHargaOngkirKota::where('kota', $normalizedInput)
+            ->where('is_active', true)
+            ->first();
+        if ($record) {
+            return [
+                'harga_ongkir' => (float) $record->harga_ongkir,
+                'matched_kota_id' => $record->id,
+            ];
+        }
+
+        // Step 2: Case-insensitive match
+        $record = MasterHargaOngkirKota::whereRaw('UPPER(kota) = ?', [strtoupper($normalizedInput)])
+            ->where('is_active', true)
+            ->first();
+        if ($record) {
+            return [
+                'harga_ongkir' => (float) $record->harga_ongkir,
+                'matched_kota_id' => $record->id,
+            ];
+        }
+
+        // Step 3: Partial/contains match — input contains the master kota, or vice versa.
+        // Useful for "Jakarta Selatan" matching "jakarta selatan" in the table.
+        // Also handle the reverse: input "jakarta selatan" matching table "Jakarta".
+        $record = MasterHargaOngkirKota::where('is_active', true)
+            ->get()
+            ->first(function ($row) use ($normalizedInput, $input) {
+                $masterKota = trim($row->kota);
+                $lowerInput = mb_strtolower($normalizedInput);
+                $lowerMaster = mb_strtolower($masterKota);
+                $lowerRaw = mb_strtolower(trim($input));
+
+                return str_contains($lowerRaw, $lowerMaster)
+                    || str_contains($lowerMaster, $lowerInput);
+            });
+
+        if ($record) {
+            return [
+                'harga_ongkir' => (float) $record->harga_ongkir,
+                'matched_kota_id' => $record->id,
+            ];
+        }
+
+        return null;
     }
 
     /**

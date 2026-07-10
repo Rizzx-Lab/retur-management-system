@@ -24,8 +24,17 @@ class CorrectResiRequest extends FormRequest
             'jenis_shipping' => ['nullable', 'string', 'max:50'],
             'kode_transit' => ['nullable', 'string', 'max:100'],
             'nomor_resi' => ['nullable', 'string', 'max:100'],
+            // New split sender/recipient fields
+            'nama_pengirim' => ['nullable', 'string', 'max:300'],
+            'kota_pengirim' => ['nullable', 'string', 'max:200'],
+            'nama_penerima' => ['nullable', 'string', 'max:300'],
+            'kota_penerima' => ['nullable', 'string', 'max:200'],
+            // Resolved customer city (worker can override when ambiguous)
+            'kota_pelanggan' => ['nullable', 'string', 'max:200'],
+            // Deprecated legacy fields (still accepted for backward compat)
             'nama_pelanggan' => ['nullable', 'string', 'max:300'],
             'alamat_kota' => ['nullable', 'string', 'max:200'],
+            // Enum lookups
             'brand' => ['nullable', 'string', 'max:200'],
             'platform' => ['nullable', 'string', 'max:100'],
             'ekspedisi' => ['nullable', 'string', 'max:100'],

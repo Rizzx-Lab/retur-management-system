@@ -137,6 +137,15 @@ class ResiController extends Controller
                 ],
                 'kode_transit' => $dataResi->kode_transit,
                 'nomor_resi' => $dataResi->nomor_resi,
+                // Sender side (raw OCR — audit/reference fields)
+                'nama_pengirim' => $dataResi->nama_pengirim,
+                'kota_pengirim' => $dataResi->kota_pengirim,
+                // Recipient side (raw OCR — audit/reference fields)
+                'nama_penerima' => $dataResi->nama_penerima,
+                'kota_penerima' => $dataResi->kota_penerima,
+                // Resolved customer city (the city to use for ongkir lookup)
+                'kota_pelanggan' => $dataResi->kota_pelanggan,
+                // Deprecated legacy fields (kept for backward compat with older client versions)
                 'nama_pelanggan' => $dataResi->nama_pelanggan,
                 'alamat_kota' => $dataResi->alamat_kota,
                 'brand' => [
@@ -450,6 +459,10 @@ class ResiController extends Controller
 
     /**
      * Format extraction results for API response.
+     * Includes the new split sender/recipient fields.
+     * NOTE: kota_pelanggan is NOT part of extraction — it is resolved server-side
+     * from nama_pengirim/nama_penerima by resolveKotaPelanggan().
+     * It appears only in confidence_scores, not in the extraction object.
      */
     private function formatExtractionResponse(array $result): array
     {
@@ -460,8 +473,10 @@ class ResiController extends Controller
             'jenis_shipping' => $this->fieldResult($extraction['jenis_shipping'] ?? null, $scores['jenis_shipping'] ?? 0),
             'kode_transit' => $this->fieldResult($extraction['kode_transit'] ?? null, $scores['kode_transit'] ?? 0),
             'nomor_resi' => $this->fieldResult($extraction['nomor_resi'] ?? null, $scores['nomor_resi'] ?? 0),
-            'nama_pelanggan' => $this->fieldResult($extraction['nama_pelanggan'] ?? null, $scores['nama_pelanggan'] ?? 0),
-            'alamat_kota' => $this->fieldResult($extraction['alamat_kota'] ?? null, $scores['alamat_kota'] ?? 0),
+            'nama_pengirim' => $this->fieldResult($extraction['nama_pengirim'] ?? null, $scores['nama_pengirim'] ?? 0),
+            'kota_pengirim' => $this->fieldResult($extraction['kota_pengirim'] ?? null, $scores['kota_pengirim'] ?? 0),
+            'nama_penerima' => $this->fieldResult($extraction['nama_penerima'] ?? null, $scores['nama_penerima'] ?? 0),
+            'kota_penerima' => $this->fieldResult($extraction['kota_penerima'] ?? null, $scores['kota_penerima'] ?? 0),
             'brand' => $this->fieldResult($extraction['brand'] ?? null, $scores['brand'] ?? 0),
             'platform' => $this->fieldResult($extraction['platform'] ?? null, $scores['platform'] ?? 0),
             'ekspedisi' => $this->fieldResult($extraction['ekspedisi'] ?? null, $scores['ekspedisi'] ?? 0),

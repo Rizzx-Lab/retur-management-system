@@ -101,15 +101,18 @@ Fields to extract:
 1. jenis_shipping: The shipping service type (e.g., REG, ECO, EZ, STD, Halu)
 2. kode_transit: The transit/warehouse code (format like 500-GSK02-03A)
 3. nomor_resi: The main tracking/resi number (usually the longest alphanumeric code)
-4. nama_pelanggan: The SENDER's name (NOT the recipient). Look for "Dari:" label.
-5. alamat_kota: The sender's CITY only (not full address). Look for city names like "Jakarta", "Surabaya", "Bandung", etc.
-6. brand: The product brand if visible (e.g., "Yummy's", "Haibuna", "Beautee Haven")
-7. platform: The marketplace if visible (Shopee, TikTok, Tokopedia, Lazada)
-8. ekspedisi: The courier name (J&T Express, Sicepat, JNE, Ninja, etc.)
-9. raw_text: Any other text that might be useful for reference
+4. nama_pengirim: The SENDER's name as printed on the label (look for "Dari:" label). This is the party who is shipping FROM a location.
+5. kota_pengirim: The sender's CITY only (not full address). Look for city names like "Jakarta", "Surabaya", "Bandung", etc. adjacent to the sender section.
+6. nama_penerima: The RECIPIENT's name as printed on the label (look for "Ke:" label). This is the party who is receiving the shipment.
+7. kota_penerima: The recipient's CITY only (not full address). Look for city names in the recipient section.
+8. brand: The product brand if visible (e.g., "Yummy's", "Haibuna", "Beautee Haven")
+9. platform: The marketplace if visible (Shopee, TikTok, Tokopedia, Lazada)
+10. ekspedisi: The courier name (J&T Express, Sicepat, JNE, Ninja, etc.)
+11. raw_text: Any other text that might be useful for reference
 
 Look specifically for:
-- "Dari:" label = sender information
+- "Dari:" label = sender information (nama_pengirim + kota_pengirim)
+- "Ke:" label = recipient information (nama_penerima + kota_penerima)
 - "DATA RETUR" section = return data
 - Product table with columns: Product Name, SKU, Qty
 - "Tipe Layanan" or "Service Type" = shipping type
@@ -119,8 +122,10 @@ Respond ONLY with valid JSON in this exact format:
   "jenis_shipping": {"value": "REG", "confidence": 0.95},
   "kode_transit": {"value": "500-GSK02-03A", "confidence": 0.88},
   "nomor_resi": {"value": "JT1234567890", "confidence": 0.99},
-  "nama_pelanggan": {"value": "Dewi Lestari", "confidence": 0.85},
-  "alamat_kota": {"value": "Jakarta Selatan", "confidence": 0.90},
+  "nama_pengirim": {"value": "Yummy's Mom n Babe", "confidence": 0.85},
+  "kota_pengirim": {"value": "Jakarta Selatan", "confidence": 0.90},
+  "nama_penerima": {"value": "Siti Nurhaliza", "confidence": 0.82},
+  "kota_penerima": {"value": "Surabaya", "confidence": 0.88},
   "brand": {"value": "Yummy's Mom n Babe", "confidence": 0.75},
   "platform": {"value": "Shopee", "confidence": 0.80},
   "ekspedisi": {"value": "Sicepat", "confidence": 0.98},
@@ -151,16 +156,19 @@ Fields to extract:
 1. jenis_shipping: The shipping service type (REG, ECO, EZ, STD, Halu, etc.)
 2. kode_transit: Any code that looks like a transit/warehouse code (format like XXX-XXXXXX-XX)
 3. nomor_resi: The longest/numeric-heavy tracking number (appears multiple times on the receipt)
-4. nama_pelanggan: The SENDER's name. Look for a name before the city in the sender address.
-5. alamat_kota: The sender's CITY only. Look for recognizable city names in the sender address area.
-6. brand: Product brand name (look in product lines or in the address area for brand keywords like "Yummy's", "Haibuna", "Beautee", "Almom", "Skincare", "Baby")
-7. platform: Marketplace (Shopee, TikTok, Tokopedia, Lazada - look for shop/store names or platform logos)
-8. ekspedisi: The courier name (J&T Express, Ninja Express, etc.)
-9. raw_text: Copy the most important text lines from the receipt
+4. nama_pengirim: The SENDER's name. Look for a name before the city in the sender address — this is the party shipping FROM a location. Seller/store names (e.g., "Yummy's Mom n Babe", "Haibuna Official") are common here.
+5. kota_pengirim: The sender's CITY only. Look for recognizable city names near the sender name (Jakarta, Surabaya, Bandung, Semarang, Yogyakarta, Medan, Makassar, Palembang, Denpasar, Malang, dll).
+6. nama_penerima: The RECIPIENT's name. Look for a name on the "Ke/To" side of the label or after the sender details. This is the party receiving the shipment.
+7. kota_penerima: The recipient's CITY only. Look for city names in the recipient section.
+8. brand: Product brand name (look in product lines or in the address area for brand keywords like "Yummy's", "Haibuna", "Beautee", "Almom", "Skincare", "Baby")
+9. platform: Marketplace (Shopee, TikTok, Tokopedia, Lazada - look for shop/store names or platform logos)
+10. ekspedisi: The courier name (J&T Express, Ninja Express, etc.)
+11. raw_text: Copy the most important text lines from the receipt
 
 TIPS FOR MINIMAL STRUCTURE:
 - The tracking number (nomor_resi) often appears at the top and is the longest code
-- Brand names may be mixed into the address text (e.g., "Yummy's Baby Natural Skincare" might appear near city names)
+- Brand names may be mixed into the sender address text (e.g., "Yummy's Baby Natural Skincare" often appears as the sender/store name)
+- When you see a known brand name (Yummy's, Haibuna, Beautee, Almom) in the sender field, that strongly suggests the sender is our store and the recipient is the customer
 - Product names may be on separate lines below the address section
 - City names to look for: Jakarta, Surabaya, Bandung, Semarang, Yogyakarta, Medan, Makassar, Palembang, Denpasar, Malang, dll
 
@@ -169,13 +177,15 @@ Respond ONLY with valid JSON:
   "jenis_shipping": {"value": "ECO", "confidence": 0.65},
   "kode_transit": {"value": null, "confidence": 0.0},
   "nomor_resi": {"value": "JT000123456789", "confidence": 0.90},
-  "nama_pelanggan": {"value": "Siti Nurhaliza", "confidence": 0.70},
-  "alamat_kota": {"value": "Surabaya", "confidence": 0.75},
+  "nama_pengirim": {"value": "Yummy's Mom n Babe", "confidence": 0.60},
+  "kota_pengirim": {"value": "Jakarta Selatan", "confidence": 0.70},
+  "nama_penerima": {"value": "Siti Nurhaliza", "confidence": 0.65},
+  "kota_penerima": {"value": "Surabaya", "confidence": 0.70},
   "brand": {"value": "Yummy's", "confidence": 0.50},
   "platform": {"value": "Shopee", "confidence": 0.60},
   "ekspedisi": {"value": "J&T Express", "confidence": 0.95},
-  "raw_text": "JT000123456789\nSiti Nurhaliza\nSurabaya Yummy's Baby...",
-  "notes": "Brand name found mixed in address area, confidence lower due to messy layout"
+  "raw_text": "JT000123456789\nYummy's Mom n Babe\nJakarta Selatan 12345\nSiti Nurhaliza\nSurabaya 60111",
+  "notes": "Brand name found as sender, confidence lower due to messy layout"
 }
 
 Return ONLY the JSON. No markdown, no explanation outside the JSON.
@@ -365,8 +375,10 @@ PROMPT;
             'jenis_shipping' => ['value' => null, 'confidence' => 0.0],
             'kode_transit' => ['value' => null, 'confidence' => 0.0],
             'nomor_resi' => ['value' => null, 'confidence' => 0.0],
-            'nama_pelanggan' => ['value' => null, 'confidence' => 0.0],
-            'alamat_kota' => ['value' => null, 'confidence' => 0.0],
+            'nama_pengirim' => ['value' => null, 'confidence' => 0.0],
+            'kota_pengirim' => ['value' => null, 'confidence' => 0.0],
+            'nama_penerima' => ['value' => null, 'confidence' => 0.0],
+            'kota_penerima' => ['value' => null, 'confidence' => 0.0],
             'brand' => ['value' => null, 'confidence' => 0.0],
             'platform' => ['value' => null, 'confidence' => 0.0],
             'ekspedisi' => ['value' => null, 'confidence' => 0.0],
@@ -393,12 +405,21 @@ PROMPT;
             'resi_number' => 'nomor_resi',
             'awb' => 'nomor_resi',
             'tracking' => 'nomor_resi',
-            'sender_name' => 'nama_pelanggan',
-            'sender' => 'nama_pelanggan',
-            'from_name' => 'nama_pelanggan',
-            'city' => 'alamat_kota',
-            'sender_city' => 'alamat_kota',
-            'kota' => 'alamat_kota',
+            // nama_pelanggan/alamat_kota are DEPRECATED — keep mapping for
+            // backward compat if old extraction samples still return them
+            'sender_name' => 'nama_pengirim',
+            'sender' => 'nama_pengirim',
+            'from_name' => 'nama_pengirim',
+            'city' => 'kota_pengirim',
+            'sender_city' => 'kota_pengirim',
+            'kota' => 'kota_pengirim',
+            'receiver_name' => 'nama_penerima',
+            'recipient' => 'nama_penerima',
+            'recipient_name' => 'nama_penerima',
+            'to_name' => 'nama_penerima',
+            'receiver_city' => 'kota_penerima',
+            'recipient_city' => 'kota_penerima',
+            'to_city' => 'kota_penerima',
             'raw_text' => 'raw_text',
             'additional_text' => 'raw_text',
             'notes' => 'notes',
@@ -426,8 +447,10 @@ PROMPT;
         // Ensure all required fields exist
         $requiredFields = [
             'jenis_shipping', 'kode_transit', 'nomor_resi',
-            'nama_pelanggan', 'alamat_kota', 'brand', 'platform',
-            'ekspedisi', 'raw_text', 'notes',
+            'nama_pengirim', 'kota_pengirim',
+            'nama_penerima', 'kota_penerima',
+            'brand', 'platform', 'ekspedisi',
+            'raw_text', 'notes',
         ];
 
         foreach ($requiredFields as $field) {

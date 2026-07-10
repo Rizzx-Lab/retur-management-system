@@ -270,6 +270,47 @@ code, pre, .font-mono {
 }
 
 /* ============================================================
+   Manual Entry — Sender/Recipient Split Section (Tahap 1 new flow)
+   ============================================================ */
+
+.manual-sender-recipient-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.manual-sender-recipient-title {
+  font-family: var(--font-body);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0 0 var(--space-1) 0;
+}
+
+.manual-side-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.manual-side-label {
+  font-family: var(--font-body);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-1) 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* ============================================================
    5. Buttons — 4 variants per design-system.md Section 5
    ============================================================ */
 
@@ -1566,6 +1607,58 @@ code, pre, .font-mono {
   max-height: 200px;
   overflow-y: auto;
   text-align: left;
+}
+
+/* ============================================================
+   Sender/Recipient Collapsible Section (new in Tahap 1 flow)
+   Shows raw OCR label fields for audit + manual correction
+   ============================================================ */
+
+.sender-recipient-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.sender-recipient-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sender-recipient-label {
+  font-family: var(--font-body);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-1) 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Legacy block — dimmed to signal deprecated fields */
+.legacy-block {
+  opacity: 0.6;
+  grid-column: 1 / -1;
+}
+
+.legacy-block .sender-recipient-label {
+  color: var(--color-ink-faint);
+}
+
+/* Responsive: stack sender/recipient on small screens */
+@media (max-width: 480px) {
+  .sender-recipient-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ============================================================
