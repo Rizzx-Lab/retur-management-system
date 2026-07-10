@@ -49,12 +49,41 @@ export const Login: React.FC = () => {
         {/* Brand Identity - Left side on desktop */}
         <div className="login-brand">
           <div className="login-brand__logo">
-            <span className="material-symbols-outlined login-brand__icon">inventory_2</span>
+            <svg width="120" height="120" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="loginBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#1BC7B5"/>
+                  <stop offset="100%" stop-color="#0B8577"/>
+                </linearGradient>
+                <linearGradient id="coreGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="100%" stop-color="#E9FBF8"/>
+                </linearGradient>
+              </defs>
+              <rect width="200" height="200" rx="45" fill="url(#loginBg)"/>
+              <g fill="none" stroke="#FFFFFF" stroke-linecap="round" opacity="0.85">
+                <path d="M100 40 A60 60 0 0 1 155 75" stroke-width="5"/>
+                <path d="M159 118 A60 60 0 0 1 129 162" stroke-width="5"/>
+                <path d="M70 160 A60 60 0 0 1 42 108" stroke-width="5"/>
+              </g>
+              <circle cx="100" cy="40" r="7" fill="#FFFFFF"/>
+              <circle cx="159" cy="118" r="7" fill="#FFFFFF"/>
+              <circle cx="70" cy="160" r="7" fill="#FFFFFF"/>
+              <path d="M42 108 A60 60 0 0 1 60 66" fill="none" stroke="#FF7A55" stroke-width="6" stroke-linecap="round"/>
+              <path d="M60 66 l-3 12 l-13 -4 Z" fill="#FF7A55"/>
+              <circle cx="100" cy="100" r="34" fill="url(#coreGrad2)"/>
+              <g transform="translate(82, 83)">
+                <path d="M0 9 L17 0 L34 9 L34 30 L17 39 L0 30 Z" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+                <path d="M0 9 L17 18 L34 9 M17 18 L17 39" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+              </g>
+            </svg>
           </div>
-          <h1 className="login-brand__title">ReturApp</h1>
+          <h1 className="login-brand__title">Aaron</h1>
+          <h1 className="login-brand__returhub">Retur<span className="login-brand__hub">Hub</span></h1>
           <div className="login-brand__badge">
-            <span className="material-symbols-outlined login-brand__badge-icon">devices</span>
-            <span>WORKER EDITION</span>
+            <span className="material-symbols-outlined login-brand__badge-icon">inventory_2</span>
+            <span className="login-brand__badge-line1">Sistem Pencatatan Retur</span>
+            <span className="login-brand__badge-line2">PT AARON INNOVATION INDONESIA</span>
           </div>
         </div>
 
@@ -161,7 +190,7 @@ export const Login: React.FC = () => {
       {/* Footer */}
       <footer className="login-footer">
         <p>Akun dikelola oleh Admin</p>
-        <p className="login-footer__version">ReturApp v2.4.0</p>
+        <p className="login-footer__version">Aaron ReturHub v1.0.0</p>
       </footer>
 
       {/* Decorative Corner Visual (Desktop only) */}

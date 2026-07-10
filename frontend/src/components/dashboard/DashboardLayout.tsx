@@ -43,12 +43,34 @@ export function DashboardLayout() {
     <div className="dash-layout">
       <aside className="dash-sidebar">
         <div className="dash-sidebar-brand">
-          <span className="dash-sidebar-brand-icon">
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M11 2L3 8v12h6v-6h4v6h6V8L11 2z" fill="currentColor" />
-            </svg>
-          </span>
-          Retur Admin
+          <svg width="32" height="32" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="dashBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1BC7B5"/>
+                <stop offset="100%" stop-color="#0B8577"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" rx="45" fill="url(#dashBg)"/>
+            <g fill="none" stroke="#FFFFFF" stroke-linecap="round" opacity="0.85">
+              <path d="M100 40 A60 60 0 0 1 155 75" stroke-width="5"/>
+              <path d="M159 118 A60 60 0 0 1 129 162" stroke-width="5"/>
+              <path d="M70 160 A60 60 0 0 1 42 108" stroke-width="5"/>
+            </g>
+            <circle cx="100" cy="40" r="7" fill="#FFFFFF"/>
+            <circle cx="159" cy="118" r="7" fill="#FFFFFF"/>
+            <circle cx="70" cy="160" r="7" fill="#FFFFFF"/>
+            <path d="M42 108 A60 60 0 0 1 60 66" fill="none" stroke="#FF7A55" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 66 l-3 12 l-13 -4 Z" fill="#FF7A55"/>
+            <circle cx="100" cy="100" r="34" fill="#FFFFFF"/>
+            <g transform="translate(82, 83)">
+              <path d="M0 9 L17 0 L34 9 L34 30 L17 39 L0 30 Z" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M0 9 L17 18 L34 9 M17 18 L17 39" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+            </g>
+          </svg>
+          <div className="dash-sidebar-brand-text">
+            <span className="dash-sidebar-brand-name">Aaron</span>
+            <span className="dash-sidebar-brand-retur">Retur<span className="dash-sidebar-brand-hub">Hub</span></span>
+          </div>
         </div>
         <nav className="dash-sidebar-nav">
           {NAV_ITEMS.map((item) => {

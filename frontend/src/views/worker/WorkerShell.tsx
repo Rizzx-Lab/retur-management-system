@@ -65,8 +65,35 @@ export function WorkerShell() {
       {/* Header with user menu */}
       <header className="worker-header">
         <div className="worker-header__brand">
-          <h1 className="worker-header__title">ReturApp</h1>
-          <span className="worker-header__subtitle">Worker</span>
+          <svg width="28" height="28" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="workerBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1BC7B5"/>
+                <stop offset="100%" stop-color="#0B8577"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" rx="45" fill="url(#workerBg)"/>
+            <g fill="none" stroke="#FFFFFF" stroke-linecap="round" opacity="0.85">
+              <path d="M100 40 A60 60 0 0 1 155 75" stroke-width="5"/>
+              <path d="M159 118 A60 60 0 0 1 129 162" stroke-width="5"/>
+              <path d="M70 160 A60 60 0 0 1 42 108" stroke-width="5"/>
+            </g>
+            <circle cx="100" cy="40" r="7" fill="#FFFFFF"/>
+            <circle cx="159" cy="118" r="7" fill="#FFFFFF"/>
+            <circle cx="70" cy="160" r="7" fill="#FFFFFF"/>
+            <path d="M42 108 A60 60 0 0 1 60 66" fill="none" stroke="#FF7A55" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 66 l-3 12 l-13 -4 Z" fill="#FF7A55"/>
+            <circle cx="100" cy="100" r="34" fill="#FFFFFF"/>
+            <g transform="translate(82, 83)">
+              <path d="M0 9 L17 0 L34 9 L34 30 L17 39 L0 30 Z" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M0 9 L17 18 L34 9 M17 18 L17 39" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+            </g>
+          </svg>
+          <div className="worker-header__title-group">
+            <h1 className="worker-header__title">Aaron</h1>
+            <h1 className="worker-header__subtitle-brand">Retur<span className="worker-header__hub">Hub</span></h1>
+          </div>
+          <span className="worker-header__company">PT AARON INNOVATION INDONESIA</span>
         </div>
         <div className="worker-header__actions" ref={menuRef}>
           {/* Notifications button placeholder */}
