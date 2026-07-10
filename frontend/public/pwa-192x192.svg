@@ -1,4 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <rect width="192" height="192" fill="#1976d2" rx="24"/>
-  <text x="96" y="120" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="80" font-weight="bold">R</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1BC7B5"/>
+      <stop offset="100%" stop-color="#0B8577"/>
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E9FBF8"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="200" height="200" rx="45" fill="url(#bg)"/>
+  <!-- Orbit rings -->
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" opacity="0.85">
+    <path d="M100 40 A60 60 0 0 1 155 75" stroke-width="5"/>
+    <path d="M159 118 A60 60 0 0 1 129 162" stroke-width="5"/>
+    <path d="M70 160 A60 60 0 0 1 42 108" stroke-width="5"/>
+  </g>
+  <!-- Orbit dots -->
+  <circle cx="100" cy="40" r="7" fill="#FFFFFF"/>
+  <circle cx="159" cy="118" r="7" fill="#FFFFFF"/>
+  <circle cx="70" cy="160" r="7" fill="#FFFFFF"/>
+  <!-- Arrow on orbit -->
+  <path d="M42 108 A60 60 0 0 1 60 66" fill="none" stroke="#FF7A55" stroke-width="6" stroke-linecap="round"/>
+  <path d="M60 66 l-3 12 l-13 -4 Z" fill="#FF7A55"/>
+  <!-- Center hexagon -->
+  <circle cx="100" cy="100" r="34" fill="url(#coreGrad)"/>
+  <g transform="translate(82, 83)">
+    <path d="M0 9 L17 0 L34 9 L34 30 L17 39 L0 30 Z" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M0 9 L17 18 L34 9 M17 18 L17 39" fill="none" stroke="#0B8577" stroke-width="3.5" stroke-linejoin="round"/>
+  </g>
 </svg>
