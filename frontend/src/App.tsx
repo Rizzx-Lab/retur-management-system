@@ -45,6 +45,7 @@ import {
   ManualEntry,
   ProdukScan,
   ProdukRingkasan,
+  WorkerReturnFlow,
 } from './views/worker';
 
 // Dashboard imports
@@ -98,7 +99,20 @@ function App() {
             <Route path="recent" element={<RecentDataTab />} />
           </Route>
 
-          {/* Full-screen sub-pages (no nav shell — multi-step flows) */}
+          {/* ── Unified Worker Return Flow (STEP 3) ─────────────────────────── */}
+          {/* Single route replacing the 5 separate route chain: */}
+          {/* ResiScan → ResiReview → FotoIsiPaket → ProdukScan → ProdukRingkasan */}
+          <Route
+            path="/worker/process"
+            element={
+              <ProtectedRoute>
+                <WorkerReturnFlow />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Full-screen sub-pages (DEPRECATED - kept for rollback reference) */}
+          {/* These routes are no longer used in navigation; WorkerReturnFlow handles all flows */}
           <Route
             path="/worker/scan"
             element={

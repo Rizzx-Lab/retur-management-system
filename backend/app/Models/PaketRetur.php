@@ -25,6 +25,7 @@ class PaketRetur extends Model
         'tahap1_completed_at',
         'worker_tahap2_id',
         'tahap2_completed_at',
+        'worker_id',
         'tabel_kode_id',
         'total_kerugian',
         'total_kerugian_produk',
@@ -72,6 +73,19 @@ class PaketRetur extends Model
     public function workerTahap2(): BelongsTo
     {
         return $this->belongsTo(User::class, 'worker_tahap2_id');
+    }
+
+    /**
+     * Get the primary worker assigned to this package.
+     *
+     * Populated by the migration backfill: worker_id = worker_tahap1_id for
+     * existing rows. For new packages, this will be set in STEP 2 (services
+     * update) of the consolidation work. Coexists alongside worker_tahap1_id
+     * and worker_tahap2_id for backward compatibility.
+     */
+    public function worker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'worker_id');
     }
 
     /**

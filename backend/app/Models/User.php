@@ -83,6 +83,21 @@ class User extends Authenticatable
     }
 
     /**
+     * Get all packages assigned to this user via the consolidated worker_id field.
+     *
+     * STEP 1: This relation is added alongside the existing worker_tahap1_id and
+     * worker_tahap2_id relations which are NOT modified in this step. In STEP 2
+     * (services update), the ResiScanService and ProdukScanService will be updated
+     * to populate worker_id alongside the existing stage-specific IDs.
+     *
+     * @see MIGRATION_STEP1_REPORT.md
+     */
+    public function paketRetursAsWorker(): HasMany
+    {
+        return $this->hasMany(PaketRetur::class, 'worker_id');
+    }
+
+    /**
      * Check if user is an atasan (manager).
      */
     public function isAtasan(): bool

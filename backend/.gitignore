@@ -26,3 +26,13 @@ Thumbs.db
 # SQLite
 *.sqlite
 *.sqlite3
+
+# Scratch/debug output files
+step2_after.txt
+*_after.txt
+
+# AI-generated step reports
+MIGRATION_STEP1_REPORT.md
+STEP2_BACKEND_REPORT.md
+STEP3_FRONTEND_REPORT.md
+STEP4_OFFLINE_SYNC_REPORT.md

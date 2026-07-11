@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\EditProdukRequest;
 use App\Http\Requests\Api\LookupBarcodeRequest;
 use App\Http\Requests\Api\TambahProdukRequest;
+use App\Services\IdempotencyService;
 use App\Services\ProdukScanService;
 use Illuminate\Http\JsonResponse;
 
@@ -59,12 +60,28 @@ class ProdukController extends Controller
      * Add a product line to a paket_retur.
      * Supports both barcode-matched (master_produk_id) and manual-input paths.
      *
+     * Supports idempotency key for safe retries (STEP 2).
+     * If idempotency_key is provided and already processed, returns the original response.
+     *
      * @param TambahProdukRequest $request Validated
      * @param string $paketId UUID of paket_retur
      * @return JsonResponse
      */
     public function tambahProduk(TambahProdukRequest $request, string $paketId): JsonResponse
     {
+        $idempotencyKey = $request->input('idempotency_key');
+
+        // Check idempotency: if key already processed, return original response
+        if ($idempotencyKey) {
+            $idempotency = app(IdempotencyService::class)->check($idempotencyKey, 'produk.tambah');
+            if ($idempotency['already_processed']) {
+                return app(IdempotencyService::class)->buildResponse(
+                    $idempotency['response_body'],
+                    $idempotency['response_status']
+                );
+            }
+        }
+
         $workerId = $request->user()?->id;
         $result = $this->produkService->tambahProduk($paketId, $request->validated(), $workerId);
 
@@ -75,13 +92,29 @@ class ProdukController extends Controller
                     ? 404
                     : 422);
 
-            return response()->json([
+            $response = [
                 'success' => false,
                 'message' => $result['message'],
-            ], $status);
+            ];
+        } else {
+            $status = 201;
+            $response = $result;
         }
 
-        return response()->json($result, 201);
+        // Store idempotency response if key provided
+        if ($idempotencyKey) {
+            $paketReturId = $result['paket_retur_id'] ?? null;
+            app(IdempotencyService::class)->store(
+                $idempotencyKey,
+                'produk.tambah',
+                $response,
+                $status,
+                $paketReturId,
+                $workerId
+            );
+        }
+
+        return response()->json($response, $status);
     }
 
     /**
