@@ -8,6 +8,7 @@ use App\Http\Requests\Api\CorrectResiRequest;
 use App\Http\Requests\Api\ManualEntryRequest;
 use App\Http\Requests\Api\ScanResiRequest;
 use App\Models\PaketRetur;
+use App\Services\IdempotencyService;
 use App\Services\ResiScanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,11 +55,27 @@ class ResiController extends Controller
      * - tabel_kode auto-lookup
      * - Data persisted to data_resi + paket_retur
      *
+     * Supports idempotency key for safe retries (STEP 2).
+     * If idempotency_key is provided and already processed, returns the original response.
+     *
      * @param ScanResiRequest $request Validated request with 'image' file
      * @return JsonResponse
      */
     public function scan(ScanResiRequest $request): JsonResponse
     {
+        $idempotencyKey = $request->input('idempotency_key');
+
+        // Check idempotency: if key already processed, return original response
+        if ($idempotencyKey) {
+            $idempotency = app(IdempotencyService::class)->check($idempotencyKey, 'resi.scan');
+            if ($idempotency['already_processed']) {
+                return app(IdempotencyService::class)->buildResponse(
+                    $idempotency['response_body'],
+                    $idempotency['response_status']
+                );
+            }
+        }
+
         $image = $request->file('image');
 
         // Get worker ID if authenticated (auth added in later prompt)
@@ -67,27 +84,41 @@ class ResiController extends Controller
         $result = $this->scanService()->scan($image, $workerId);
 
         if (!$result['success']) {
-            return response()->json([
+            $response = [
                 'success' => false,
                 'errors' => $result['errors'],
-            ], 422);
+            ];
+            $status = 422;
+        } else {
+            // Build response with extraction results and field statuses
+            $response = [
+                'success' => true,
+                'paket_retur_id' => $result['paket_retur_id'],
+                'data_resi_id' => $result['data_resi_id'],
+                'detected_ekspedisi' => $result['detected_ekspedisi'],
+                'kode_toko' => $result['kode_toko'],
+                'has_low_confidence' => $result['has_low_confidence'],
+                'confidence_scores' => $result['confidence_scores'],
+                'extraction' => $this->formatExtractionResponse($result),
+                'needs_review' => $result['has_low_confidence'],
+                'fields_needing_review' => $this->getFieldsNeedingReview($result['confidence_scores']),
+            ];
+            $status = 201;
         }
 
-        // Build response with extraction results and field statuses
-        $response = [
-            'success' => true,
-            'paket_retur_id' => $result['paket_retur_id'],
-            'data_resi_id' => $result['data_resi_id'],
-            'detected_ekspedisi' => $result['detected_ekspedisi'],
-            'kode_toko' => $result['kode_toko'],
-            'has_low_confidence' => $result['has_low_confidence'],
-            'confidence_scores' => $result['confidence_scores'],
-            'extraction' => $this->formatExtractionResponse($result),
-            'needs_review' => $result['has_low_confidence'],
-            'fields_needing_review' => $this->getFieldsNeedingReview($result['confidence_scores']),
-        ];
+        // Store idempotency response if key provided
+        if ($idempotencyKey) {
+            app(IdempotencyService::class)->store(
+                $idempotencyKey,
+                'resi.scan',
+                $response,
+                $status,
+                $result['paket_retur_id'] ?? null,
+                $workerId
+            );
+        }
 
-        return response()->json($response, 201);
+        return response()->json($response, $status);
     }
 
     /**
@@ -434,27 +465,59 @@ class ResiController extends Controller
      * Create a paket manually when Gemini extraction is unavailable/not configured.
      * This is the fallback path so workers are not blocked waiting on setup.
      *
+     * Supports idempotency key for safe retries (STEP 2).
+     * If idempotency_key is provided and already processed, returns the original response.
+     *
      * @param ManualEntryRequest $request Validated manual entry fields
      * @return JsonResponse
      */
     public function manual(ManualEntryRequest $request): JsonResponse
     {
+        $idempotencyKey = $request->input('idempotency_key');
+
+        // Check idempotency: if key already processed, return original response
+        if ($idempotencyKey) {
+            $idempotency = app(IdempotencyService::class)->check($idempotencyKey, 'resi.manual');
+            if ($idempotency['already_processed']) {
+                return app(IdempotencyService::class)->buildResponse(
+                    $idempotency['response_body'],
+                    $idempotency['response_status']
+                );
+            }
+        }
+
         $workerId = $request->user()?->id;
 
         $result = $this->scanService()->manualEntry($request->validated(), $workerId);
 
         if (!$result['success']) {
-            return response()->json([
+            $response = [
                 'success' => false,
                 'errors' => $result['errors'],
-            ], 422);
+            ];
+            $status = 422;
+        } else {
+            $response = [
+                'success' => true,
+                'paket_retur_id' => $result['paket_retur_id'],
+                'message' => 'Data resi berhasil dibuat secara manual.',
+            ];
+            $status = 201;
         }
 
-        return response()->json([
-            'success' => true,
-            'paket_retur_id' => $result['paket_retur_id'],
-            'message' => 'Data resi berhasil dibuat secara manual.',
-        ], 201);
+        // Store idempotency response if key provided
+        if ($idempotencyKey) {
+            app(IdempotencyService::class)->store(
+                $idempotencyKey,
+                'resi.manual',
+                $response,
+                $status,
+                $result['paket_retur_id'] ?? null,
+                $workerId
+            );
+        }
+
+        return response()->json($response, $status);
     }
 
     /**

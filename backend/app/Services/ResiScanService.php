@@ -401,7 +401,8 @@ class ResiScanService
             $paket = PaketRetur::create([
                 'tanggal' => now(),
                 'status' => PaketRetur::STATUS_DRAFT,
-                'worker_tahap1_id' => $workerId,
+                'worker_tahap1_id' => $workerId, // Backward compat - Tahap 1 worker assignment
+                'worker_id' => $workerId,         // Primary worker_id for continuous single-worker flow
                 'tabel_kode_id' => $kodeTokoId,
                 'ongkir_kerugian' => $ongkirKerugian,
                 'total_kerugian_produk' => 0.0,
@@ -471,7 +472,8 @@ class ResiScanService
             $paket = PaketRetur::create([
                 'tanggal' => now(),
                 'status' => PaketRetur::STATUS_DRAFT,
-                'worker_tahap1_id' => $workerId,
+                'worker_tahap1_id' => $workerId, // Backward compat - Tahap 1 worker assignment
+                'worker_id' => $workerId,         // Primary worker_id for continuous single-worker flow
                 'total_kerugian_produk' => 0.0,
                 'total_kerugian' => 0.0,
             ]);

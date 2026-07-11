@@ -175,9 +175,16 @@ class ProdukScanService
                 // kerugian_per_baris auto-computed by DataProduk::booted() hook
             ]);
 
-            // Update Tahap 2 worker if provided and different
-            if ($workerId && $paket->worker_tahap2_id !== $workerId) {
-                $paket->worker_tahap2_id = $workerId;
+            // Update worker assignments if workerId provided
+            // worker_id is the primary field for continuous single-worker flow
+            // worker_tahap2_id is kept for backward compatibility
+            if ($workerId) {
+                if ($paket->worker_id !== $workerId) {
+                    $paket->worker_id = $workerId;
+                }
+                if ($paket->worker_tahap2_id !== $workerId) {
+                    $paket->worker_tahap2_id = $workerId;
+                }
                 $paket->save();
             }
 
@@ -405,7 +412,11 @@ class ProdukScanService
             $paket->status = PaketRetur::STATUS_TAHAP2_COMPLETED;
             $paket->tahap2_completed_at = now();
 
+            // Update worker assignments if workerId provided
+            // worker_id is the primary field for continuous single-worker flow
+            // worker_tahap2_id is kept for backward compatibility
             if ($workerId) {
+                $paket->worker_id = $workerId;
                 $paket->worker_tahap2_id = $workerId;
             }
 
