@@ -1,6 +1,52 @@
 # Progress Log — retur-management-system
 
-> Last updated: 2026-07-10 (evening, approximate — all recent work is uncommitted)
+> Last updated: 2026-07-11
+
+---
+
+## 2026-07-11 — PaketController admin page + Enum list search + brand deduplication
+**Status:** Committed (pending)
+
+### PaketController — Admin Data Paket page (new)
+- New `PaketController` with two admin-only (auth:sanctum + role:atasan) endpoints:
+  - `GET /api/paket/list` — paginated, searchable, filterable list of PaketRetur records
+  - `GET /api/paket/{id}` — full detail including DataProduk (Tahap 2 items) that ResiController omits
+- Supports search on nomor_resi, kode_transit, kota_pelanggan, nama_penerima; filters for status, brand, platform, ekspedisi, and date range
+- Migration: adds `ongkir_kerugian` column (nullable decimal 12,2) to `paket_retur` (replaces migration deleted earlier due to filename typo)
+- Full test suite (23 tests) covering auth, pagination, search, filters, ordering, detail shape, edge cases, read-only confirmation
+- `OngkirKerugianTest` (6 E2E tests) covering persist()/correct()/recomputeTotals() with real seeder data
+- Frontend: `PaketReturView` admin page with search bar, filter bar, paginated table, detail modal with confidence score bars and OCR raw text view
+
+### Enum list endpoints — search support
+- `brandList`, `platformList`, `ekspedisiList`, `jenisShippingList` now accept `search` query param
+- Frontend EnumMasterView passes search and `include_inactive: true` to enum list APIs
+
+### Database seeders — brand deduplication
+- `EnumBrandSeeder`: merged duplicate brands (ADMIN HAIBUNA + HAIBUNA SKINCARE → haibuna official; ALMOMSTOREJOGJA → almom official; yumms typo → yummys mom n babe); reduced from 21 to 17 rows; switched brand lookup to `slug` for idempotency
+- `TabelKodeSeeder`: applied same brand merges; removed H3 and A2 (duplicates after brand merge); switched brand lookup to `slug`; reorganized code comments by brand; reduced from 63 to 61 rows
+
+### Bug fixes
+- `ProdukController::ringkasan` — was returning 404 for all errors; now returns 404 only when paket not found, 422 for other service failures
+- `Tahap2EdgeCaseTest::setUp` — replaced hard `create()` with `firstOrCreate` to avoid duplicate-key errors on repeated runs
+- `AuthContext` — added `.trim()` to email on login
+- `Login` error extraction — improved to check field-level errors first, then top-level message, then fallback
+
+### New files this session
+| File | Description |
+|---|---|
+| `backend/app/Http/Controllers/Api/PaketController.php` | Admin PaketRetur listing + detail controller |
+| `backend/database/migrations/2026_07_10_000002_add_ongkir_kerugian_to_paket_retur_table.php` | Adds `ongkir_kerugian` to `paket_retur` (replaces deleted typo file) |
+| `backend/docs/schema-db.md` | Full database schema documentation |
+| `backend/tests/Feature/Api/PaketControllerTest.php` | 23 tests for PaketController |
+| `backend/tests/Feature/Api/OngkirKerugianTest.php` | 6 E2E tests for kota→ongkir wiring |
+| `frontend/src/components/dashboard/PaketReturView.tsx` | Admin Data Paket page |
+| `frontend/src/services/paketApi.ts` | Paket API client + TypeScript interfaces |
+
+### Deleted files this session
+| File | Reason |
+|---|---|
+| `backend/database/migrations/2026_07_10_000002_add_ongkir_kerusakan_to_paket_retur_table.php` | Filename had typo (`kerusakan`); replaced by correctly-named migration |
+| `backend/tests/Feature/Api/DebugSeederTest.php` | Debug test file; no longer needed |
 
 ---
 
@@ -9,7 +55,7 @@
 
 - Connected the previously-orphaned `master_harga_ongkir_kota` table to the loss calculation flow.
 - Added `resolveOngkir(?string $kotaPelanggan)` to `ResiScanService` — fuzzy-matches kota_pelanggan against `master_harga_ongkir_kota` (exact match → case-insensitive → contains, with "Kota"/"Kab." prefix stripping). Returns `['kota' => ..., 'harga_ongkir' => ...]` or null.
-- Added `ongkir_kerugian` column to `paket_retur` via migration `2026_07_10_000002_add_ongkir_kerusakan_to_paket_retur_table.php` (nullable decimal 12,2).
+- Added `ongkir_kerugian` column to `paket_retur` via migration `2026_07_10_000002_add_ongkir_kerugian_to_paket_retur_table.php` (nullable decimal 12,2).
 - `PaketRetur::recomputeTotals()` updated: `total_kerugian = total_kerugian_produk + ($this->ongkir_kerugian ?? 0)`.
 - **Bug found and fixed:** `manualEntry()` was calling `$paket->save()` before `$paket` existed (undefined variable — would have crashed on every manual entry with a matched brand/platform/ekspedisi combination). Refactored to resolve all fields (kode toko, kota pelanggan, ongkir) before the single `PaketRetur::create()` call.
 - **Bug found and fixed:** `persist()` computed ongkir but never wrote it back to the paket record. Fixed by adding `$paket->ongkir_kerugian` assignment + `recomputeTotals()` call right after computation.
@@ -102,7 +148,7 @@
 | `2026_07_02_000011_create_data_produk_table.php` | 2026-07-05 | Product data (Tahap 2) |
 | `2026_07_08_000001_create_personal_access_tokens_table.php` | 2026-07-08 | Sanctum token table |
 | `2026_07_10_000001_add_sender_recipient_and_kota_pelanggan_to_data_resi.php` | 2026-07-10 | kota_pelanggan migration |
-| `2026_07_10_000002_add_ongkir_kerusakan_to_paket_retur_table.php` | 2026-07-10 | ongkir_kerugian migration |
+| `2026_07_10_000002_add_ongkir_kerugian_to_paket_retur_table.php` | 2026-07-10 | ongkir_kerugian migration |
 
 ---
 
