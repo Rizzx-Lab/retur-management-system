@@ -16,8 +16,8 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 /**
  * Tahap2EdgeCaseTest — Edge case tests for Tahap 2 (barcode scan + produk matching).
  *
- * Uses DatabaseMigrations (fresh DB per test) so test data isolation is guaranteed.
- * setUp() creates the master_produk record each time the database is fresh.
+ * Uses DatabaseMigrations (fresh DB per class) so enum-seeders embedded in migrations run.
+ * setUp() looks up the seeded master_produk from the embedded seeder.
  *
  * Edge cases:
  *   E1:  Very large qty (9999) — integer range + decimal precision
@@ -47,26 +47,18 @@ class Tahap2EdgeCaseTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Create master_produk in the fresh database.
-        $produk = MasterProduk::create([
-            'brand_id' => $this->brandId,
-            'nama_produk' => "Yummy's Mom Body Butter 200ml",
-            'barcode' => $this->masterProdukBarcode,
-            'harga_satuan' => 85000,
-            'satuan' => 'pcs',
-            'is_active' => true,
-        ]);
+        // firstOrCreate avoids duplicate-key errors on repeated runs.
+        $produk = MasterProduk::firstOrCreate(
+            ['barcode' => $this->masterProdukBarcode],
+            [
+                'brand_id' => $this->brandId,
+                'nama_produk' => "Yummy's Mom Body Butter 200ml",
+                'harga_satuan' => 85000,
+                'satuan' => 'pcs',
+                'is_active' => true,
+            ]
+        );
         $this->masterProdukId = $produk->id;
-    }
-
-    private function createTabelKode(): void
-    {
-        TabelKode::create([
-            'brand_id' => $this->brandId,
-            'platform_id' => $this->platformId,
-            'ekspedisi_id' => $this->ekspedisiId,
-            'kode_toko' => 'M1',
-        ]);
     }
 
     private function createCompletedPaket(string $resiNo = 'JT20250607EDGE'): string
@@ -94,7 +86,7 @@ class Tahap2EdgeCaseTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('line.qty', 9999)
-            ->assertJsonPath('line.kerugian_per_baris', 849915000.0);
+            ->assertJsonPath('line.kerugian_per_baris', 849915000);
 
         $lineId = $response->json('data_produk_id');
         $line = DataProduk::find($lineId);
@@ -113,8 +105,8 @@ class Tahap2EdgeCaseTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('line.harga_satuan_snapshot', 10000000.0)
-            ->assertJsonPath('line.kerugian_per_baris', 1000000000.0);
+            ->assertJsonPath('line.harga_satuan_snapshot', 10000000)
+            ->assertJsonPath('line.kerugian_per_baris', 1000000000);
 
         $lineId = $response->json('data_produk_id');
         $line = DataProduk::find($lineId);
@@ -150,14 +142,14 @@ class Tahap2EdgeCaseTest extends TestCase
         $summary = $this->getJson("/api/produk/{$paketId}/ringkasan");
         $summary->assertStatus(200)
             ->assertJsonPath('total_lines', 3)
-            ->assertJsonPath('total_kerugian_per_produk', 255000.0);
+            ->assertJsonPath('total_kerugian_produk', 255000);
     }
 
     public function test_finalize_with_max_safe_extreme_values(): void
     {
         $paketId = $this->createCompletedPaket('JT20250607EXTREME');
 
-        // Validator limits qty to 9999. Using: 9999 × 10,000,000 = 99,990,000,000
+        // Validator limits qty to 9999. Using: 9999 x 10,000,000 = 99,990,000,000
         // decimal(14,2) supports up to 999,999,999,999.99, so this fits safely.
         $add = $this->postJson("/api/produk/{$paketId}/tambah", [
             'nama_produk' => 'Ultra Premium Product',
@@ -165,11 +157,11 @@ class Tahap2EdgeCaseTest extends TestCase
             'qty' => 9999,
         ]);
         $add->assertStatus(201)
-            ->assertJsonPath('line.kerugian_per_baris', 99990000000.0);
+            ->assertJsonPath('line.kerugian_per_baris', 99990000000);
 
         $finalize = $this->postJson("/api/produk/{$paketId}/selesai");
         $finalize->assertStatus(200)
-            ->assertJsonPath('total_kerugian', 99990000000.0);
+            ->assertJsonPath('total_kerugian', 99990000000);
     }
 
     public function test_edit_locked_record_blocked(): void
@@ -271,17 +263,17 @@ class Tahap2EdgeCaseTest extends TestCase
         $add = $this->postJson("/api/produk/{$paketId}/tambah", [
             'master_produk_id' => $this->masterProdukId, 'qty' => 1,
         ]);
-        $add->assertStatus(201)->assertJsonPath('line.kerugian', 85000.0);
+        $add->assertStatus(201)->assertJsonPath('line.kerugian_per_baris', 85000);
 
         $finalize = $this->postJson("/api/produk/{$paketId}/selesai");
         $finalize->assertStatus(200)
             ->assertJson(['success' => true, 'status' => 'tahap2_completed'])
-            ->assertJsonPath('total_kerugian', 85000.0);
+            ->assertJsonPath('total_kerugian', 85000);
 
         $summary = $this->getJson("/api/produk/{$paketId}/ringkasan");
         $summary->assertStatus(200)
             ->assertJsonPath('locked', true)
             ->assertJsonPath('total_lines', 1)
-            ->assertJsonPath('total_kerugian_produk', 85000.0);
+            ->assertJsonPath('total_kerugian_produk', 85000);
     }
 }

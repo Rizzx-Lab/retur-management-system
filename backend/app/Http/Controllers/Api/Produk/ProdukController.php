@@ -158,10 +158,14 @@ class ProdukController extends Controller
         $result = $this->produkService->getRingkasan($paketId);
 
         if (!$result['success']) {
+            $status = isset($result['message']) && str_contains($result['message'], 'tidak ditemukan')
+                ? 404
+                : 422;
+
             return response()->json([
                 'success' => false,
                 'message' => $result['message'],
-            ], 404);
+            ], $status);
         }
 
         return response()->json($result);

@@ -533,3 +533,7 @@ export interface SyncStatus {
   needs_resync: number;
   last_synced_at: string | null;
 }
+
+// Re-export PaketRetur types for convenience
+export type { PaketListRow, PaketListResponse } from '../services/paketApi';
+export type { PaketDetailDataResi, PaketDetailDataProduk, PaketDetail } from '../services/paketApi';

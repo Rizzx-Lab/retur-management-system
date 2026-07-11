@@ -15,11 +15,13 @@ import {
   Building2,
   Users,
   LogOut,
+  Archive,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/dashboard/paket', label: 'Data Paket', icon: Archive },
   { to: '/dashboard/brand', label: 'Brand', icon: Tag },
   { to: '/dashboard/platform', label: 'Platform', icon: ShoppingBag },
   { to: '/dashboard/ekspedisi', label: 'Ekspedisi', icon: Truck },

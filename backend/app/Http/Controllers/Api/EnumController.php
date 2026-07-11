@@ -69,19 +69,26 @@ class EnumController extends Controller
 
     /**
      * GET /api/enums/brand/list - List all brands (including inactive, for management)
+     *
+     * Always ordered by id ascending. Supports search on nama.
      */
     public function brandList(Request $request): JsonResponse
     {
         $includeInactive = $request->boolean('include_inactive', false);
+        $search = $request->query('search', '');
         $query = EnumBrand::query();
 
         if (!$includeInactive) {
             $query->where('is_active', true);
         }
 
+        if ($search !== '') {
+            $query->where('nama', 'like', '%' . $search . '%');
+        }
+
         return response()->json([
             'success' => true,
-            'data' => $query->orderBy('nama')->get(['id', 'nama', 'slug', 'kategori', 'is_active']),
+            'data' => $query->orderBy('id', 'asc')->get(['id', 'nama', 'slug', 'kategori', 'is_active']),
         ]);
     }
 
@@ -214,20 +221,23 @@ class EnumController extends Controller
     // =====================================================================
 
     /**
-     * GET /api/enums/platform/list - List all platforms
+     * GET /api/enums/platform/list - List all platforms (supports search)
+     *
+     * NOTE: enum_platform does NOT have an is_active column, so the
+     * include_inactive parameter is accepted but ignored here.
      */
     public function platformList(Request $request): JsonResponse
     {
-        $includeInactive = $request->boolean('include_inactive', false);
+        $search = $request->query('search', '');
         $query = EnumPlatform::query();
 
-        if (!$includeInactive) {
-            $query->where('is_active', true);
+        if ($search !== '') {
+            $query->where('nama', 'like', '%' . $search . '%');
         }
 
         return response()->json([
             'success' => true,
-            'data' => $query->orderBy('nama')->get(['id', 'nama', 'slug', 'logo_url']),
+            'data' => $query->orderBy('id', 'asc')->get(['id', 'nama', 'slug', 'logo_url']),
         ]);
     }
 
@@ -348,13 +358,20 @@ class EnumController extends Controller
     // =====================================================================
 
     /**
-     * GET /api/enums/ekspedisi/list - List all ekspedisi
+     * GET /api/enums/ekspedisi/list - List all ekspedisi (supports search)
      */
-    public function ekspedisiList(): JsonResponse
+    public function ekspedisiList(Request $request): JsonResponse
     {
+        $search = $request->query('search', '');
+        $query = EnumEkspedisi::query();
+
+        if ($search !== '') {
+            $query->where('nama', 'like', '%' . $search . '%');
+        }
+
         return response()->json([
             'success' => true,
-            'data' => EnumEkspedisi::orderBy('nama')->get(['id', 'nama', 'logo_url', 'tipe_format']),
+            'data' => $query->orderBy('id', 'asc')->get(['id', 'nama', 'logo_url', 'tipe_format']),
         ]);
     }
 
@@ -473,13 +490,20 @@ class EnumController extends Controller
     // =====================================================================
 
     /**
-     * GET /api/enums/jenis-shipping/list - List all jenis shipping
+     * GET /api/enums/jenis-shipping/list - List all jenis shipping (supports search)
      */
-    public function jenisShippingList(): JsonResponse
+    public function jenisShippingList(Request $request): JsonResponse
     {
+        $search = $request->query('search', '');
+        $query = EnumJenisShipping::query();
+
+        if ($search !== '') {
+            $query->where('nama', 'like', '%' . $search . '%');
+        }
+
         return response()->json([
             'success' => true,
-            'data' => EnumJenisShipping::orderBy('nama')->get(['id', 'nama', 'deskripsi']),
+            'data' => $query->orderBy('id', 'asc')->get(['id', 'nama', 'deskripsi']),
         ]);
     }
 

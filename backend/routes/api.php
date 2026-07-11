@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\EnumController;
 use App\Http\Controllers\Api\Master\MasterHargaOngkirController;
 use App\Http\Controllers\Api\Master\MasterProdukController;
 use App\Http\Controllers\Api\Master\TabelKodeController;
+use App\Http\Controllers\Api\PaketController;
 use App\Http\Controllers\Api\Produk\ProdukController;
 use App\Http\Controllers\Api\Resi\ResiController;
 use App\Http\Controllers\Api\StatsController;
@@ -200,5 +201,11 @@ Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
         Route::get('/{user}', [UserController::class, 'show'])->name('show');
         Route::patch('/{user}', [UserController::class, 'update'])->name('update');
         Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+    });
+
+    // Paket / Data Paket -- read-only admin listing (write = worker scan flow)
+    Route::prefix('paket')->name('paket.')->group(function () {
+        Route::get('/list', [PaketController::class, 'index'])->name('list');
+        Route::get('/{id}', [PaketController::class, 'show'])->name('show');
     });
 });

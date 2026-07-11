@@ -252,8 +252,8 @@ export function BrandView() {
         { key: 'is_active', label: 'Aktif', type: 'checkbox' },
       ]}
       initialData={{ is_active: true }}
-      loadFn={async (_params) => {
-        const res = await api.listBrands();
+      loadFn={async (params) => {
+        const res = await api.listBrands({ search: params?.search, include_inactive: true });
         return { data: res.data as unknown as SimpleRow[], current_page: 1, last_page: 1, total: res.data.length };
       }}
       createFn={async (d) => {
@@ -286,8 +286,8 @@ export function PlatformView() {
         { key: 'slug', label: 'Slug', type: 'text' },
         { key: 'logo_url', label: 'Logo URL', type: 'text' },
       ]}
-      loadFn={async () => {
-        const res = await api.listPlatforms();
+      loadFn={async (params) => {
+        const res = await api.listPlatforms({ search: params?.search, include_inactive: true });
         return { data: res.data as unknown as SimpleRow[], current_page: 1, last_page: 1, total: res.data.length };
       }}
       createFn={async (d) => {
@@ -324,8 +324,8 @@ export function EkspedisiView() {
         ]},
         { key: 'catatan_ocr', label: 'Catatan OCR', type: 'text' },
       ]}
-      loadFn={async () => {
-        const res = await api.listEkspedisi();
+      loadFn={async (params) => {
+        const res = await api.listEkspedisi({ search: params?.search });
         return { data: res.data as unknown as SimpleRow[], current_page: 1, last_page: 1, total: res.data.length };
       }}
       createFn={async (d) => {
@@ -357,8 +357,8 @@ export function JenisShippingView() {
         { key: 'nama', label: 'Nama (ECO, REG, dll)', type: 'text', required: true },
         { key: 'deskripsi', label: 'Deskripsi', type: 'text' },
       ]}
-      loadFn={async () => {
-        const res = await api.listJenisShipping();
+      loadFn={async (params) => {
+        const res = await api.listJenisShipping({ search: params?.search });
         return { data: res.data as unknown as SimpleRow[], current_page: 1, last_page: 1, total: res.data.length };
       }}
       createFn={async (d) => {
