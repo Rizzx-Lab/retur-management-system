@@ -15,7 +15,6 @@ namespace App\Services;
 
 use GeminiAPI\Client;
 use GeminiAPI\Enums\MimeType;
-use GeminiAPI\Enums\ModelName;
 use GeminiAPI\Resources\Parts\ImagePart;
 use GeminiAPI\Resources\Parts\TextPart;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +22,23 @@ use Illuminate\Support\Facades\Log;
 class GeminiVisionService
 {
     private ?Client $client = null;
-    private string $model = ModelName::GeminiProVision->value; // Vision model for image + text
+
+    /**
+     * Gemini model for vision/OCR tasks.
+     * Loaded from config/services.php ('gemini.model') which itself reads from
+     * the GEMINI_MODEL environment variable, defaulting to 'gemini-3.5-flash'.
+     *
+     * NOTE: gemini-2.5-flash and gemini-2.5-flash-lite are deprecated for new
+     * users as of mid-2026. gemini-3.5-flash is the confirmed working stable
+     * replacement. gemini-3.1-flash-lite is an alternative with higher free-tier
+     * quota (500 RPD vs 20 RPD).
+     *
+     * Passed as a raw string to Client::generativeModel(); the SDK prefixes
+     * "models/" internally via ModelNameToString. No SDK enum entry needed.
+     *
+     * @see https://ai.google.dev/gemini-api/docs/models
+     */
+    private const MODEL_NAME_FALLBACK = 'gemini-3.5-flash';
 
     /**
      * Ensure the API key is configured and client is initialized.
@@ -45,6 +60,22 @@ class GeminiVisionService
         }
 
         $this->client = new Client($apiKey);
+    }
+
+    /**
+     * Resolve the model name, reading from config with a sensible fallback.
+     * Allows switching models via GEMINI_MODEL in .env without code changes.
+     * Exposed publicly so the vision:test command can report the active model.
+     */
+    public function modelName(): string
+    {
+        $model = config('services.gemini.model');
+
+        if (is_string($model) && $model !== '') {
+            return $model;
+        }
+
+        return self::MODEL_NAME_FALLBACK;
     }
 
     /**
@@ -210,7 +241,7 @@ PROMPT;
 
         try {
             $response = $this->client
-                ->generativeModel($this->model)
+                ->generativeModel($this->modelName())
                 ->generateContent($textPart, $imagePart);
 
             $text = trim($response->text());
@@ -285,7 +316,7 @@ PROMPT;
 
         try {
             $response = $this->client
-                ->generativeModel($this->model)
+                ->generativeModel($this->modelName())
                 ->generateContent($textPart, $imagePart);
 
             $text = trim($response->text());
