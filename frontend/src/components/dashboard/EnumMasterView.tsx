@@ -18,7 +18,7 @@ interface SimpleRow {
 interface Props {
   title: string;
   columns: { key: string; label: string; render?: (v: unknown) => React.ReactNode }[];
-  loadFn: (params?: Record<string, string | number>) => Promise<{ data: SimpleRow[]; current_page: number; last_page: number; total: number }>;
+  loadFn: (params?: Record<string, string>) => Promise<{ data: SimpleRow[]; current_page: number; last_page: number; total: number }>;
   createFn: (data: Record<string, unknown>) => Promise<{ data: SimpleRow }>;
   updateFn: (id: number, data: Record<string, unknown>) => Promise<{ data: SimpleRow }>;
   deleteFn: (id: number) => Promise<{ success: boolean; message: string }>;

@@ -294,7 +294,6 @@ interface TimelineSlotProps {
 
 function TimelineSlot({ hour, entries, loading, onChipTap, isCurrentHour }: TimelineSlotProps) {
   const isEmpty = entries.length === 0;
-  const isFilled = entries.length > 0;
 
   if (loading) {
     return (
