@@ -4647,6 +4647,785 @@ code, pre, .font-mono {
 
   .login-corner-decor__item--2 { opacity: 0.5; }
   .login-corner-decor__item--3 { opacity: 0.2; }
+}
+
+/* ============================================================
+   ResiScan — AI Stich Design (hijau & putih, Material Design 3)
+   Worker Mobile UI: Scan Paket page
+   ============================================================ */
+
+/* ── ResiScan Layout ──────────────────────────────────────── */
+.resi-scan-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-surface-sunken);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ── Top AppBar ───────────────────────────────────────────── */
+.resi-scan-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-4);
+  height: 56px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.resi-scan-header__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.resi-scan-header__back-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+  touch-action: manipulation;
+}
+
+.resi-scan-header__back-btn:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+}
+
+.resi-scan-header__back-btn:active {
+  transform: scale(0.95);
+}
+
+.resi-scan-header__back-btn .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.resi-scan-header__title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-teal);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.resi-scan-header__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.resi-scan-header__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.resi-scan-header__avatar .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--color-ink-muted);
+}
+
+/* ── Main Content ─────────────────────────────────────────── */
+.resi-scan-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  max-width: 480px;
+  margin: 0 auto;
+  width: 100%;
+  padding-bottom: calc(80px + var(--space-4));
+}
+
+/* ── Camera Viewport ──────────────────────────────────────── */
+.resi-scan-camera-section {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #1a1a1a;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.resi-scan-camera-section .camera-preview {
+  border-radius: 0;
+}
+
+/* Scan Overlay */
+.resi-scan-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.resi-scan-overlay__dark-border {
+  position: absolute;
+  inset: 0;
+  border: 48px solid rgba(0, 0, 0, 0.35);
+}
+
+.resi-scan-overlay__frame {
+  position: absolute;
+  top: 48px;
+  left: 48px;
+  right: 48px;
+  bottom: 48px;
+  border: 2px solid var(--color-teal);
+  border-radius: 8px;
+}
+
+.resi-scan-overlay__corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+}
+
+.resi-scan-overlay__corner--tl {
+  top: calc(48px - 2px);
+  left: calc(48px - 2px);
+  border-top: 4px solid var(--color-teal);
+  border-left: 4px solid var(--color-teal);
+}
+
+.resi-scan-overlay__corner--tr {
+  top: calc(48px - 2px);
+  right: calc(48px - 2px);
+  border-top: 4px solid var(--color-teal);
+  border-right: 4px solid var(--color-teal);
+}
+
+.resi-scan-overlay__corner--bl {
+  bottom: calc(48px - 2px);
+  left: calc(48px - 2px);
+  border-bottom: 4px solid var(--color-teal);
+  border-left: 4px solid var(--color-teal);
+}
+
+.resi-scan-overlay__corner--br {
+  bottom: calc(48px - 2px);
+  right: calc(48px - 2px);
+  border-bottom: 4px solid var(--color-teal);
+  border-right: 4px solid var(--color-teal);
+}
+
+/* Scan line animation */
+.resi-scan-overlay__scan-line {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 128, 128, 0.6) 20%,
+    rgba(0, 128, 128, 0.9) 50%,
+    rgba(0, 128, 128, 0.6) 80%,
+    transparent
+  );
+  animation: scan-line-move 2.5s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(0, 128, 128, 0.4);
+}
+
+@keyframes scan-line-move {
+  0% { top: 52px; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: calc(100% - 50px); opacity: 0; }
+}
+
+/* Capture Button inside camera */
+.resi-scan-capture-btn {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-teal);
+  color: white;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 128, 128, 0.35);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  touch-action: manipulation;
+}
+
+.resi-scan-capture-btn:hover {
+  box-shadow: 0 6px 20px rgba(0, 128, 128, 0.45);
+}
+
+.resi-scan-capture-btn:active {
+  transform: translateX(-50%) scale(0.95);
+}
+
+.resi-scan-capture-btn .material-symbols-outlined {
+  font-size: 20px;
+}
+
+/* Camera idle / error */
+.resi-scan-camera-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: 100%;
+  background: #1a1a1a;
+}
+
+.resi-scan-camera-idle-icon {
+  width: 80px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+}
+
+.resi-scan-camera-idle-icon .material-symbols-outlined {
+  font-size: 40px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.resi-scan-camera-idle-text {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+  max-width: 200px;
+}
+
+/* ── OCR Status Indicator ─────────────────────────────────── */
+.resi-scan-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-muted);
+}
+
+.resi-scan-status--processing {
+  color: var(--color-teal);
+  background: rgba(0, 128, 128, 0.06);
+  border-color: rgba(0, 128, 128, 0.2);
+}
+
+.resi-scan-status--success {
+  color: var(--color-success);
+  background: rgba(46, 125, 91, 0.06);
+  border-color: rgba(46, 125, 91, 0.2);
+}
+
+.resi-scan-status--error {
+  color: var(--color-danger);
+  background: rgba(181, 74, 61, 0.06);
+  border-color: rgba(181, 74, 61, 0.2);
+}
+
+.resi-scan-status .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.resi-scan-status .spinner-animate {
+  animation: spin 0.8s linear infinite;
+}
+
+/* Processing spinner (inline) */
+.resi-scan-processing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+}
+
+.resi-scan-processing-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--color-border);
+  border-top-color: var(--color-teal);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.resi-scan-processing-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.resi-scan-processing-sub {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  margin: 0;
+  text-align: center;
+}
+
+/* Success state */
+.resi-scan-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: rgba(46, 125, 91, 0.06);
+  border-radius: 16px;
+  border: 1px solid rgba(46, 125, 91, 0.2);
+}
+
+.resi-scan-success-icon {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(46, 125, 91, 0.1);
+  border-radius: 50%;
+}
+
+.resi-scan-success-icon .material-symbols-outlined {
+  font-size: 36px;
+  color: var(--color-success);
+}
+
+.resi-scan-success-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-success);
+  margin: 0;
+}
+
+.resi-scan-success-sub {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  margin: 0;
+}
+
+/* Not configured state */
+.resi-scan-not-configured {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.resi-scan-not-configured-title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.resi-scan-not-configured-message {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.resi-scan-not-configured-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Error state */
+.resi-scan-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: rgba(181, 74, 61, 0.06);
+  border-radius: 16px;
+  border: 1px solid rgba(181, 74, 61, 0.2);
+  text-align: center;
+}
+
+.resi-scan-error-title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-danger);
+  margin: 0;
+}
+
+.resi-scan-error-message {
+  font-size: 13px;
+  color: var(--color-danger);
+  margin: 0;
+}
+
+/* ── OCR Results Section ──────────────────────────────────── */
+.resi-scan-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.resi-scan-results__title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-ink-muted);
+  padding: 0 var(--space-1);
+  margin: 0;
+}
+
+.resi-scan-results__card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.resi-scan-results__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.resi-scan-results__item:not(:last-child) {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.resi-scan-results__item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.resi-scan-results__item-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
+.resi-scan-results__item-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.resi-scan-results__item-value--mono {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.resi-scan-results__item-value--teal {
+  color: var(--color-teal);
+}
+
+.resi-scan-results__badge-review {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #B8862E;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.resi-scan-results__badge-ok {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: rgba(46, 125, 91, 0.1);
+  color: var(--color-success);
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.resi-scan-results__status-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.resi-scan-results__status-icon--success {
+  background: rgba(46, 125, 91, 0.1);
+  color: var(--color-success);
+}
+
+.resi-scan-results__status-icon--warning {
+  background: rgba(245, 158, 11, 0.1);
+  color: #B8862E;
+}
+
+.resi-scan-results__status-icon--pending {
+  background: rgba(0, 128, 128, 0.1);
+  color: var(--color-teal);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.resi-scan-results__status-icon .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* 3-column grid for Platform / Kota / Jenis */
+.resi-scan-results__3col {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.resi-scan-results__3col-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.resi-scan-results__3col-item:not(:last-child) {
+  border-right: 1px solid var(--color-border);
+  padding-right: var(--space-3);
+}
+
+.resi-scan-results__3col-item-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
+.resi-scan-results__3col-item-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.resi-scan-results__3col-item-status {
+  font-size: 14px;
+  color: var(--color-success);
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+/* ── Package Content Photo Section ────────────────────────── */
+.resi-scan-photo-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.resi-scan-photo-section__title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-ink-muted);
+  padding: 0 var(--space-1);
+  margin: 0;
+}
+
+.resi-scan-photo-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 96px;
+  background: var(--color-surface);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+  touch-action: manipulation;
+}
+
+.resi-scan-photo-btn:hover {
+  border-color: var(--color-teal);
+  background: rgba(0, 128, 128, 0.03);
+}
+
+.resi-scan-photo-btn:active {
+  transform: scale(0.98);
+}
+
+.resi-scan-photo-btn .material-symbols-outlined {
+  font-size: 28px;
+  color: var(--color-ink-muted);
+  transition: color var(--transition-fast);
+}
+
+.resi-scan-photo-btn:hover .material-symbols-outlined {
+  color: var(--color-teal);
+}
+
+.resi-scan-photo-btn-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-muted);
+}
+
+/* ── Bottom Action Bar ─────────────────────────────────────── */
+.resi-scan-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  padding: var(--space-3) var(--space-4);
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.resi-scan-save-btn {
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: var(--color-teal);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 128, 128, 0.25);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  touch-action: manipulation;
+}
+
+.resi-scan-save-btn:hover {
+  box-shadow: 0 6px 16px rgba(0, 128, 128, 0.35);
+}
+
+.resi-scan-save-btn:active {
+  transform: scale(0.98);
+}
+
+.resi-scan-save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.resi-scan-save-btn .material-symbols-outlined {
+  font-size: 20px;
+}
+
+/* Responsive: camera section on very small screens */
+@media (max-width: 360px) {
+  .resi-scan-overlay__dark-border {
+    border-width: 36px;
+  }
+
+  .resi-scan-overlay__frame {
+    top: 36px;
+    left: 36px;
+    right: 36px;
+    bottom: 36px;
+  }
+
+  .resi-scan-overlay__corner--tl {
+    top: calc(36px - 2px);
+    left: calc(36px - 2px);
+  }
+
+  .resi-scan-overlay__corner--tr {
+    top: calc(36px - 2px);
+    right: calc(36px - 2px);
+  }
+
+  .resi-scan-overlay__corner--bl {
+    bottom: calc(36px - 2px);
+    left: calc(36px - 2px);
+  }
+
+  .resi-scan-overlay__corner--br {
+    bottom: calc(36px - 2px);
+    right: calc(36px - 2px);
+  }
+
+  .resi-scan-overlay__scan-line {
+    left: 36px;
+    right: 36px;
+  }
+}
 
 /* ============================================================
    PaketReturView - Data Paket Admin Page
@@ -5034,4 +5813,3 @@ code, pre, .font-mono {
   letter-spacing: 0.05em;
 }
   .login-corner-decor__item--5 { opacity: 0.7; }
-}

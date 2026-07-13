@@ -64,7 +64,6 @@ export function ResiReview() {
   // Confidence scores
   const [confidenceScores, setConfidenceScores] = useState<Record<string, number>>({});
   const [kodeToko, setKodeToko] = useState<string | null>(null);
-  const [hasLowConfidence, setHasLowConfidence] = useState(false);
 
   // Enum dropdown options
   const [jenisShippingOptions, setJenisShippingOptions] = useState<EnumOption[]>([]);
@@ -125,7 +124,6 @@ export function ResiReview() {
         // Confidence & status
         setConfidenceScores({ ...data.confidence_scores });
         setKodeToko(data.kode_toko);
-        setHasLowConfidence(data.has_low_confidence);
         setOcrTextRaw(data.data?.ocr_text_raw ?? null);
 
         // Enum dropdowns

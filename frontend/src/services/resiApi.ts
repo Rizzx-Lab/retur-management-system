@@ -324,6 +324,11 @@ export async function createManualEntry(data: {
   brand: string;
   platform: string;
   ekspedisi: string;
+  nama_pengirim?: string;
+  kota_pengirim?: string;
+  nama_penerima?: string;
+  kota_penerima?: string;
+  kota_pelanggan?: string;
 }): Promise<ManualEntryResponse> {
   const formData = new FormData();
   Object.entries(data).forEach(([key, value]) => {

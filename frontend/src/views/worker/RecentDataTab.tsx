@@ -85,10 +85,6 @@ export function RecentDataTab() {
     setSheetOpen(true);
   }, []);
 
-  const handleEdit = useCallback((entry: RecentEntry) => {
-    navigate(`/worker/review/${entry.paket_retur_id}`);
-  }, [navigate]);
-
   const handleDeleteRequest = useCallback((entry: RecentEntry) => {
     setDeleteTarget(entry);
   }, []);
@@ -206,9 +202,8 @@ export function RecentDataTab() {
           {entries.map(entry => {
             const receiptNo = entry.nomor_resi ?? '—';
             const courier = entry.ekspedisi?.value ?? '—';
-            const storeCode = entry.kode_toko ?? '—';
             const time = formatTime(entry.tanggal);
-            const customerName = entry.nama_penerima ?? '—';
+            const customerName = entry.brand?.value ?? '—';
             const icon = getEkspedisiIcon(courier);
 
             return (
