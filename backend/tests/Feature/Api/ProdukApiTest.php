@@ -7,6 +7,7 @@ use App\Models\PaketRetur;
 use App\Models\DataResi;
 use App\Models\MasterProduk;
 use App\Models\EnumBrand;
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 
 class ProdukApiTest extends TestCase
@@ -20,6 +21,13 @@ class ProdukApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Authenticate as a worker so requests to /api/produk/* pass auth:sanctum
+        $user = User::factory()->create([
+            'role' => User::ROLE_WORKER_TAHAP2,
+            'is_active' => true,
+        ]);
+        $this->actingAs($user, 'sanctum');
 
         // Create brand (unique name per test via DatabaseMigrations)
         $this->brand = EnumBrand::create([
@@ -323,8 +331,9 @@ class ProdukApiTest extends TestCase
             'qty' => 1,
         ]);
 
-        // Returns 422 because the service returns a message without 'tidak ditemukan'
-        $response->assertStatus(422)
+        // Returns 409 Conflict because package is locked (tahap2_completed)
+        // 409 is semantically correct for "resource state conflict" vs 422 for validation errors
+        $response->assertStatus(409)
             ->assertJson([
                 'success' => false,
             ])
@@ -347,7 +356,8 @@ class ProdukApiTest extends TestCase
             'qty' => 5,
         ]);
 
-        $response->assertStatus(422)
+        // Returns 409 Conflict because package is locked (tahap2_completed)
+        $response->assertStatus(409)
             ->assertJsonPath('message', 'Tahap 2 sudah diselesaikan. Data tidak dapat diubah lagi.');
     }
 
@@ -365,7 +375,8 @@ class ProdukApiTest extends TestCase
 
         $response = $this->deleteJson("/api/produk/{$this->paket->id}/{$dataProdukId}");
 
-        $response->assertStatus(422)
+        // Returns 409 Conflict because package is locked (tahap2_completed)
+        $response->assertStatus(409)
             ->assertJsonPath('message', 'Tahap 2 sudah diselesaikan. Data tidak dapat diubah lagi.');
     }
 

@@ -16,6 +16,7 @@ export function WorkerShell() {
   const { user, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    if (location.pathname.startsWith('/worker/process')) return 'scan';
     if (location.pathname.startsWith('/worker/scan')) return 'scan';
     if (location.pathname.startsWith('/worker/recent')) return 'recent';
     return 'date';
@@ -46,7 +47,7 @@ export function WorkerShell() {
   const handleTabChange = useCallback((tab: ActiveTab) => {
     setActiveTab(tab);
     if (tab === 'scan') {
-      navigate('/worker/scan');
+      navigate('/worker/process');
     } else if (tab === 'recent') {
       navigate('/worker/recent');
     } else {

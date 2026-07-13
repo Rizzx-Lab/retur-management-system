@@ -111,16 +111,16 @@ class OngkirKerugianTest extends TestCase
     // jakarta check → not triggered). Using kota_penerima = a known city directly.
     // ---------------------------------------------------------------------------
 
-    public function test_persist_sets_ongkir_kerugian_and_total_kerugian_when_kota_matches(): void
+public function test_persist_sets_ongkir_kerugian_and_total_kerugian_when_kota_matches(): void
     {
         $service = app(ResiScanService::class);
 
-        // Use a city that definitely exists in the seeder: "Surabaya"
-        // Since neither sender nor recipient matches a brand, kota_pelanggan falls
-        // through to the jakarta check. kota_pengirim='Unknown City', kota_penerima='Surabaya'.
-        // jakarta check: neither contains "jakarta" → kota_pelanggan = kota_penerima = 'Surabaya'.
+        // nama_pengirim = 'YUMMYS' matches a real brand from EnumBrandSeeder.
+        // resolveKotaPelanggan() identifies the sender side as the STORE because
+        // its name matches a known brand — so the RECIPIENT side becomes the
+        // customer. kota_pelanggan = kota_penerima = 'Surabaya'.
         $extraction = $this->makeExtraction([
-            'nama_pengirim' => ['value' => 'Random Sender',    'confidence' => 1.0],
+            'nama_pengirim' => ['value' => 'YUMMYS',           'confidence' => 1.0],
             'kota_pengirim' => ['value' => 'Unknown City',     'confidence' => 1.0],
             'nama_penerima' => ['value' => 'Random Customer', 'confidence' => 1.0],
             'kota_penerima' => ['value' => 'Surabaya',       'confidence' => 1.0],

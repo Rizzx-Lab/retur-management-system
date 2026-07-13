@@ -20,3 +20,4 @@ export { WorkerShell } from './WorkerShell';
 export { DateTab } from './DateTab';
 export { RecentDataTab } from './RecentDataTab';
 export { EntryDetailSheet } from './EntryDetailSheet';
+export { WorkerReturnFlow } from './WorkerReturnFlow';
