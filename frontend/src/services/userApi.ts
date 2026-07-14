@@ -5,7 +5,7 @@
  * Per context.md Section 4: "kontrol akses user"
  */
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 /**
  * Get auth token from sessionStorage (consistent with AuthContext)

@@ -85,10 +85,6 @@ export function RecentDataTab() {
     setSheetOpen(true);
   }, []);
 
-  const handleDeleteRequest = useCallback((entry: RecentEntry) => {
-    setDeleteTarget(entry);
-  }, []);
-
   const handleDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return;
 

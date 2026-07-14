@@ -13,7 +13,7 @@
 
 import axios from 'axios';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 // validateStatus: only resolve for 2xx — throw AxiosError for 401/403/etc.
 // This ensures .catch() in components fires for auth failures (401) and the

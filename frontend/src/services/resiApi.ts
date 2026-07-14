@@ -319,8 +319,8 @@ export async function createManualEntry(data: {
   jenis_shipping: string;
   kode_transit: string;
   nomor_resi: string;
-  nama_pelanggan: string;
-  alamat_kota: string;
+  nama_pelanggan?: string;
+  alamat_kota?: string;
   brand: string;
   platform: string;
   ekspedisi: string;
