@@ -11,6 +11,12 @@
  *   POST /api/produk/{paketId}/selesai  - Finalize Tahap 2
  *
  * Per Prompt 5 backend contract.
+ *
+ * FIX: sebelumnya menggunakan fetch() polos TANPA Authorization header,
+ * menyebabkan semua request ke endpoint /api/produk/* mengembalikan 401 Unauthenticated.
+ * Sekarang menggunakan instance axios 'api' dari @/services/index.ts yang sudah
+ * punya request interceptor membaca token dari sessionStorage (konsisten dengan
+ * AuthContext), sehingga semua request otomatis ter-authenticate.
  */
 
 import type {
@@ -20,44 +26,10 @@ import type {
   SelesaiResponse,
 } from '../types';
 
-// ApiError and createApiError, isApiError re-exported from resiApi via services/index.ts barrel
-import { createApiError, isApiError } from './resiApi';
+import { api, createApiError, isApiError } from './index';
 
-// Re-export ApiError type so consumers can import from this module
-export type { ApiError } from './resiApi';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api';
-
-// =============================================================================
-// Generic fetch
-// =============================================================================
-
-async function apiFetch<T>(
-  input: RequestInfo,
-  init?: RequestInit
-): Promise<T> {
-  const response = await fetch(input, {
-    ...init,
-    headers: {
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    // 409 Conflict = already finalized
-    // 422 = validation errors
-    const message = Array.isArray(data.errors)
-      ? data.errors.join(', ')
-      : data.message ?? 'Terjadi kesalahan server.';
-    throw createApiError(message, response.status);
-  }
-
-  return data as T;
-}
+// ApiError type is available from ./index barrel (re-exported from resiApi)
+// No need to re-export here to avoid duplicate export conflict in index.ts barrel
 
 // =============================================================================
 // Barcode Lookup
@@ -71,14 +43,21 @@ async function apiFetch<T>(
  * @throws ApiError on network/server errors
  */
 export async function lookupBarcode(barcode: string): Promise<LookupBarcodeResponse> {
-  const data = await apiFetch<LookupBarcodeResponse>(
-    `${API_BASE}/produk/lookup-barcode`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ barcode: barcode.trim() }),
-    }
-  );
-  return data;
+  try {
+    const response = await api.post<LookupBarcodeResponse>(
+      '/produk/lookup-barcode',
+      { barcode: barcode.trim() },
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Terjadi kesalahan server.');
+    throw createApiError(msg, status);
+  }
 }
 
 // =============================================================================
@@ -115,14 +94,21 @@ export async function tambahProduk(
   paketId: string,
   payload: TambahPayload
 ): Promise<TambahProdukResponse> {
-  const data = await apiFetch<TambahProdukResponse>(
-    `${API_BASE}/produk/${encodeURIComponent(paketId)}/tambah`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }
-  );
-  return data;
+  try {
+    const response = await api.post<TambahProdukResponse>(
+      `/produk/${encodeURIComponent(paketId)}/tambah`,
+      payload,
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Terjadi kesalahan server.');
+    throw createApiError(msg, status);
+  }
 }
 
 // =============================================================================
@@ -149,16 +135,23 @@ export async function editProduk(
   dataProdukId: number,
   payload: EditPayload
 ): Promise<{ success: true; message: string; line: import('../types').ProdukLine } | { success: false; message: string }> {
-  const data = await apiFetch<
-    { success: true; message: string; line: import('../types').ProdukLine } | { success: false; message: string }
-  >(
-    `${API_BASE}/produk/${encodeURIComponent(paketId)}/${dataProdukId}`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }
-  );
-  return data;
+  try {
+    const response = await api.patch<
+      { success: true; message: string; line: import('../types').ProdukLine } | { success: false; message: string }
+    >(
+      `/produk/${encodeURIComponent(paketId)}/${dataProdukId}`,
+      payload,
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Terjadi kesalahan server.');
+    throw createApiError(msg, status);
+  }
 }
 
 // =============================================================================
@@ -176,13 +169,19 @@ export async function hapusProduk(
   paketId: string,
   dataProdukId: number
 ): Promise<{ success: true; message: string } | { success: false; message: string }> {
-  const data = await apiFetch<
-    { success: true; message: string } | { success: false; message: string }
-  >(
-    `${API_BASE}/produk/${encodeURIComponent(paketId)}/${dataProdukId}`,
-    { method: 'DELETE' }
-  );
-  return data;
+  try {
+    const response = await api.delete<{ success: true; message: string }>(
+      `/produk/${encodeURIComponent(paketId)}/${dataProdukId}`
+    );
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Terjadi kesalahan server.');
+    throw createApiError(msg, status);
+  }
 }
 
 // =============================================================================
@@ -197,10 +196,19 @@ export async function hapusProduk(
  * @throws ApiError on failure (404 paket not found)
  */
 export async function getRingkasan(paketId: string): Promise<RingkasanResponse> {
-  const data = await apiFetch<RingkasanResponse>(
-    `${API_BASE}/produk/${encodeURIComponent(paketId)}/ringkasan`
-  );
-  return data;
+  try {
+    const response = await api.get<RingkasanResponse>(
+      `/produk/${encodeURIComponent(paketId)}/ringkasan`
+    );
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Terjadi kesalahan server.');
+    throw createApiError(msg, status);
+  }
 }
 
 // =============================================================================
@@ -215,11 +223,19 @@ export async function getRingkasan(paketId: string): Promise<RingkasanResponse> 
  * @throws ApiError with message if no products added
  */
 export async function selesaiProduk(paketId: string): Promise<SelesaiResponse> {
-  const data = await apiFetch<SelesaiResponse>(
-    `${API_BASE}/produk/${encodeURIComponent(paketId)}/selesai`,
-    { method: 'POST' }
-  );
-  return data;
+  try {
+    const response = await api.post<SelesaiResponse>(
+      `/produk/${encodeURIComponent(paketId)}/selesai`
+    );
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Terjadi kesalahan server.');
+    throw createApiError(msg, status);
+  }
 }
 
 /**

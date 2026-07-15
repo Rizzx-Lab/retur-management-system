@@ -1,10 +1,11 @@
 /**
  * API Services - Frontend API integration layer
  *
- * Services for communicating with Laravel backend:
- * - Resi/OCR service
- * - Product/Barcode service
- * - Dashboard service
+ * Central axios instance with auth interceptor + barrel exports.
+ *
+ * IMPORTANT: semua API service (resiApi, produkApi, dll.) HARUS menggunakan
+ * instance 'api' dari file ini agar request interceptor (AuthContext) berjalan.
+ * DILARANG pakai fetch() langsung di dalam service files.
  */
 
 import axios from 'axios';
@@ -19,9 +20,11 @@ export const api = axios.create({
   },
 });
 
-// Interceptor: tambahkan token ke setiap request
+// Interceptor: tambahkan token ke setiap request.
+// Token dibaca dari sessionStorage, KONSISTEN dengan AuthContext yang menyimpan
+// token di sana (sessionStorage = hilang saat tab ditutup).
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

@@ -47,7 +47,7 @@ export function WorkerShell() {
   const handleTabChange = useCallback((tab: ActiveTab) => {
     setActiveTab(tab);
     if (tab === 'scan') {
-      navigate('/worker/process');
+      navigate('/worker/scan');
     } else if (tab === 'recent') {
       navigate('/worker/recent');
     } else {

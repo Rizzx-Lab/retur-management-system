@@ -361,17 +361,24 @@ PROMPT;
 
     /**
      * Get base64-encoded image data from file.
+     *
+     * The image path returned by ResiScanService::saveImage() is relative to
+     * the 'public' disk root (storage/app/public/), e.g. "resi/filename.jpg".
+     * We must use Storage::disk('public')->path() to get the absolute path
+     * so that file_exists() and file_get_contents() resolve correctly.
      */
     private function getImageData(string $imagePath): string
     {
-        if (!file_exists($imagePath)) {
-            throw new \RuntimeException("Image file not found: {$imagePath}");
+        $absolutePath = \Illuminate\Support\Facades\Storage::disk('public')->path($imagePath);
+
+        if (!file_exists($absolutePath)) {
+            throw new \RuntimeException("Image file not found: {$absolutePath}");
         }
 
-        $data = file_get_contents($imagePath);
+        $data = file_get_contents($absolutePath);
 
         if ($data === false) {
-            throw new \RuntimeException("Failed to read image file: {$imagePath}");
+            throw new \RuntimeException("Failed to read image file: {$absolutePath}");
         }
 
         return base64_encode($data);

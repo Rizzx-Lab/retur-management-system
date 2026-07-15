@@ -9,6 +9,14 @@
  *   POST  /api/resi/{paketId}/complete - Mark Tahap 1 complete
  *
  * Also handles graceful degradation when GEMINI_API_KEY is not configured.
+ *
+ * FIX: sebelumnya menggunakan fetch() polos TANPA Authorization header,
+ * menyebabkan semua request ke endpoint /api/resi/* mengembalikan 401 Unauthenticated
+ * karena middleware auth:sanctum tidak menemukan token.
+ *
+ * Sekarang menggunakan instance axios 'api' dari @/services/index.ts yang sudah
+ * punya request interceptor membaca token dari sessionStorage (konsisten dengan
+ * AuthContext), sehingga semua request otomatis ter-authenticate.
  */
 
 import type {
@@ -21,40 +29,14 @@ import type {
   EnumOption,
 } from '../types';
 
-// API base URL from environment
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api';
+import { api } from './index';
 
-/**
- * Generic fetch wrapper that handles JSON responses and errors.
- */
-async function apiFetch<T>(
-  input: RequestInfo,
-  init?: RequestInit
-): Promise<T> {
-  const response = await fetch(input, {
-    ...init,
-    headers: {
-      'Accept': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    // Handle Laravel validation errors (422) and server errors (500)
-    const message = Array.isArray(data.errors)
-      ? data.errors.join(', ')
-      : data.message ?? 'Terjadi kesalahan server.';
-    throw createApiError(message, response.status);
-  }
-
-  return data as T;
-}
+// =============================================================================
+// ApiError utilities (defined once, re-exported for consumers)
+// =============================================================================
 
 /**
  * Custom API error with status code.
- * Uses a plain object factory to avoid erasableSyntaxOnly restriction.
  */
 export function createApiError(message: string, status: number): ApiError {
   const error = new Error(message) as ApiError;
@@ -93,34 +75,33 @@ export async function scanResi(imageFile: File): Promise<ScanResponse> {
   formData.append('image', imageFile);
 
   try {
-    const data = await apiFetch<ScanResponse>(
-      `${API_BASE}/resi/scan`,
-      {
-        method: 'POST',
-        body: formData,
-      }
-    );
-    return data;
-  } catch (error) {
-    if (isApiError(error)) {
-      // Detect "not configured" errors
-      const msg = error.message.toLowerCase();
-      if (
-        error.status === 500 &&
-        (msg.includes('gemini') ||
-          msg.includes('api_key') ||
-          msg.includes('not configured') ||
-          msg.includes('configured'))
-      ) {
-        // Re-throw with a clearer signal for the UI layer
-        throw createApiError(
-          'Ekstraksi otomatis belum tersedia. Masukkan data secara manual.',
-          503 // Use 503 to signal "service unavailable"
-        );
-      }
-      throw error;
+    const response = await api.post<ScanResponse>('/resi/scan', formData, {
+      // axios otomatis set Content-Type: multipart/form-data dengan boundary
+      // saat body adalah FormData -- JANGAN set Content-Type manual
+      headers: { 'Accept': 'application/json' },
+    });
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Terjadi kesalahan server.');
+
+    // Detect "not configured" errors (Gemini API key missing)
+    if (
+      status === 500 &&
+      (msg.toLowerCase().includes('gemini') ||
+        msg.toLowerCase().includes('api_key') ||
+        msg.toLowerCase().includes('not configured') ||
+        msg.toLowerCase().includes('configured'))
+    ) {
+      throw createApiError(
+        'Ekstraksi otomatis belum tersedia. Masukkan data secara manual.',
+        503
+      );
     }
-    throw createApiError('Gagal terhubung ke server.', 0);
+    throw createApiError(msg, status);
   }
 }
 
@@ -133,10 +114,10 @@ export async function scanResi(imageFile: File): Promise<ScanResponse> {
  * Used by ResiReview screen to load extracted data.
  */
 export async function getPaketDetail(paketId: string): Promise<PaketDetailResponse> {
-  const data = await apiFetch<PaketDetailResponse>(
-    `${API_BASE}/resi/${encodeURIComponent(paketId)}`
+  const response = await api.get<PaketDetailResponse>(
+    `/resi/${encodeURIComponent(paketId)}`
   );
-  return data;
+  return response.data;
 }
 
 // =============================================================================
@@ -151,17 +132,12 @@ export async function correctResi(
   paketId: string,
   corrections: CorrectionPayload
 ): Promise<CorrectionResponse> {
-  const data = await apiFetch<CorrectionResponse>(
-    `${API_BASE}/resi/${encodeURIComponent(paketId)}`,
-    {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(corrections),
-    }
+  const response = await api.patch<CorrectionResponse>(
+    `/resi/${encodeURIComponent(paketId)}`,
+    corrections,
+    { headers: { 'Content-Type': 'application/json' } }
   );
-  return data;
+  return response.data;
 }
 
 // =============================================================================
@@ -181,14 +157,12 @@ export async function completeTahap1(
     formData.append('foto_isi_paket', fotoIsiPaketFile);
   }
 
-  const data = await apiFetch<CompleteResponse>(
-    `${API_BASE}/resi/${encodeURIComponent(paketId)}/complete`,
-    {
-      method: 'POST',
-      body: formData,
-    }
+  const response = await api.post<CompleteResponse>(
+    `/resi/${encodeURIComponent(paketId)}/complete`,
+    formData,
+    { headers: { 'Accept': 'application/json' } }
   );
-  return data;
+  return response.data;
 }
 
 // =============================================================================
@@ -200,8 +174,8 @@ export async function completeTahap1(
  * These are needed for the ResiReview correction form.
  */
 export async function getEnumOptions(endpoint: string): Promise<EnumOption[]> {
-  const data = await apiFetch<EnumOption[]>(`${API_BASE}/${endpoint}`);
-  return data;
+  const response = await api.get<EnumOption[]>(`/${endpoint}`);
+  return response.data;
 }
 
 export async function getJenisShippingOptions(): Promise<EnumOption[]> {
@@ -229,8 +203,8 @@ export async function getBrandOptions(): Promise<EnumOption[]> {
  */
 export async function getWorkerStats(): Promise<WorkerStats> {
   try {
-    const data = await apiFetch<WorkerStats>(`${API_BASE}/stats/worker`);
-    return data;
+    const response = await api.get<WorkerStats>('/stats/worker');
+    return response.data;
   } catch {
     // Gracefully return zeros if endpoint doesn't exist yet
     return { hari_ini: 0, minggu_ini: 0, bulan_ini: 0 };
@@ -251,10 +225,8 @@ export type { RecentEntriesResponse, DailyStatsResponse, HourlyBucket, RecentEnt
  */
 export async function getRecentEntries(): Promise<import('../types').RecentEntriesResponse> {
   try {
-    const data = await apiFetch<import('../types').RecentEntriesResponse>(
-      `${API_BASE}/resi/recent`
-    );
-    return data;
+    const response = await api.get<import('../types').RecentEntriesResponse>('/resi/recent');
+    return response.data;
   } catch {
     // Gracefully return empty list if not implemented yet
     return { success: true, entries: [], total: 0 };
@@ -269,10 +241,10 @@ export async function getRecentEntries(): Promise<import('../types').RecentEntri
  */
 export async function getDailyStats(date: string): Promise<import('../types').DailyStatsResponse> {
   try {
-    const data = await apiFetch<import('../types').DailyStatsResponse>(
-      `${API_BASE}/resi/daily-stats?date=${encodeURIComponent(date)}`
+    const response = await api.get<import('../types').DailyStatsResponse>(
+      `/resi/daily-stats?date=${encodeURIComponent(date)}`
     );
-    return data;
+    return response.data;
   } catch {
     // Gracefully return empty stats if not implemented yet
     return { success: true, date, total: 0, buckets: [] };
@@ -285,18 +257,18 @@ export async function getDailyStats(date: string): Promise<import('../types').Da
  *
  * DELETE /api/resi/{paketId}
  */
-export async function deletePaket(paketId: string): Promise<{ success: boolean; message?: string }> {
+export async function deletePaket(
+  paketId: string
+): Promise<{ success: boolean; message?: string }> {
   try {
-    const data = await apiFetch<{ success: boolean; message?: string }>(
-      `${API_BASE}/resi/${encodeURIComponent(paketId)}`,
-      { method: 'DELETE' }
+    const response = await api.delete<{ success: boolean; message?: string }>(
+      `/resi/${encodeURIComponent(paketId)}`
     );
-    return data;
-  } catch (error) {
-    if (isApiError(error)) {
-      return { success: false, message: error.message };
-    }
-    return { success: false, message: 'Gagal terhubung ke server.' };
+    return response.data;
+  } catch (err: any) {
+    const data = err.response?.data;
+    const msg = data?.message ?? err.message ?? 'Gagal terhubung ke server.';
+    return { success: false, message: msg };
   }
 }
 
@@ -336,24 +308,15 @@ export async function createManualEntry(data: {
   });
 
   try {
-    const response = await apiFetch<ManualEntryResponse>(
-      `${API_BASE}/resi/manual`,
-      {
-        method: 'POST',
-        body: formData,
-      }
-    );
-    return response;
-  } catch (error) {
-    if (isApiError(error)) {
-      return {
-        success: false,
-        errors: [error.message],
-      };
-    }
-    return {
-      success: false,
-      errors: ['Gagal terhubung ke server.'],
-    };
+    const response = await api.post<ManualEntryResponse>('/resi/manual', formData, {
+      headers: { 'Accept': 'application/json' },
+    });
+    return response.data;
+  } catch (err: any) {
+    const data = err.response?.data;
+    const msg = data?.errors
+      ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+      : (data?.message ?? err.message ?? 'Gagal terhubung ke server.');
+    return { success: false, errors: [msg] };
   }
 }
