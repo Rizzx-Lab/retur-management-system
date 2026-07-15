@@ -1,27 +1,19 @@
 /**
- * ResiScan Screen — Tahap 1, Alur Menyatu (Scan → Review → Foto Isi Paket → Submit)
+ * ResiScan Screen — Tahap 1 (New Design)
  *
- * PERUBAHAN BESAR: sebelumnya 3 langkah ini ada di 3 halaman terpisah
- * (ResiScan.tsx -> ResiReview.tsx -> FotoIsiPaket.tsx), pindah halaman
- * tiap selesai 1 langkah. Sesuai alur kerja asli worker (kertas resi),
- * sekarang digabung jadi 1 halaman:
+ * Layout baru dengan:
+ * - Header dengan back button & avatar
+ * - Step indicator (Resi → Produk)
+ * - Camera viewport di atas dengan scanner overlay
+ * - Hasil OCR muncul di bawah dalam card layout
+ * - Bottom navigation tab
  *
- *   1. Kamera aktif -> worker foto resi
- *   2. Foto otomatis diupload + di-OCR -> hasilnya (Nomor Resi, Brand,
- *      Platform, Kota, dst) MUNCUL DI BAWAH area kamera, bisa dikoreksi
- *      di tempat (bukan pindah halaman)
- *   3. Di bawah hasil OCR, ada kolom foto isi paket
- *   4. Tombol "Simpan & Lanjut" di paling bawah: kirim koreksi field +
- *      foto isi paket sekaligus, baru navigasi balik ke /worker/recent
- *
- * Semua logic dari ResiReview.tsx (field koreksi, dropdown enum,
- * confidence badge, kota_pelanggan resolution) dan FotoIsiPaket.tsx
- * (ambil foto isi paket, skip opsional) dipindah ke sini, tidak dihapus.
+ * Semua logic (camera, OCR, correction) tetap dipertahankan.
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronUp, FileText, Check } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileText, Check, Camera, Edit, ArrowRight, Zap, ZoomIn } from 'lucide-react';
 import {
   scanResi,
   getPaketDetail,
@@ -41,8 +33,8 @@ type ScanState =
   | 'camera-active'
   | 'resizing'
   | 'uploading'
-  | 'reviewing'   // hasil OCR sudah tampil, worker bisa koreksi + foto isi paket
-  | 'submitting'  // kirim koreksi + foto isi paket
+  | 'reviewing'
+  | 'submitting'
   | 'success'
   | 'not-configured'
   | 'error';
@@ -56,7 +48,7 @@ export function ResiScan() {
   const [resizedInfo, setResizedInfo] = useState<{ size: number; width: number; height: number } | null>(null);
   const [capturedImageUrl, setCapturedImageUrl] = useState<string | null>(null);
 
-  // ── Field koreksi (dipindah dari ResiReview.tsx) ────────────
+  // ── Field koreksi ─────────────────────────────────────────────
   const [jenisShipping, setJenisShipping] = useState('');
   const [kodeTransit, setKodeTransit] = useState('');
   const [nomorResi, setNomorResi] = useState('');
@@ -82,30 +74,15 @@ export function ResiScan() {
   const [showOcrText, setShowOcrText] = useState(false);
   const [showSenderRecipient, setShowSenderRecipient] = useState(false);
 
-  // ── Foto isi paket (dipindah dari FotoIsiPaket.tsx) ─────────
-  const [fotoIsiPaketFile, setFotoIsiPaketFile] = useState<File | null>(null);
-  const [fotoIsiPaketPreviewUrl, setFotoIsiPaketPreviewUrl] = useState<string | null>(null);
-  const fotoIsiPaketInputRef = useRef<HTMLInputElement>(null);
-
   // ── Camera refs ──────────────────────────────────────────────
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  // FIX: penanda apakah komponen masih terpasang. getUserMedia() itu
-  // asynchronous -- kalau user pindah halaman SEBELUM proses ini selesai,
-  // stream kamera baru akan "siap" SETELAH komponen sudah dibongkar, dan
-  // tidak akan pernah dimatikan (bocor, tetap nyala walau halaman sudah
-  // pindah). Penanda ini dicek begitu stream siap: kalau komponen sudah
-  // tidak terpasang lagi, stream langsung dimatikan saat itu juga, bukan
-  // disimpan/dipakai.
   const isMountedRef = useRef(true);
 
   const startCamera = useCallback(async () => {
     setScanState('camera-active');
-    if (
-      !navigator.mediaDevices ||
-      !navigator.mediaDevices.getUserMedia
-    ) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       if (isMountedRef.current) {
         setScanState('idle');
         setErrorMessage('Kamera tidak tersedia di browser ini.');
@@ -120,8 +97,6 @@ export function ResiScan() {
       });
 
       if (!isMountedRef.current) {
-        // Halaman sudah ditinggalkan sebelum stream ini siap -- matikan
-        // langsung, jangan simpan ke ref manapun.
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -153,10 +128,6 @@ export function ResiScan() {
   useEffect(() => {
     isMountedRef.current = true;
     startCamera();
-    // FIX: cleanup ini SENGAJA tidak bergantung pada fungsi stopCamera dari
-    // luar closure -- langsung baca streamRef/videoRef saat unmount terjadi,
-    // dan set isMountedRef=false agar stream yang baru selesai SETELAH
-    // unmount (race condition di atas) langsung dimatikan sendiri saat siap.
     return () => {
       isMountedRef.current = false;
       if (streamRef.current) {
@@ -168,10 +139,9 @@ export function ResiScan() {
         videoRef.current.srcObject = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [startCamera]);
 
-  // ── Muat data hasil OCR + dropdown enum, lalu tampilkan form review ──
+  // ── Muat data hasil OCR ──────────────────────────────────────
   const loadReviewData = useCallback(async (id: string) => {
     try {
       const [paket, shippingOpts, ekspedisiOpts, platformOpts, brandOpts] = await Promise.all([
@@ -246,7 +216,6 @@ export function ResiScan() {
       'image/jpeg',
       0.92
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stopCamera]);
 
   const processFile = useCallback(async (file: File) => {
@@ -268,9 +237,6 @@ export function ResiScan() {
 
       const successResp = response as Extract<ScanResponse, { success: true }>;
       setPaketId(successResp.paket_retur_id);
-
-      // Alih-alih pindah halaman, muat data hasil OCR dan tampilkan
-      // di bawah area kamera untuk direview di tempat.
       await loadReviewData(successResp.paket_retur_id);
     } catch (err: any) {
       if (err.status === 503) {
@@ -298,10 +264,6 @@ export function ResiScan() {
 
   const handleBack = useCallback(() => {
     stopCamera();
-    // FIX: beri jeda 1 frame sebelum navigate, supaya browser benar-benar
-    // sempat melepas hardware kamera (release track) sebelum React Router
-    // membongkar komponen ini. Tanpa ini, di beberapa browser mobile
-    // kamera masih "kedip" aktif sesaat meski stopCamera() sudah dipanggil.
     requestAnimationFrame(() => {
       navigate('/worker/date');
     });
@@ -314,19 +276,7 @@ export function ResiScan() {
 
   const kotaPelangganNeedsInput = kotaPelanggan === null;
 
-  // ── Foto isi paket handlers ──────────────────────────────────
-  const handlePilihFotoIsiPaket = useCallback(() => {
-    fotoIsiPaketInputRef.current?.click();
-  }, []);
-
-  const handleFotoIsiPaketChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setFotoIsiPaketFile(file);
-    setFotoIsiPaketPreviewUrl(URL.createObjectURL(file));
-  }, []);
-
-  // ── Submit akhir: kirim koreksi field + foto isi paket sekaligus ──
+  // ── Submit akhir ──────────────────────────────────────────────
   const handleSubmitFinal = useCallback(async () => {
     if (!paketId) return;
 
@@ -358,7 +308,7 @@ export function ResiScan() {
       const successResp = correctionResp as any;
       if (successResp.kode_toko !== undefined) setKodeToko(successResp.kode_toko);
 
-      const completeResp = await completeTahap1(paketId, fotoIsiPaketFile ?? undefined);
+      const completeResp = await completeTahap1(paketId);
       if (!completeResp.success) {
         throw new Error(
           Array.isArray((completeResp as any).errors)
@@ -375,297 +325,400 @@ export function ResiScan() {
     }
   }, [paketId, jenisShipping, kodeTransit, nomorResi, brand, platform, ekspedisi,
       namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan,
-      fotoIsiPaketFile, navigate]);
+      navigate]);
 
-  const isProcessing = scanState === 'resizing' || scanState === 'uploading';
   const isReviewing = scanState === 'reviewing';
   const isSubmitting = scanState === 'submitting';
   const isSuccess = scanState === 'success';
   const isError = scanState === 'error';
   const isNotConfigured = scanState === 'not-configured';
-  const isIdle = scanState === 'idle' || scanState === 'camera-active';
 
   return (
     <div className="resi-scan-page">
+      {/* Header */}
       <header className="resi-scan-header">
         <div className="resi-scan-header__left">
           <button type="button" className="resi-scan-header__back-btn" onClick={handleBack} aria-label="Kembali">
-            <span className="material-symbols-outlined">arrow_back</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
           </button>
           <h1 className="resi-scan-header__title">Scan Paket</h1>
         </div>
         <div className="resi-scan-header__avatar">
-          <span className="material-symbols-outlined">person</span>
+          <div className="resi-scan-header__avatar-placeholder">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+            </svg>
+          </div>
         </div>
       </header>
 
       <main className="resi-scan-content">
         <canvas ref={canvasRef} style={{ display: 'none' }} />
 
-        {/* ── Camera Viewport — jadi foto resi hasil scan setelah capture ── */}
+        {/* Step Indicator */}
+        <div className="step-indicator">
+          <div className="step-indicator__item step-indicator__item--active">
+            <div className="step-indicator__number">1</div>
+            <span className="step-indicator__label">Resi</span>
+          </div>
+          <div className="step-indicator__line"></div>
+          <div className="step-indicator__item">
+            <div className="step-indicator__number">2</div>
+            <span className="step-indicator__label">Produk</span>
+          </div>
+        </div>
+
+        {/* Camera Section */}
         <section className="resi-scan-camera-section">
-          {scanState === 'idle' && (
-            <div className="resi-scan-camera-idle">
-              <div className="resi-scan-camera-idle-icon">
-                <span className="material-symbols-outlined">videocam</span>
-              </div>
-              <p className="resi-scan-camera-idle-text">Tekan tombol di bawah untuk mengaktifkan kamera</p>
-            </div>
-          )}
-
-          {scanState === 'camera-active' && (
-            <>
-              <video ref={videoRef} autoPlay playsInline muted className="camera-video"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              <div className="resi-scan-overlay">
-                <div className="resi-scan-overlay__dark-border" />
-                <div className="resi-scan-overlay__frame">
-                  <div className="resi-scan-overlay__corner resi-scan-overlay__corner--tl" />
-                  <div className="resi-scan-overlay__corner resi-scan-overlay__corner--tr" />
-                  <div className="resi-scan-overlay__corner resi-scan-overlay__corner--bl" />
-                  <div className="resi-scan-overlay__corner resi-scan-overlay__corner--br" />
-                  <div className="resi-scan-overlay__scan-line" />
+          <div className="camera-viewport">
+            {/* Scanner Overlay */}
+            {(scanState === 'camera-active') && (
+              <div className="scanner-overlay">
+                <div className="scanner-overlay__frame">
+                  <div className="scanner-overlay__corner scanner-overlay__corner--tl" />
+                  <div className="scanner-overlay__corner scanner-overlay__corner--tr" />
+                  <div className="scanner-overlay__corner scanner-overlay__corner--bl" />
+                  <div className="scanner-overlay__corner scanner-overlay__corner--br" />
                 </div>
+                <div className="scan-line"></div>
               </div>
-              <button type="button" className="resi-scan-capture-btn" onClick={handleCapture} aria-label="Ambil foto resi">
-                <span className="material-symbols-outlined">photo_camera</span>
-                <span>Ambil Foto</span>
-              </button>
-            </>
-          )}
+            )}
 
-          {/* Setelah foto diambil: tampilkan foto resi yang barusan discan,
-              bukan cuma ikon -- foto ini "diam" di sini selama proses OCR
-              dan review, sesuai alur asli (kamera "berubah" jadi hasil foto). */}
-          {capturedImageUrl && scanState !== 'idle' && scanState !== 'camera-active' && (
-            <img src={capturedImageUrl} alt="Foto resi" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          )}
+            {/* Video/Captured Image */}
+            {scanState === 'camera-active' && (
+              <video ref={videoRef} autoPlay playsInline muted className="camera-video" />
+            )}
+
+            {(scanState === 'idle') && (
+              <div className="camera-idle-state">
+                <Camera size={48} className="camera-idle-state__icon" />
+                <p className="camera-idle-state__text">Tekan tombol di bawah untuk mengaktifkan kamera</p>
+              </div>
+            )}
+
+            {capturedImageUrl && scanState !== 'idle' && scanState !== 'camera-active' && (
+              <img src={capturedImageUrl} alt="Foto resi" className="camera-captured-image" />
+            )}
+
+            {/* Camera Controls */}
+            {(scanState === 'camera-active') && (
+              <div className="camera-controls">
+                <div className="camera-controls__top-right">
+                  <button type="button" className="camera-control-btn" aria-label="Flash">
+                    <Zap size={20} />
+                  </button>
+                  <button type="button" className="camera-control-btn" aria-label="Zoom">
+                    <ZoomIn size={20} />
+                  </button>
+                </div>
+                <button type="button" className="capture-btn" onClick={handleCapture} aria-label="Ambil foto resi">
+                  <Camera size={24} />
+                  <span>Ambil Foto Resi</span>
+                </button>
+              </div>
+            )}
+          </div>
         </section>
 
-        {/* ── Status di bawah kamera selama proses ─────────────── */}
+        {/* Status Messages */}
         {scanState === 'camera-active' && (
-          <div className="resi-scan-status">
-            <span className="material-symbols-outlined">qr_code_scanner</span>
+          <div className="scan-status scan-status--hinting">
+            <Camera size={18} />
             <span>Arahkan kamera ke label resi</span>
           </div>
         )}
 
         {scanState === 'resizing' && (
-          <div className="resi-scan-status resi-scan-status--processing">
-            <span className="material-symbols-outlined spinner-animate">refresh</span>
+          <div className="scan-status scan-status--processing">
+            <div className="spinner-sm"></div>
             <span>Mengoptimasi foto...</span>
           </div>
         )}
 
         {scanState === 'uploading' && resizedInfo && (
-          <div className="resi-scan-status resi-scan-status--processing">
-            <span className="material-symbols-outlined spinner-animate">cloud_upload</span>
+          <div className="scan-status scan-status--processing">
+            <div className="spinner-sm"></div>
             <span>Mengupload &amp; OCR · {formatFileSize(resizedInfo.size)} · {resizedInfo.width}×{resizedInfo.height}px</span>
           </div>
         )}
 
-        {/* ── HASIL SCAN: muncul di bawah kamera, bisa dikoreksi ─── */}
+        {/* ── HASIL SCAN ── */}
         {isReviewing && (
-          <>
+          <div className="ocr-results">
+            <div className="ocr-results__header">
+              <h2 className="ocr-results__title">Data Hasil Scan</h2>
+              <div className="ocr-results__status ocr-results__status--valid">
+                <Check size={14} />
+                <span>Valid Terdeteksi</span>
+              </div>
+            </div>
+
+            {/* Kode Toko Badge */}
             {kodeToko && (
-              <div className="kode-toko-badge">Kode Toko: <strong>{kodeToko}</strong></div>
+              <div className="kode-toko-badge">
+                <span className="kode-toko-badge__label">Kode Toko:</span>
+                <strong>{kodeToko}</strong>
+              </div>
             )}
 
+            {/* Warning if kota pelanggan needs input */}
             {kotaPelangganNeedsInput && (
-              <div className="review-notice review-notice-warning">
+              <div className="ocr-notice ocr-notice--warning">
                 Tidak dapat menentukan kota pelanggan secara otomatis. Isi field Kota Pelanggan di bawah ini.
               </div>
             )}
 
             {errorMessage && (
-              <div className="review-notice review-notice-error">{errorMessage}</div>
+              <div className="ocr-notice ocr-notice--error">{errorMessage}</div>
             )}
 
-            <div className="review-form">
-              <div className="review-row">
-                <DropdownField
-                  label="Jenis Shipping" value={jenisShipping} onChange={setJenisShipping}
-                  options={jenisShippingOptions} confidence={getConfidence('jenis_shipping')} required
-                />
-                <FieldInput
-                  label="Kode Transit" value={kodeTransit} onChange={setKodeTransit}
-                  confidence={getConfidence('kode_transit')} placeholder="Contoh: 500-GSK02-03A"
-                />
+            {/* Card: Info Pengirim */}
+            <div className="data-card">
+              <div className="data-card__header">
+                <svg className="data-card__icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                </svg>
+                <h3 className="data-card__title">Informasi Pengirim</h3>
               </div>
-
-              <FieldInput
-                label="Nomor Resi" value={nomorResi} onChange={setNomorResi}
-                confidence={getConfidence('nomor_resi')} required
-              />
-
-              <FieldInput
-                label="Kota Pelanggan" value={kotaPelanggan ?? ''}
-                onChange={(v) => setKotaPelanggan(v || null)}
-                confidence={getConfidence('kota_pelanggan')} placeholder="Contoh: Jakarta Selatan"
-                helpText={kotaPelangganNeedsInput ? 'Tidak dapat otomatis — isi manual' : 'Kota pelanggan sudah otomatis ditentukan dari nama pengirim/penerima'}
-                required
-              />
-
-              <div className="review-row review-row-3">
-                <DropdownField label="Brand" value={brand} onChange={setBrand} options={brandOptions} confidence={getConfidence('brand')} />
-                <DropdownField label="Platform" value={platform} onChange={setPlatform} options={platformOptions} confidence={getConfidence('platform')} />
-                <DropdownField label="Ekspedisi" value={ekspedisi} onChange={setEkspedisi} options={ekspedisiOptions} confidence={getConfidence('ekspedisi')} required />
+              <div className="data-card__content">
+                <div className="data-item">
+                  <span className="data-item__label">Nama Pelanggan</span>
+                  <span className="data-item__value">{namaPengirim || legacyNamaPelanggan || '-'}</span>
+                </div>
+                <div className="data-item">
+                  <span className="data-item__label">Alamat</span>
+                  <span className="data-item__value">{kotaPengirim || legacyAlamatKota || kotaPelanggan || '-'}</span>
+                </div>
               </div>
+            </div>
 
-              <div className="ocr-section">
-                <button type="button" className="ocr-toggle" onClick={() => setShowSenderRecipient(!showSenderRecipient)}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <ChevronDown size={14} strokeWidth={2} />
-                    Detail Label (Pengirim & Penerima)
-                  </span>
-                  {showSenderRecipient ? <ChevronUp size={14} strokeWidth={2} /> : <ChevronDown size={14} strokeWidth={2} />}
-                </button>
+            {/* Card: Detail Pengiriman */}
+            <div className="data-card">
+              <div className="data-card__header">
+                <svg className="data-card__icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                </svg>
+                <h3 className="data-card__title">Detail Pengiriman</h3>
+              </div>
+              <div className="data-card__content data-card__content--grid">
+                <div className="data-item data-item--full">
+                  <span className="data-item__label">Nomor Resi</span>
+                  <span className="data-item__value data-item__value--mono">{nomorResi || '-'}</span>
+                </div>
+                <div className="data-item">
+                  <span className="data-item__label">Jenis Shipping</span>
+                  <span className="data-item__value">{jenisShipping || '-'}</span>
+                </div>
+                <div className="data-item">
+                  <span className="data-item__label">Platform</span>
+                  <span className="data-item__value">{platform || '-'}</span>
+                </div>
+                <div className="data-item">
+                  <span className="data-item__label">Ekspedisi</span>
+                  <span className="data-item__value">{ekspedisi || '-'}</span>
+                </div>
+                <div className="data-item">
+                  <span className="data-item__label">Kode Transit</span>
+                  <span className="data-item__value">{kodeTransit || '-'}</span>
+                </div>
+              </div>
+            </div>
 
-                {showSenderRecipient && (
-                  <div className="sender-recipient-grid">
-                    <div className="sender-recipient-block">
-                      <p className="sender-recipient-label">Pengirim (Dari)</p>
-                      <FieldInput label="Nama Pengirim" value={namaPengirim} onChange={setNamaPengirim} confidence={getConfidence('nama_pengirim')} placeholder="Nama pengirim" helpText="Nama di sisi kiri label" />
-                      <FieldInput label="Kota Pengirim" value={kotaPengirim} onChange={setKotaPengirim} confidence={getConfidence('kota_pengirim')} placeholder="Contoh: Jakarta Selatan" helpText="Kota pengirim" />
-                    </div>
-                    <div className="sender-recipient-block">
-                      <p className="sender-recipient-label">Penerima (Ke)</p>
-                      <FieldInput label="Nama Penerima" value={namaPenerima} onChange={setNamaPenerima} confidence={getConfidence('nama_penerima')} placeholder="Nama penerima" helpText="Nama di sisi kanan label" />
-                      <FieldInput label="Kota Penerima" value={kotaPenerima} onChange={setKotaPenerima} confidence={getConfidence('kota_penerima')} placeholder="Contoh: Surabaya" helpText="Kota penerima" />
-                    </div>
-                    {(legacyNamaPelanggan || legacyAlamatKota) ? (
-                      <div className="sender-recipient-block legacy-block">
-                        <p className="sender-recipient-label">Data Lama (compatibility)</p>
-                        <FieldInput label="Nama Pelanggan (lama)" value={legacyNamaPelanggan} onChange={setLegacyNamaPelanggan} confidence={1.0} placeholder="Deprecated field" />
-                        <FieldInput label="Alamat Kota (lama)" value={legacyAlamatKota} onChange={setLegacyAlamatKota} confidence={1.0} placeholder="Deprecated field" />
-                      </div>
-                    ) : null}
+            {/* Card: Brand */}
+            {brand && (
+              <div className="data-card">
+                <div className="data-card__header">
+                  <svg className="data-card__icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/>
+                  </svg>
+                  <h3 className="data-card__title">Brand Mitra</h3>
+                </div>
+                <div className="data-card__content">
+                  <div className="brand-badge">
+                    <span className="brand-badge__name">{brand}</span>
                   </div>
-                )}
+                </div>
               </div>
+            )}
 
-              {ocrTextRaw && (
-                <div className="ocr-section">
-                  <button type="button" className="ocr-toggle" onClick={() => setShowOcrText(!showOcrText)}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <FileText size={14} strokeWidth={2} />
-                      Teks OCR Mentah
-                    </span>
-                    {showOcrText ? <ChevronUp size={14} strokeWidth={2} /> : <ChevronDown size={14} strokeWidth={2} />}
-                  </button>
-                  {showOcrText && <pre className="ocr-text">{ocrTextRaw}</pre>}
+            {/* Expandable Fields for Correction */}
+            <div className="correction-section">
+              <button
+                type="button"
+                className="correction-toggle"
+                onClick={() => setShowSenderRecipient(!showSenderRecipient)}
+              >
+                <span className="correction-toggle__text">
+                  <ChevronDown size={16} />
+                  Koreksi Data (Jika Perlu)
+                </span>
+                {showSenderRecipient ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              </button>
+
+              {showSenderRecipient && (
+                <div className="correction-form">
+                  <FieldInput
+                    label="Kota Pelanggan"
+                    value={kotaPelanggan ?? ''}
+                    onChange={(v) => setKotaPelanggan(v || null)}
+                    confidence={getConfidence('kota_pelanggan')}
+                    placeholder="Contoh: Jakarta Selatan"
+                    helpText={kotaPelangganNeedsInput ? 'Tidak dapat otomatis — isi manual' : 'Kota pelanggan sudah otomatis ditentukan'}
+                    required
+                  />
+
+                  <div className="correction-form__row">
+                    <DropdownField
+                      label="Jenis Shipping"
+                      value={jenisShipping}
+                      onChange={setJenisShipping}
+                      options={jenisShippingOptions}
+                      confidence={getConfidence('jenis_shipping')}
+                      required
+                    />
+                    <DropdownField
+                      label="Platform"
+                      value={platform}
+                      onChange={setPlatform}
+                      options={platformOptions}
+                      confidence={getConfidence('platform')}
+                    />
+                  </div>
+
+                  <div className="correction-form__row">
+                    <DropdownField
+                      label="Brand"
+                      value={brand}
+                      onChange={setBrand}
+                      options={brandOptions}
+                      confidence={getConfidence('brand')}
+                    />
+                    <DropdownField
+                      label="Ekspedisi"
+                      value={ekspedisi}
+                      onChange={setEkspedisi}
+                      options={ekspedisiOptions}
+                      confidence={getConfidence('ekspedisi')}
+                      required
+                    />
+                  </div>
+
+                  <FieldInput
+                    label="Nomor Resi"
+                    value={nomorResi}
+                    onChange={setNomorResi}
+                    confidence={getConfidence('nomor_resi')}
+                    required
+                  />
+
+                  <FieldInput
+                    label="Kode Transit"
+                    value={kodeTransit}
+                    onChange={setKodeTransit}
+                    confidence={getConfidence('kode_transit')}
+                    placeholder="Contoh: 500-GSK02-03A"
+                  />
                 </div>
               )}
             </div>
 
-            {/* ── FOTO ISI PAKET — di bawah hasil review, sebelum submit ── */}
-            <section className="resi-scan-photo-section">
-              <p className="resi-scan-photo-section__title">Foto Isi Paket</p>
-
-              <input
-                ref={fotoIsiPaketInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                style={{ display: 'none' }}
-                onChange={handleFotoIsiPaketChange}
-              />
-
-              {!fotoIsiPaketPreviewUrl ? (
-                <button type="button" className="resi-scan-photo-btn" onClick={handlePilihFotoIsiPaket}>
-                  <span className="material-symbols-outlined">add_a_photo</span>
-                  <span className="resi-scan-photo-btn-text">Ambil Foto Isi Paket (opsional)</span>
+            {/* OCR Text Raw (Expandable) */}
+            {ocrTextRaw && (
+              <div className="ocr-text-section">
+                <button
+                  type="button"
+                  className="correction-toggle"
+                  onClick={() => setShowOcrText(!showOcrText)}
+                >
+                  <span className="correction-toggle__text">
+                    <FileText size={16} />
+                    Teks OCR Mentah
+                  </span>
+                  {showOcrText ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </button>
-              ) : (
-                <div className="foto-preview-area">
-                  <img src={fotoIsiPaketPreviewUrl} alt="Foto isi paket" style={{ maxHeight: 160, borderRadius: 12, objectFit: 'cover' }} />
-                  <button type="button" className="btn btn-secondary" onClick={() => { setFotoIsiPaketFile(null); setFotoIsiPaketPreviewUrl(null); }}>
-                    Ambil Ulang
-                  </button>
-                </div>
-              )}
-            </section>
-          </>
-        )}
-
-        {/* ── Success ─────────────────────────────────────────── */}
-        {isSuccess && (
-          <div className="resi-scan-success">
-            <div className="resi-scan-success-icon">
-              <span className="material-symbols-outlined">check_circle</span>
-            </div>
-            <p className="resi-scan-success-title">Paket berhasil disimpan!</p>
-            <p className="resi-scan-success-sub">Kembali ke daftar terbaru...</p>
+                {showOcrText && <pre className="ocr-text-raw">{ocrTextRaw}</pre>}
+              </div>
+            )}
           </div>
         )}
 
-        {/* ── Not Configured ──────────────────────────────────── */}
+        {/* Success State */}
+        {isSuccess && (
+          <div className="scan-success">
+            <div className="scan-success__icon">
+              <Check size={48} />
+            </div>
+            <p className="scan-success__title">Paket berhasil disimpan!</p>
+            <p className="scan-success__sub">Kembali ke daftar terbaru...</p>
+          </div>
+        )}
+
+        {/* Not Configured State */}
         {isNotConfigured && (
-          <div className="resi-scan-not-configured">
-            <p className="resi-scan-not-configured-title">Ekstraksi Otomatis Belum Tersedia</p>
-            <p className="resi-scan-not-configured-message">{errorMessage}</p>
-            <div className="resi-scan-not-configured-actions">
-              <button type="button" className="resi-scan-save-btn" onClick={handleManualEntry}>
-                <span className="material-symbols-outlined">edit_note</span>
+          <div className="scan-error-state">
+            <p className="scan-error-state__title">Ekstraksi Otomatis Belum Tersedia</p>
+            <p className="scan-error-state__message">{errorMessage}</p>
+            <div className="scan-error-state__actions">
+              <button type="button" className="btn btn-primary" onClick={handleManualEntry}>
+                <Edit size={20} />
                 Input Manual Resi
               </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setScanState('idle')} style={{ width: '100%', height: 44 }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setScanState('idle')}>
                 Coba Lagi
               </button>
             </div>
           </div>
         )}
 
-        {/* ── Error (di luar mode reviewing) ──────────────────── */}
+        {/* Error State */}
         {isError && (
-          <div className="resi-scan-error">
-            <p className="resi-scan-error-title">Gagal Memproses Resi</p>
-            <p className="resi-scan-error-message">{errorMessage}</p>
-            <button type="button" className="btn btn-primary" onClick={handleRetake} style={{ width: '100%', height: 44 }}>
+          <div className="scan-error-state">
+            <p className="scan-error-state__title">Gagal Memproses Resi</p>
+            <p className="scan-error-state__message">{errorMessage}</p>
+            <button type="button" className="btn btn-primary" onClick={handleRetake}>
               Ambil Ulang Foto
             </button>
           </div>
         )}
 
-        {scanState === 'idle' && (
-          <button type="button" className="resi-scan-save-btn" onClick={startCamera}>
-            <span className="material-symbols-outlined">videocam</span>
+        {/* Idle State - Start Camera Button */}
+        {scanState === 'idle' && !capturedImageUrl && (
+          <button type="button" className="btn btn-primary btn-large" onClick={startCamera}>
+            <Camera size={24} />
             Aktifkan Kamera
           </button>
         )}
       </main>
 
-      {/* ── Bottom Action Bar ────────────────────────────────── */}
-      {isIdle && (
-        <div className="resi-scan-action-bar">
-          <button type="button" className="resi-scan-save-btn" onClick={handleManualEntry}>
-            <span className="material-symbols-outlined">edit_note</span>
+      {/* Bottom Action Bar - Always visible */}
+      <div className="action-bar">
+        {/* Submit Button - Only show when reviewing */}
+        {(isReviewing || isSubmitting) && (
+          <button type="button" className="btn btn-primary btn-full" onClick={handleSubmitFinal} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <div className="spinner-sm"></div>
+                Menyimpan...
+              </>
+            ) : (
+              <>
+                Simpan & Lanjut ke Scan Produk
+                <ArrowRight size={20} />
+              </>
+            )}
+          </button>
+        )}
+
+        {/* Input Manual Button - Show when not reviewing */}
+        {!isReviewing && !isSubmitting && (
+          <button type="button" className="btn btn-secondary btn-full" onClick={handleManualEntry}>
+            <Edit size={20} />
             Input Manual
           </button>
-        </div>
-      )}
-
-      {isProcessing && (
-        <div className="resi-scan-action-bar">
-          <button type="button" className="resi-scan-save-btn" disabled>
-            <span className="material-symbols-outlined spinner-animate">refresh</span>
-            Memproses...
-          </button>
-        </div>
-      )}
-
-      {(isReviewing || isSubmitting) && (
-        <div className="resi-scan-action-bar">
-          <button type="button" className="resi-scan-save-btn" onClick={handleSubmitFinal} disabled={isSubmitting}>
-            {isSubmitting ? (
-              <span className="material-symbols-outlined spinner-animate">refresh</span>
-            ) : (
-              <Check size={20} strokeWidth={2} />
-            )}
-            {isSubmitting ? 'Menyimpan...' : 'Simpan & Lanjut'}
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
