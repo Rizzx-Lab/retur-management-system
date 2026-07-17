@@ -153,7 +153,7 @@ export function ResiScan() {
       ]);
 
       if (!paket.success) {
-        throw new Error((paket as any).message ?? 'Gagal memuat data paket.');
+        throw new Error((paket as { success: boolean; message?: string }).message ?? 'Gagal memuat data paket.');
       }
 
       const data = paket as PaketDetailResponse;
@@ -188,7 +188,12 @@ export function ResiScan() {
       setScanState('reviewing');
     } catch (err: any) {
       setScanState('error');
-      setErrorMessage(err.message ?? 'Gagal memuat data hasil scan.');
+      const msg = err.response?.data?.message ?? err.response?.data?.errors
+        ? (Array.isArray(err.response?.data?.errors)
+          ? err.response?.data?.errors.join(', ')
+          : err.response?.data?.errors)
+        : (err.message ?? 'Gagal memuat data hasil scan.');
+      setErrorMessage(msg);
     }
   }, []);
 
@@ -230,21 +235,29 @@ export function ResiScan() {
       const response = await scanResi(file);
 
       if (!response.success) {
+        const errResp = response as { success: false; errors?: string[] };
         throw new Error(
-          Array.isArray((response as any).errors) ? (response as any).errors.join(', ') : 'Upload gagal.'
+          Array.isArray(errResp.errors) ? errResp.errors.join(', ') : 'Upload gagal.'
         );
       }
 
       const successResp = response as Extract<ScanResponse, { success: true }>;
       setPaketId(successResp.paket_retur_id);
       await loadReviewData(successResp.paket_retur_id);
-    } catch (err: any) {
-      if (err.status === 503) {
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { status?: number; data?: { errors?: string[]; message?: string } } };
+      const status = axiosErr.response?.status;
+      const data = axiosErr.response?.data;
+      const msg = data?.errors
+        ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+        : (data?.message ?? 'Terjadi kesalahan saat upload.');
+
+      if (status === 503) {
         setScanState('not-configured');
-        setErrorMessage(err.message);
+        setErrorMessage(msg);
       } else {
         setScanState('error');
-        setErrorMessage(err.message ?? 'Terjadi kesalahan saat upload.');
+        setErrorMessage(msg);
       }
     }
   }, [loadReviewData]);
@@ -290,38 +303,45 @@ export function ResiScan() {
     if (brand) changes.brand = brand;
     if (platform) changes.platform = platform;
     if (ekspedisi) changes.ekspedisi = ekspedisi;
-    if (namaPengirim !== undefined) changes.nama_pengirim = namaPengirim;
-    if (kotaPengirim !== undefined) changes.kota_pengirim = kotaPengirim;
-    if (namaPenerima !== undefined) changes.nama_penerima = namaPenerima;
-    if (kotaPenerima !== undefined) changes.kota_penerima = kotaPenerima;
+    if (namaPengirim) changes.nama_pengirim = namaPengirim;
+    if (kotaPengirim) changes.kota_pengirim = kotaPengirim;
+    if (namaPenerima) changes.nama_penerima = namaPenerima;
+    if (kotaPenerima) changes.kota_penerima = kotaPenerima;
     if (kotaPelanggan !== null) changes.kota_pelanggan = kotaPelanggan;
 
     try {
       const correctionResp = await correctResi(paketId, changes);
       if (!correctionResp.success) {
+        const errResp = correctionResp as { success: false; errors?: string[] };
         throw new Error(
-          Array.isArray((correctionResp as any).errors)
-            ? (correctionResp as any).errors.join(', ')
+          Array.isArray(errResp.errors)
+            ? errResp.errors.join(', ')
             : 'Gagal menyimpan koreksi.'
         );
       }
-      const successResp = correctionResp as any;
-      if (successResp.kode_toko !== undefined) setKodeToko(successResp.kode_toko);
+      const okCorrection = correctionResp as { success: true; kode_toko?: string };
+      if (okCorrection.kode_toko !== undefined) setKodeToko(okCorrection.kode_toko);
 
       const completeResp = await completeTahap1(paketId);
       if (!completeResp.success) {
+        const errComplete = completeResp as { success: false; errors?: string[] };
         throw new Error(
-          Array.isArray((completeResp as any).errors)
-            ? (completeResp as any).errors.join(', ')
+          Array.isArray(errComplete.errors)
+            ? errComplete.errors.join(', ')
             : 'Gagal menyelesaikan Tahap 1.'
         );
       }
 
       setScanState('success');
       setTimeout(() => navigate('/worker/recent'), 1200);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setScanState('reviewing');
-      setErrorMessage(err.message ?? 'Gagal menyimpan data.');
+      const axiosErr = err as { response?: { data?: { errors?: string[]; message?: string } } };
+      const data = axiosErr.response?.data;
+      const msg = data?.errors
+        ? (Array.isArray(data.errors) ? data.errors.join(', ') : data.errors)
+        : (data?.message ?? 'Gagal menyimpan data.');
+      setErrorMessage(msg);
     }
   }, [paketId, jenisShipping, kodeTransit, nomorResi, brand, platform, ekspedisi,
       namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan,

@@ -13,6 +13,7 @@ export { CameraCapture } from './CameraCapture';
 export { ConfidenceBadge } from './ConfidenceBadge';
 export { FieldInput } from './FieldInput';
 export { DropdownField } from './DropdownField';
+export { SearchableDropdown } from './SearchableDropdown';
 export { ProgressIndicator } from './ProgressIndicator';
 export { BarcodeInput } from './BarcodeInput';
 export { CameraBarcodeScan } from './CameraBarcodeScan';

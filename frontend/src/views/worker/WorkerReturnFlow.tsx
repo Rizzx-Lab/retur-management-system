@@ -13,7 +13,7 @@ import { DropdownField } from '../../components/shared/DropdownField';
 import { QtyConfirmModal } from '../../components/shared/QtyConfirmModal';
 import { ManualProdukEntry } from '../../components/shared/ManualProdukEntry';
 import { ProductLineCard } from '../../components/shared/ProductLineCard';
-import { resizeImage } from '../../services/imageResize';
+import { resizeImage, dataUrlToFile } from '../../services/imageResize';
 import { scanResi, getPaketDetail, correctResi, getJenisShippingOptions, getEkspedisiOptions, getPlatformOptions, getBrandOptions } from '../../services/resiApi';
 import { lookupBarcode, tambahProduk, editProduk, hapusProduk, getRingkasan, selesaiProduk, isConflictError } from '../../services/produkApi';
 import type { ScanResponse, PaketDetailResponse, CorrectionPayload, EnumOption, ProdukLine, BarcodeFoundResponse } from '../../types';
@@ -131,7 +131,7 @@ export function WorkerReturnFlow() {
       try {
         const [paket] = await Promise.all([getPaketDetail(state.paketId!)]);
         if (!isMountedRef.current) return;
-        if (!paket.success) throw new Error((paket as any).message);
+        if (!paket.success) throw new Error((paket as { success: boolean; message?: string }).message ?? 'Gagal memuat data.');
 
         const data = paket as PaketDetailResponse;
         setJenisShipping(data.data?.jenis_shipping?.value ?? '');
@@ -185,21 +185,26 @@ export function WorkerReturnFlow() {
   const handleResiCapture = useCallback(async (file: File) => {
     updateState({ resiScanState: 'resizing', errorMessage: '' });
     try {
-      await resizeImage(file, { maxDimension: 1600, quality: 82 });
+      const result = await resizeImage(file, { maxDimension: 1600, quality: 82 });
+      const resizedFile = dataUrlToFile(result.dataUrl, file.name);
       updateState({ resiScanState: 'uploading' });
-      const response = await scanResi(file);
-      if (!response.success) throw new Error(Array.isArray((response as any).errors) ? (response as any).errors.join(', ') : 'Upload gagal.');
+      const response = await scanResi(resizedFile);
+      if (!response.success) {
+        const errResp = response as { success: false; errors?: string[] };
+        throw new Error(Array.isArray(errResp.errors) ? errResp.errors.join(', ') : 'Upload gagal.');
+      }
       const successResp = response as Extract<ScanResponse, { success: true }>;
       updateState({
         resiScanState: 'success',
         paketId: successResp.paket_retur_id,
         phase: 'reviewing_resi',
       });
-    } catch (err: any) {
-      if (err.status === 503) {
-        updateState({ resiScanState: 'not_configured', errorMessage: err.message });
+    } catch (err: unknown) {
+      const axiosErr = err as { status?: number; message?: string };
+      if (axiosErr.status === 503) {
+        updateState({ resiScanState: 'not_configured', errorMessage: axiosErr.message });
       } else {
-        updateState({ resiScanState: 'error', errorMessage: err.message ?? 'Terjadi kesalahan.' });
+        updateState({ resiScanState: 'error', errorMessage: axiosErr.message ?? 'Terjadi kesalahan.' });
       }
     }
   }, [updateState]);
@@ -261,7 +266,7 @@ export function WorkerReturnFlow() {
         return;
       }
       const data = await getRingkasan(state.paketId);
-      updateState({ foundProduct: null, lines: data.lines, produkState: 'ready' });
+      updateState({ foundProduct: null, lines: data.lines ?? [], produkState: 'ready' });
     } catch (err: unknown) {
       if (!isMountedRef.current) return;
       if (isConflictError(err)) {
@@ -283,7 +288,7 @@ export function WorkerReturnFlow() {
         return;
       }
       const ringkasan = await getRingkasan(state.paketId);
-      updateState({ showManual: false, lastBarcode: '', lines: ringkasan.lines, produkState: 'ready' });
+      updateState({ showManual: false, lastBarcode: '', lines: ringkasan.lines ?? [], produkState: 'ready' });
     } catch (err: unknown) {
       if (!isMountedRef.current) return;
       if (isConflictError(err)) {
@@ -296,17 +301,28 @@ export function WorkerReturnFlow() {
 
   const handleEditLine = useCallback(async (dataProdukId: number, qty: number) => {
     if (!state.paketId) return;
-    await editProduk(state.paketId, dataProdukId, { qty });
-    const data = await getRingkasan(state.paketId);
-    updateState({ lines: data.lines });
+    try {
+      await editProduk(state.paketId, dataProdukId, { qty });
+      const data = await getRingkasan(state.paketId);
+      updateState({ lines: data.lines ?? [], addingError: '' });
+    } catch (err) {
+      updateState({ addingError: err instanceof Error ? err.message : 'Gagal mengubah jumlah.' });
+    }
   }, [state.paketId, updateState]);
 
   const handleDeleteLine = useCallback(async (dataProdukId: number) => {
     if (!state.paketId) return;
-    const result = await hapusProduk(state.paketId, dataProdukId);
-    if (!result.success) throw new Error(result.message);
-    const data = await getRingkasan(state.paketId);
-    updateState({ lines: data.lines });
+    try {
+      const result = await hapusProduk(state.paketId, dataProdukId);
+      if (!result.success) {
+        updateState({ addingError: result.message });
+        return;
+      }
+      const data = await getRingkasan(state.paketId);
+      updateState({ lines: data.lines ?? [], addingError: '' });
+    } catch (err) {
+      updateState({ addingError: err instanceof Error ? err.message : 'Gagal menghapus produk.' });
+    }
   }, [state.paketId, updateState]);
 
   const handleShowSummary = useCallback(() => {

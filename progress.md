@@ -238,6 +238,93 @@
 
 ---
 
+## 2026-07-17 — Dashboard UI Redesign + Testing Infrastructure
+**Status:** Completed, pending commit
+
+### Overview
+Redesign seluruh komponen dashboard dengan desain modern StackBlitz/Stitch-style dan penambahan infrastruktur testing (Vitest).
+
+### Frontend Changes
+
+#### Testing Infrastructure (Vitest)
+- Added Vitest configuration: `vitest.config.ts`, `tsconfig.test.json`
+- Added testing dependencies: `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `vitest`
+- Added test scripts: `npm run test`, `npm run test:watch`
+- Created test files:
+  - `EnumMasterView.test.ts` - BrandView tests
+  - `ManualEntry.test.ts` - ManualEntry tests
+  - `PaketReturView.test.ts` - PaketReturView tests
+  - `ResiReviewResiScan.test.ts` - ResiReview & ResiScan tests
+  - `WorkerReturnFlow.test.ts` - WorkerReturnFlow tests
+  - `imageResize.test.ts` - Image resize utility tests
+  - `setup.ts` - @testing-library/jest-dom setup
+
+#### New Component: SearchableDropdown
+- `frontend/src/components/shared/SearchableDropdown.tsx` - Komponen dropdown dengan fitur search
+- Features: type to filter, keyboard navigation, accessibility, clear button
+- Used in ManualEntry.tsx untuk Brand, Platform, Ekspedisi dropdowns
+- Exported via `frontend/src/components/shared/index.ts`
+
+#### Dashboard UI Redesign (StackBlitz/Stitch Style)
+
+| Component | Changes |
+|-----------|---------|
+| `DashboardOverview.tsx` | Stats cards, dark sidebar, green/teal theme, enhanced charts |
+| `EnumMasterView.tsx` | Stats cards, modern table, glassmorphism, empty state |
+| `MasterProdukView.tsx` | Avatar initials, stats cards, modern table, image preview |
+| `PaketReturView.tsx` | Glassmorphism filter panel, status-colored badges, detail modal |
+| `TabelKodeView.tsx` | Stats cards, platform color badges, modern table |
+| `OngkirKotaView.tsx` | Stitch-style UI, stats cards, modern table, zona badges |
+| `UserManagementView.tsx` | User avatars, stats cards, role badges, status badges |
+| `WorkerReturnFlow.tsx` | Minor styling updates |
+| `ManualEntry.tsx` | Design update + SearchableDropdown integration |
+| `ResiReview.tsx` | Minor styling updates |
+| `ResiScan.tsx` | Minor styling updates |
+
+#### CSS Changes
+- Added ~13.000 lines of CSS for new components and redesign
+- Classes: `brand-*`, `ongkir-*`, `user-*`, `masterproduk-*`, `tabelkode-*`, `searchable-dropdown-*`
+- Follows `design.md` color tokens: `--color-primary`, `--color-teal`, etc.
+
+#### Git Configuration
+- Removed `dist.zip` from tracked files (file deleted + git rm --cached)
+- Added `*.zip` to `.gitignore`
+- Updated `tsconfig.app.json` to exclude `src/__tests__`
+
+### Design System Applied
+
+| Aspect | Implementation |
+|--------|----------------|
+| Primary color | `--color-primary` (#2F9179) |
+| Accent | `--color-teal` (#008080) |
+| Stats cards | Per component dengan accent colors |
+| Tables | Modern styling dengan hover states |
+| Modals | Glassmorphism dengan icons |
+| Badges | Color-coded untuk status/role/platform |
+| Buttons | Primary, secondary, danger dengan icons |
+| Empty states | Illustration + CTA buttons |
+
+### Files Changed
+| File | Change | Description |
+|------|--------|-------------|
+| `frontend/package.json` | Modified | Added test scripts + dependencies |
+| `frontend/package-lock.json` | Modified | Updated lock file |
+| `frontend/tsconfig.app.json` | Modified | Exclude tests from build |
+| `frontend/.gitignore` | Modified | Added *.zip pattern |
+| `frontend/dist.zip` | Deleted | Removed from tracked files |
+| `frontend/src/index.css` | Modified | Added ~13k lines CSS |
+| `frontend/src/components/dashboard/*.tsx` | Modified | 8 dashboard components redesigned |
+| `frontend/src/components/shared/index.ts` | Modified | Export SearchableDropdown |
+| `frontend/src/views/worker/*.tsx` | Modified | 4 worker views updated |
+| `frontend/vitest.config.ts` | Created | Vitest configuration |
+| `frontend/tsconfig.test.json` | Created | TypeScript for tests |
+| `frontend/src/__tests__/*.test.ts` | Created | 6 test files + setup |
+
+### Known Issues Fixed
+- [x] `dist.zip` tracked in git - fixed (removed from git + added to .gitignore)
+
+---
+
 ## Known open items / technical debt
 
 - [ ] `Tahap2EdgeCaseTest::setUp` — FK constraint failures (test setup doesn't create a brand before referencing `brand_id`); only `setUp` was partially fixed, full test still fails
