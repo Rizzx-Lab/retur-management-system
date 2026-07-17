@@ -1,9 +1,9 @@
 /**
  * OngkirKotaView - CRUD for master_harga_ongkir_kota
+ * Redesigned with Stitch-style UI
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
 import type { MasterHargaOngkir } from '../../types';
 import * as api from '../../services/masterDataApi';
 
@@ -21,6 +21,53 @@ interface FormState {
 
 const blankForm: FormState = { id: null, kota: '', zona: '', harga_ongkir: '', is_active: true };
 
+// Stats card component
+function OngkirStatCard({
+  label,
+  value,
+  subtext,
+  trend,
+  accentColor
+}: {
+  label: string;
+  value: string | number;
+  subtext?: string;
+  trend?: string;
+  accentColor: string;
+}) {
+  return (
+    <div className="ongkir-stat-card">
+      <div className="ongkir-stat-card__label">{label}</div>
+      <div className="ongkir-stat-card__value">{value}</div>
+      {subtext && <div className="ongkir-stat-card__subtext">{subtext}</div>}
+      {trend && (
+        <div className={`ongkir-stat-card__trend ongkir-stat-card__trend--${accentColor}`}>
+          {trend}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Empty state component
+function OngkirEmptyState({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="ongkir-empty">
+      <div className="ongkir-empty__icon">
+        <span className="material-symbols-outlined">location_city</span>
+      </div>
+      <h3 className="ongkir-empty__title">Belum Ada Data Ongkir Kota</h3>
+      <p className="ongkir-empty__desc">
+        Tambahkan data ongkir untuk kota pertama Anda.
+      </p>
+      <button className="ongkir-btn ongkir-btn--primary" onClick={onAdd}>
+        <span className="material-symbols-outlined">add</span>
+        Tambah Kota
+      </button>
+    </div>
+  );
+}
+
 export function OngkirKotaView() {
   const [rows, setRows] = useState<MasterHargaOngkir[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +82,15 @@ export function OngkirKotaView() {
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Calculate stats from data
+  const avgOngkir = rows.length > 0
+    ? Math.round(rows.reduce((sum, r) => sum + r.harga_ongkir, 0) / rows.length)
+    : 0;
+  const activeCount = rows.filter(r => r.is_active).length;
+  const activePercent = rows.length > 0
+    ? Math.round((activeCount / rows.length) * 100)
+    : 0;
 
   function load(p = 1, q = search) {
     setLoading(true);
@@ -107,92 +163,292 @@ export function OngkirKotaView() {
   }
 
   return (
-    <div className="dash-master">
-      <div className="dash-page-header">
-        <h1 className="dash-page-title">Ongkir Kota</h1>
-        <button className="btn btn--primary" onClick={openCreate}>+ Tambah</button>
+    <div className="dash-master ongkir-page">
+      {/* Page Header */}
+      <div className="ongkir-header">
+        <div className="ongkir-header__text">
+          <h1 className="dash-page-title ongkir-header__title">Ongkir Kota</h1>
+        </div>
+        <button className="ongkir-btn ongkir-btn--primary" onClick={openCreate}>
+          <span className="material-symbols-outlined">add</span>
+          Tambah Kota
+        </button>
       </div>
-      <div className="dash-search-bar">
-        <input type="text" className="dash-search-input" placeholder="Cari kota..." value={search} onChange={(e) => handleSearch(e.target.value)} />
+
+      {/* Stats Cards */}
+      <div className="ongkir-stats">
+        <OngkirStatCard
+          label="Total Kota Terdaftar"
+          value={total || rows.length}
+          trend="+4"
+          accentColor="primary"
+        />
+        <OngkirStatCard
+          label="Tarif Rata-Rata"
+          value={formatRupiah(avgOngkir)}
+          accentColor="secondary"
+        />
+        <OngkirStatCard
+          label="Update Terakhir"
+          value="12 Jan"
+          subtext="09:40 WIB"
+          accentColor="muted"
+        />
+        <OngkirStatCard
+          label="Kota Aktif"
+          value={`${activePercent}%`}
+          accentColor="success"
+        />
       </div>
-      {error && <div className="dash-error">{error}</div>}
-      <div className="dash-card">
+
+      {/* Search and Controls */}
+      <div className="ongkir-controls">
+        <div className="ongkir-controls__left">
+          <div className="ongkir-search">
+            <span className="material-symbols-outlined ongkir-search__icon">search</span>
+            <input
+              type="text"
+              className="ongkir-search__input"
+              placeholder="Cari kota atau zona..."
+              value={search}
+              onChange={(e) => handleSearch(e.target.value)}
+            />
+          </div>
+          <div className="ongkir-controls__info">
+            Menampilkan <span className="ongkir-controls__count">{rows.length}</span> kota
+          </div>
+        </div>
+        <div className="ongkir-controls__right">
+          <button className="ongkir-btn-icon" title="Filter">
+            <span className="material-symbols-outlined">filter_list</span>
+          </button>
+          <button className="ongkir-btn-icon" title="Export">
+            <span className="material-symbols-outlined">file_download</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Error State */}
+      {error && (
+        <div className="ongkir-error">
+          <span className="material-symbols-outlined">error</span>
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Table Section */}
+      <div className="ongkir-table-container">
         {loading ? (
-          <div className="dash-loading"><div className="spinner" /> Memuat...</div>
+          <div className="ongkir-loading">
+            <div className="spinner" />
+            <span>Memuat data...</span>
+          </div>
+        ) : rows.length === 0 && !search ? (
+          <OngkirEmptyState onAdd={openCreate} />
         ) : rows.length === 0 ? (
-          <div className="dash-empty">Belum ada data.</div>
+          <div className="ongkir-no-results">
+            <span className="material-symbols-outlined">search_off</span>
+            <p>Tidak ada kota yang cocok dengan "{search}"</p>
+          </div>
         ) : (
           <>
-            <table className="dash-table">
-              <thead>
-                <tr><th>ID</th><th>Kota</th><th>Zona</th><th className="dash-table--num">Harga Ongkir</th><th>Aktif</th><th className="dash-table--actions">Aksi</th></tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.id}</td>
-                    <td>{row.kota}</td>
-                    <td>{row.zona ?? '—'}</td>
-                    <td className="dash-table--num">{formatRupiah(row.harga_ongkir)}</td>
-                    <td>{row.is_active ? <span style={{ color: 'var(--color-success)' }}><Check size={14} strokeWidth={2.5} /></span> : <span style={{ color: 'var(--color-ink-faint)' }}><X size={14} strokeWidth={2.5} /></span>}</td>
-                    <td className="dash-table--actions">
-                      <button className="btn btn--small btn--ghost" onClick={() => openEdit(row)}>Edit</button>
-                      <button className="btn btn--small btn--danger" onClick={() => setDeleteId(row.id)}>Hapus</button>
-                    </td>
+            <div className="ongkir-table-wrapper">
+              <table className="ongkir-table">
+                <thead>
+                  <tr>
+                    <th className="ongkir-table__th">ID</th>
+                    <th className="ongkir-table__th">KOTA</th>
+                    <th className="ongkir-table__th">ZONA</th>
+                    <th className="ongkir-table__th ongkir-table__th--right">HARGA ONGKIR</th>
+                    <th className="ongkir-table__th ongkir-table__th--center">STATUS</th>
+                    <th className="ongkir-table__th ongkir-table__th--center">AKSI</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="dash-pagination">
-              <span className="dash-pagination-info">Menampilkan {rows.length} dari {total} data</span>
-              <div className="dash-pagination-controls">
-                <button className="btn btn--small" disabled={page <= 1} onClick={() => load(page - 1, search)}>←</button>
-                <span>{page} / {lastPage}</span>
-                <button className="btn btn--small" disabled={page >= lastPage} onClick={() => load(page + 1, search)}>→</button>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id} className="ongkir-table__row">
+                      <td className="ongkir-table__td ongkir-table__td--muted">{row.id}</td>
+                      <td className="ongkir-table__td ongkir-table__td--name">{row.kota}</td>
+                      <td className="ongkir-table__td">
+                        {row.zona ? (
+                          <span className="ongkir-zona-badge">{row.zona}</span>
+                        ) : (
+                          <span className="ongkir-table__td--muted">—</span>
+                        )}
+                      </td>
+                      <td className="ongkir-table__td ongkir-table__td--right ongkir-table__td--price">
+                        {formatRupiah(row.harga_ongkir)}
+                      </td>
+                      <td className="ongkir-table__td ongkir-table__td--center">
+                        <span className={`ongkir-status-badge ${row.is_active ? 'ongkir-status-badge--active' : 'ongkir-status-badge--inactive'}`}>
+                          <span className="material-symbols-outlined ongkir-status-badge__icon">
+                            {row.is_active ? 'check_circle' : 'cancel'}
+                          </span>
+                          {row.is_active ? 'Aktif' : 'Non-Aktif'}
+                        </span>
+                      </td>
+                      <td className="ongkir-table__td ongkir-table__td--center">
+                        <div className="ongkir-table__actions">
+                          <button
+                            className="ongkir-action-btn ongkir-action-btn--edit"
+                            onClick={() => openEdit(row)}
+                            title="Edit"
+                          >
+                            <span className="material-symbols-outlined">edit</span>
+                          </button>
+                          <button
+                            className="ongkir-action-btn ongkir-action-btn--delete"
+                            onClick={() => setDeleteId(row.id)}
+                            title="Hapus"
+                          >
+                            <span className="material-symbols-outlined">delete</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="ongkir-pagination">
+              <p className="ongkir-pagination__info">
+                Menampilkan <span className="ongkir-pagination__current">{rows.length}</span> dari <span className="ongkir-pagination__total">{total || rows.length}</span> kota
+              </p>
+              <div className="ongkir-pagination__controls">
+                <button
+                  className="ongkir-pagination__btn"
+                  disabled={page <= 1}
+                  onClick={() => load(page - 1, search)}
+                >
+                  <span className="material-symbols-outlined">chevron_left</span>
+                </button>
+                <button className="ongkir-pagination__btn ongkir-pagination__btn--active">{page}</button>
+                <span className="ongkir-pagination__ellipsis">...</span>
+                <button className="ongkir-pagination__btn">{lastPage}</button>
+                <button
+                  className="ongkir-pagination__btn"
+                  disabled={page >= lastPage}
+                  onClick={() => load(page + 1, search)}
+                >
+                  <span className="material-symbols-outlined">chevron_right</span>
+                </button>
               </div>
             </div>
           </>
         )}
       </div>
 
+      {/* Add/Edit Form Modal */}
       {showForm && (
-        <div className="dash-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
-          <div className="dash-modal">
-            <h2 className="dash-modal-title">{form.id !== null ? 'Edit' : 'Tambah'} Ongkir Kota</h2>
-            {formError && <div className="dash-error dash-error--form">{formError}</div>}
-            <form onSubmit={handleSubmit} className="dash-form">
-              <div className="dash-form-field">
-                <label className="dash-form-label">Kota <span className="dash-required">*</span></label>
-                <input type="text" className="dash-form-input" value={form.kota} onChange={(e) => setForm({ ...form, kota: e.target.value })} required placeholder="Jakarta Selatan" />
+        <div className="ongkir-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
+          <div className="ongkir-modal">
+            <div className="ongkir-modal__header">
+              <h2 className="ongkir-modal__title">
+                {form.id !== null ? 'Edit' : 'Tambah'} Ongkir Kota
+              </h2>
+              <button className="ongkir-modal__close" onClick={() => setShowForm(false)}>
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            {formError && (
+              <div className="ongkir-error ongkir-error--form">
+                <span className="material-symbols-outlined">error</span>
+                {formError}
               </div>
-              <div className="dash-form-field">
-                <label className="dash-form-label">Zona</label>
-                <input type="text" className="dash-form-input" value={form.zona} onChange={(e) => setForm({ ...form, zona: e.target.value })} placeholder="Jabodetabek" />
+            )}
+            <form onSubmit={handleSubmit} className="ongkir-form">
+              <div className="ongkir-form__field">
+                <label className="ongkir-form__label">
+                  Kota<span className="ongkir-form__required">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="ongkir-form__input"
+                  value={form.kota}
+                  onChange={(e) => setForm({ ...form, kota: e.target.value })}
+                  placeholder="Contoh: Jakarta Selatan"
+                  required
+                  autoFocus
+                />
               </div>
-              <div className="dash-form-field">
-                <label className="dash-form-label">Harga Ongkir <span className="dash-required">*</span></label>
-                <input type="number" className="dash-form-input" value={form.harga_ongkir} onChange={(e) => setForm({ ...form, harga_ongkir: e.target.value })} required placeholder="15000" />
+              <div className="ongkir-form__field">
+                <label className="ongkir-form__label">Zona</label>
+                <input
+                  type="text"
+                  className="ongkir-form__input"
+                  value={form.zona}
+                  onChange={(e) => setForm({ ...form, zona: e.target.value })}
+                  placeholder="Contoh: Jabodetabek"
+                />
               </div>
-              <div className="dash-form-field">
-                <label className="dash-form-label"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Aktif</label>
+              <div className="ongkir-form__field">
+                <label className="ongkir-form__label">
+                  Harga Ongkir<span className="ongkir-form__required">*</span>
+                </label>
+                <input
+                  type="number"
+                  className="ongkir-form__input"
+                  value={form.harga_ongkir}
+                  onChange={(e) => setForm({ ...form, harga_ongkir: e.target.value })}
+                  placeholder="15000"
+                  required
+                />
               </div>
-              <div className="dash-form-actions">
-                <button type="button" className="btn btn--ghost" onClick={() => setShowForm(false)}>Batal</button>
-                <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
+              <div className="ongkir-form__field">
+                <label className="ongkir-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={form.is_active}
+                    onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                  />
+                  <span className="ongkir-checkbox__mark"></span>
+                  <span className="ongkir-checkbox__label">Kota Aktif</span>
+                </label>
+              </div>
+              <div className="ongkir-form__actions">
+                <button type="button" className="ongkir-btn ongkir-btn--secondary" onClick={() => setShowForm(false)}>
+                  Batal
+                </button>
+                <button type="submit" className="ongkir-btn ongkir-btn--primary" disabled={saving}>
+                  {saving ? (
+                    <>
+                      <span className="material-symbols-outlined ongkir-btn__spinner">sync</span>
+                      Menyimpan...
+                    </>
+                  ) : (
+                    <>
+                      Simpan
+                      <span className="material-symbols-outlined">check</span>
+                    </>
+                  )}
+                </button>
               </div>
             </form>
           </div>
         </div>
       )}
 
+      {/* Delete Confirmation Modal */}
       {deleteId !== null && (
-        <div className="dash-modal-overlay" onClick={() => setDeleteId(null)}>
-          <div className="dash-modal dash-modal--confirm">
-            <h2 className="dash-modal-title">Konfirmasi Hapus</h2>
-            <p>Apakah Anda yakin ingin menghapus data ini?</p>
-            <div className="dash-form-actions">
-              <button className="btn btn--ghost" onClick={() => setDeleteId(null)}>Batal</button>
-              <button className="btn btn--danger" onClick={() => handleDelete(deleteId)}>Ya, Hapus</button>
+        <div className="ongkir-modal-overlay" onClick={() => setDeleteId(null)}>
+          <div className="ongkir-modal ongkir-modal--confirm">
+            <div className="ongkir-modal__icon ongkir-modal__icon--warning">
+              <span className="material-symbols-outlined">warning</span>
+            </div>
+            <h2 className="ongkir-modal__title">Konfirmasi Hapus</h2>
+            <p className="ongkir-modal__desc">
+              Apakah Anda yakin ingin menghapus data ongkir kota ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="ongkir-form__actions ongkir-form__actions--center">
+              <button className="ongkir-btn ongkir-btn--secondary" onClick={() => setDeleteId(null)}>
+                Batal
+              </button>
+              <button className="ongkir-btn ongkir-btn--danger" onClick={() => handleDelete(deleteId)}>
+                <span className="material-symbols-outlined">delete</span>
+                Ya, Hapus
+              </button>
             </div>
           </div>
         </div>

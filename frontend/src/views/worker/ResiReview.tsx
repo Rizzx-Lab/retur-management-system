@@ -95,7 +95,7 @@ export function ResiReview() {
           ]);
 
         if (!paket.success) {
-          throw new Error((paket as any).message ?? 'Gagal memuat data paket.');
+          throw new Error((paket as { success: boolean; message?: string }).message ?? 'Gagal memuat data paket.');
         }
 
         const data = paket as PaketDetailResponse;
@@ -183,10 +183,10 @@ export function ResiReview() {
     if (ekspedisi) changes.ekspedisi = ekspedisi;
 
     // --- NEW: sender/recipient fields (editable in collapsible section) ---
-    if (namaPengirim !== undefined) changes.nama_pengirim = namaPengirim;
-    if (kotaPengirim !== undefined) changes.kota_pengirim = kotaPengirim;
-    if (namaPenerima !== undefined) changes.nama_penerima = namaPenerima;
-    if (kotaPenerima !== undefined) changes.kota_penerima = kotaPenerima;
+    if (namaPengirim) changes.nama_pengirim = namaPengirim;
+    if (kotaPengirim) changes.kota_pengirim = kotaPengirim;
+    if (namaPenerima) changes.nama_penerima = namaPenerima;
+    if (kotaPenerima) changes.kota_penerima = kotaPenerima;
 
     // --- NEW: kota_pelanggan (main editable field) ---
     if (kotaPelanggan !== null) changes.kota_pelanggan = kotaPelanggan;
@@ -195,22 +195,23 @@ export function ResiReview() {
       const response = await correctResi(paketId, changes);
 
       if (!response.success) {
+        const errResp = response as { success: false; errors?: string[] };
         throw new Error(
-          Array.isArray((response as any).errors)
-            ? (response as any).errors.join(', ')
+          Array.isArray(errResp.errors)
+            ? errResp.errors.join(', ')
             : 'Gagal menyimpan koreksi.'
         );
       }
 
-      const successResp = response as any;
-      if (successResp.kode_toko !== undefined) {
-        setKodeToko(successResp.kode_toko);
+      const ok = response as { success: true; kode_toko?: string };
+      if (ok.kode_toko !== undefined) {
+        setKodeToko(ok.kode_toko);
       }
 
       navigate(`/worker/foto/${paketId}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setReviewState('ready');
-      setErrorMessage(err.message ?? 'Gagal menyimpan koreksi.');
+      setErrorMessage(err instanceof Error ? err.message : 'Gagal menyimpan koreksi.');
     }
   }, [paketId, jenisShipping, kodeTransit, nomorResi, brand, platform, ekspedisi,
       namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan, navigate]);
