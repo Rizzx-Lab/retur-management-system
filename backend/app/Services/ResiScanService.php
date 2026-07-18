@@ -553,6 +553,18 @@ class ResiScanService
                 $confidenceScores['kota_pelanggan'] = 1.0;
             }
 
+            // Defensive: ocr_text_raw must be a string (or null).
+            // Guard against Gemini returning an array for raw_text or notes
+            // (which normalizes to raw_text), causing "Array to string conversion".
+            $rawText = $extraction['raw_text'] ?? null;
+            if (is_array($rawText)) {
+                Log::warning('ResiScanService: raw_text is array — converting to JSON string', [
+                    'raw_text_type' => gettype($rawText),
+                    'raw_text_value' => $rawText,
+                ]);
+                $rawText = json_encode($rawText);
+            }
+
             // Create data_resi
             $dataResi = DataResi::create([
                 'paket_retur_id' => $paket->id,
@@ -570,7 +582,7 @@ class ResiScanService
                 // Resolved customer city
                 'kota_pelanggan' => $kotaPelanggan,
                 // OCR raw text + photo
-                'ocr_text_raw' => $extraction['raw_text'] ?? null,
+                'ocr_text_raw' => $rawText,
                 'foto_isi_paket_path' => null, // Will be set in completeTahap1
                 // Enums
                 'confidence_scores' => $confidenceScores,
