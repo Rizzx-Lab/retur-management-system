@@ -24,7 +24,7 @@ import {
   getPlatformOptions,
   getBrandOptions,
 } from '../../services/resiApi';
-import { resizeImage, formatFileSize } from '../../services/imageResize';
+import { resizeImage, formatFileSize, dataUrlToFile } from '../../services/imageResize';
 import { FieldInput, DropdownField } from '../../components/shared';
 import type { ScanResponse, PaketDetailResponse, CorrectionPayload, EnumOption } from '../../types';
 
@@ -203,6 +203,33 @@ export function ResiScan() {
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
+
+    // Fix 1: Guard against zero-dimension canvas (race condition: video dimensions
+    // may not be available yet if capture fires before first frame is decoded).
+    // Wait for the video's 'resize' event, which fires when dimensions become known.
+    if (!video.videoWidth || !video.videoHeight) {
+      try {
+        await new Promise<void>((resolve) => {
+          const onResize = () => {
+            video.removeEventListener('resize', onResize);
+            resolve();
+          };
+          video.addEventListener('resize', onResize);
+          // Timeout fallback — if dimensions never arrive, abort capture
+          setTimeout(resolve, 2000);
+        });
+      } catch {
+        // Fallback timeout resolved — proceed to check dimensions below
+      }
+    }
+
+    // If dimensions are still zero after waiting, show error instead of capturing
+    if (!video.videoWidth || !video.videoHeight) {
+      setScanState('error');
+      setErrorMessage('Kamera belum siap. Coba lagi dalam beberapa detik.');
+      return;
+    }
+
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
@@ -214,7 +241,26 @@ export function ResiScan() {
 
     canvas.toBlob(
       (blob) => {
-        if (!blob) return;
+        // Fix 2: Detect null or suspiciously-small blob and surface diagnostics.
+        // A real photo is always at least several KB; anything < 500 B is invalid.
+        if (!blob || blob.size < 500) {
+          console.error(
+            '[handleCapture] Invalid blob —',
+            'blob is',
+            blob === null ? 'null' : `size=${blob.size} B`,
+            '| canvas size:',
+            canvas.width,
+            'x',
+            canvas.height,
+            '| video size:',
+            video.videoWidth,
+            'x',
+            video.videoHeight
+          );
+          setScanState('error');
+          setErrorMessage('Gagal mengambil foto. Coba lagi.');
+          return;
+        }
         const file = new File([blob], `resi_${Date.now()}.jpg`, { type: 'image/jpeg' });
         processFile(file);
       },
@@ -232,7 +278,11 @@ export function ResiScan() {
       setResizedInfo({ size: resized.size, width: resized.width, height: resized.height });
       setScanState('uploading');
 
-      const response = await scanResi(file);
+      // Fix 4: Send the resized blob to the backend, not the original file.
+      // resized.dataUrl is the canvas output from resizeImage() — use it to build
+      // a proper File object for upload (reduces size by ~2–4× vs original).
+      const resizedFile = dataUrlToFile(resized.dataUrl, `resi_${Date.now()}.jpg`);
+      const response = await scanResi(resizedFile);
 
       if (!response.success) {
         const errResp = response as { success: false; errors?: string[] };

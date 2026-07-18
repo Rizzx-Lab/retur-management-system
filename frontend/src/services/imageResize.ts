@@ -131,7 +131,10 @@ export function dataUrlToFile(dataUrl: string, filename: string): File {
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      URL.revokeObjectURL(img.src); // Fix 3: prevent memory leak from accumulated blob URLs
+      resolve(img);
+    };
     img.onerror = () => reject(new Error(`Failed to load image: ${file.name}`));
     img.src = URL.createObjectURL(file);
   });
