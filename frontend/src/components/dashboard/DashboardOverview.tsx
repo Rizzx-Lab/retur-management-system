@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import {
-  LineChart,
+  LineChart as RechartsLineChart,
   Line,
   XAxis,
   YAxis,
@@ -16,6 +16,10 @@ import {
   Bar,
   ResponsiveContainer,
 } from 'recharts';
+import {
+  Calendar, Download, Package, Wallet, TrendingDown, BarChart2, Zap, RefreshCw,
+  LineChart as LineChartIcon, PieChart, MoreVertical, ChevronLeft, ChevronRight, Filter
+} from 'lucide-react';
 import { getDashboardSummary, getKerugianTrend, getPlatformDistribution, getTopCustomers, getSyncStatus, triggerSyncSheets } from '../../services/dashboardApi';
 import type {
   DashboardSummaryResponse,
@@ -147,36 +151,12 @@ export function DashboardOverview() {
           </h2>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button style={{
-            padding: '8px 16px',
-            background: 'white',
-            border: '1px solid var(--color-border)',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 500,
-            color: 'var(--color-ink-muted)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            cursor: 'pointer',
-          }}>
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>calendar_today</span>
+          <button className="dashboard-btn dashboard-btn--secondary">
+            <Calendar size={18} />
             16 Juli 2026
           </button>
-          <button style={{
-            padding: '8px 16px',
-            background: 'var(--color-primary)',
-            color: 'white',
-            border: 'none',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            cursor: 'pointer',
-          }}>
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>download</span>
+          <button className="dashboard-btn dashboard-btn--primary">
+            <Download size={18} />
             Ekspor Laporan
           </button>
         </div>
@@ -195,7 +175,6 @@ export function DashboardOverview() {
           padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
             <div style={{
@@ -208,7 +187,7 @@ export function DashboardOverview() {
               justifyContent: 'center',
               color: 'var(--color-primary)',
             }}>
-              <span className="material-symbols-outlined">package_2</span>
+              <Package size={20} />
             </div>
             <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)' }}>Bulan ini</span>
           </div>
@@ -229,7 +208,6 @@ export function DashboardOverview() {
           padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
             <div style={{
@@ -242,10 +220,10 @@ export function DashboardOverview() {
               justifyContent: 'center',
               color: 'var(--color-danger)',
             }}>
-              <span className="material-symbols-outlined">account_balance_wallet</span>
+              <Wallet size={20} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', color: 'var(--color-danger)', fontSize: '10px', fontWeight: 'bold' }}>
-              <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>trending_down</span>
+              <TrendingDown size={12} />
               NEW
             </div>
           </div>
@@ -265,7 +243,6 @@ export function DashboardOverview() {
           padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
             <div style={{
@@ -278,7 +255,7 @@ export function DashboardOverview() {
               justifyContent: 'center',
               color: 'var(--color-secondary)',
             }}>
-              <span className="material-symbols-outlined">analytics</span>
+              <BarChart2 size={20} />
             </div>
           </div>
           <p style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', margin: 0 }}>
@@ -297,7 +274,6 @@ export function DashboardOverview() {
           padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
             <div style={{
@@ -310,7 +286,7 @@ export function DashboardOverview() {
               justifyContent: 'center',
               color: 'var(--color-primary)',
             }}>
-              <span className="material-symbols-outlined">bolt</span>
+              <Zap size={20} />
             </div>
           </div>
           <p style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', margin: 0 }}>
@@ -330,13 +306,12 @@ export function DashboardOverview() {
         background: 'white',
         borderRadius: '12px',
         border: '1px solid var(--color-border)',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         overflow: 'hidden',
         position: 'relative',
         marginBottom: '24px',
       }}>
         <div style={{ position: 'absolute', top: 0, left: 0, width: '6px', height: '100%', background: '#F59E0B' }} />
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
@@ -413,24 +388,11 @@ export function DashboardOverview() {
 
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
             <button
+              className="dashboard-btn dashboard-btn--primary"
               onClick={handleSyncSheets}
               disabled={syncing || !syncStatus?.sheets_configured}
-              style={{
-                padding: '12px 24px',
-                background: syncStatus?.sheets_configured ? 'var(--color-primary)' : '#e5e7eb',
-                color: syncStatus?.sheets_configured ? 'white' : '#9ca3af',
-                border: 'none',
-                borderRadius: '8px',
-                fontFamily: 'var(--font-body)',
-                fontSize: '14px',
-                fontWeight: 600,
-                cursor: syncStatus?.sheets_configured ? 'pointer' : 'not-allowed',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>sync</span>
+              <RefreshCw size={20} />
               {syncing ? 'Sinkronisasi...' : 'Sync Sekarang'}
             </button>
             {!syncStatus?.sheets_configured && (
@@ -454,8 +416,7 @@ export function DashboardOverview() {
           background: 'white',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
-          padding: '24px',
+          padding: '20px',
           display: 'flex',
           flexDirection: 'column',
           minHeight: '400px',
@@ -468,19 +429,9 @@ export function DashboardOverview() {
               {(['daily', 'weekly', 'monthly'] as Period[]).map((p) => (
                 <button
                   key={p}
+                  className={`dashboard-btn dashboard-btn--ghost${period === p ? ' dashboard-btn--active' : ''}`}
                   onClick={() => handlePeriodChange(p)}
                   disabled={chartLoading}
-                  style={{
-                    padding: '4px 12px',
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: chartLoading ? 'not-allowed' : 'pointer',
-                    background: period === p ? 'var(--color-primary)' : 'transparent',
-                    color: period === p ? 'white' : 'var(--color-ink-muted)',
-                    transition: 'all 0.2s',
-                  }}
                 >
                   {p === 'daily' ? 'Harian' : p === 'weekly' ? 'Mingguan' : 'Bulanan'}
                 </button>
@@ -495,10 +446,10 @@ export function DashboardOverview() {
             </div>
           ) : trend?.data && trend.data.length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={trend.data}>
+              <RechartsLineChart data={trend.data}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis dataKey="period_label" tick={{ fontSize: 12 }} />
-                <YAxis tickFormatter={(v) => formatRupiah(v)} tick={{ fontSize: 11 }} />
+                <YAxis tickFormatter={(v: unknown) => formatRupiah(v as number)} tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(v: unknown) => [formatRupiah(v as number), 'Kerugian']} />
                 <Line
                   type="monotone"
@@ -508,12 +459,12 @@ export function DashboardOverview() {
                   dot={{ fill: 'var(--chart-1)', r: 3 }}
                   name="Kerugian"
                 />
-              </LineChart>
+              </RechartsLineChart>
             </ResponsiveContainer>
           ) : (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px', background: 'var(--color-surface-sunken)', borderRadius: '8px', border: '1px dashed var(--color-border)' }}>
               <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '32px', color: 'var(--color-ink-muted)' }}>query_stats</span>
+                <LineChartIcon size={32} style={{ color: 'var(--color-ink-muted)' }} />
               </div>
               <p style={{ fontSize: '16px', color: 'var(--color-ink-muted)', margin: 0 }}>Belum ada data untuk periode ini.</p>
               <p style={{ fontSize: '12px', color: 'var(--color-ink-muted)', margin: 0 }}>Data akan muncul secara real-time setelah sinkronisasi.</p>
@@ -526,8 +477,7 @@ export function DashboardOverview() {
           background: 'white',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
-          padding: '24px',
+          padding: '20px',
           display: 'flex',
           flexDirection: 'column',
           minHeight: '400px',
@@ -536,8 +486,8 @@ export function DashboardOverview() {
             <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
               Distribusi per Platform
             </h4>
-            <button style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', color: 'var(--color-ink-muted)', cursor: 'pointer' }}>
-              <span className="material-symbols-outlined">more_vert</span>
+            <button className="dashboard-btn-icon" aria-label="Opsi lainnya">
+              <MoreVertical size={18} />
             </button>
           </div>
 
@@ -558,7 +508,7 @@ export function DashboardOverview() {
                   <circle cx="18" cy="18" fill="transparent" r="15.9" stroke="#e5e7eb" strokeWidth="3" />
                 </svg>
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <span className="material-symbols-outlined" style={{ fontSize: '32px', color: 'var(--color-ink-muted)' }}>pie_chart</span>
+                  <PieChart size={32} style={{ color: 'var(--color-ink-muted)' }} />
                   <p style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)', margin: 0 }}>Belum ada data</p>
                 </div>
               </div>
@@ -586,11 +536,10 @@ export function DashboardOverview() {
         background: 'white',
         borderRadius: '12px',
         border: '1px solid var(--color-border)',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         overflow: 'hidden',
       }}>
         <div style={{
-          padding: '16px 24px',
+          padding: '16px 20px',
           borderBottom: '1px solid var(--color-border)',
           display: 'flex',
           justifyContent: 'space-between',
@@ -613,7 +562,9 @@ export function DashboardOverview() {
             </span>
           </div>
           <div style={{ position: 'relative' }}>
-            <span className="material-symbols-outlined" style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', fontSize: '16px', color: 'var(--color-ink-muted)' }}>filter_list</span>
+            <span style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', color: 'var(--color-ink-muted)' }}>
+              <Filter size={16} />
+            </span>
             <select style={{
               padding: '6px 32px 6px 32px',
               border: '1px solid var(--color-border)',
@@ -656,7 +607,7 @@ export function DashboardOverview() {
               </tbody>
             </table>
             <div style={{
-              padding: '12px 24px',
+              padding: '12px 20px',
               background: 'var(--color-surface-sunken)',
               display: 'flex',
               justifyContent: 'space-between',
@@ -666,11 +617,11 @@ export function DashboardOverview() {
                 Menampilkan {topCustomers.data.length} dari {topCustomers.total_distinct_customers ?? 0} data
               </p>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button style={{ width: '32px', height: '32px', borderRadius: '4px', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-ink-muted)', background: 'transparent', cursor: 'pointer', opacity: 0.3 }} disabled>
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>chevron_left</span>
+                <button className="dashboard-pagination__btn" disabled>
+                  <ChevronLeft size={18} />
                 </button>
-                <button style={{ width: '32px', height: '32px', borderRadius: '4px', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-ink-muted)', background: 'transparent', cursor: 'pointer', opacity: 0.3 }} disabled>
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>chevron_right</span>
+                <button className="dashboard-pagination__btn" disabled>
+                  <ChevronRight size={18} />
                 </button>
               </div>
             </div>
