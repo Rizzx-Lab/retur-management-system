@@ -469,14 +469,25 @@ PROMPT;
             $normalizedKey = $fieldMappings[strtolower($key)] ?? strtolower($key);
 
             if (is_array($value) && isset($value['value'])) {
+                // Guard: if Gemini returns an array of candidates inside 'value'
+                // (e.g. {"value": ["Shopee", "Tokopedia"], "confidence": 0.75}),
+                // extract the first candidate so we always pass ?string to the
+                // resolve*() methods downstream, not array.
+                $resolvedValue = is_array($value['value'])
+                    ? ($value['value'][0] ?? null)
+                    : $value['value'];
+
                 $normalized[$normalizedKey] = [
-                    'value' => $value['value'],
+                    'value' => $resolvedValue,
                     'confidence' => (float) ($value['confidence'] ?? 0.0),
                 ];
             } else {
-                // Handle case where value is directly a string
+                // Handle case where value is directly a string (no wrapper object).
+                // Also guards against null (Gemini may return field: null directly).
+                // If the value is an array (Gemini misbehaving), convert to JSON string.
+                // Empty arrays → null (no meaningful data).
                 $normalized[$normalizedKey] = [
-                    'value' => $value,
+                    'value' => is_string($value) ? $value : (is_array($value) ? (empty($value) ? null : json_encode($value)) : null),
                     'confidence' => 1.0,
                 ];
             }
