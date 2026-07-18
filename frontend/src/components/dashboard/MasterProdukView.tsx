@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, X, Search, Filter, Plus, Pencil, Trash2, Package, CircleCheck, Shapes, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
+import { Search, Filter, Plus, Pencil, Trash2, Package, CircleCheck, Shapes, ChevronLeft, ChevronRight, X, RefreshCw } from 'lucide-react';
 import type { MasterProduk, EnumBrand } from '../../types';
 import * as api from '../../services/masterDataApi';
 
@@ -34,24 +34,6 @@ const blankForm: FormState = {
 };
 
 // ─── HELPER FUNCTIONS ──────────────────────────────────────────────────────────
-
-function getInitials(name: string): string {
-  if (!name) return '?';
-  const parts = name.split(' ');
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return name.substring(0, 2).toUpperCase();
-}
-
-function getColorFromString(str: string): string {
-  const colors = ['#2F9179', '#6BC9AA', '#95D3BA', '#505F76', '#B7C8E1', '#D0E1FB', '#F59E0B', '#EF4444'];
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return colors[Math.abs(hash) % colors.length];
-}
 
 // ─── MAIN VIEW ──────────────────────────────────────────────────────────────────
 
@@ -203,10 +185,9 @@ export function MasterProdukView() {
       }}>
         <div style={{
           background: 'white',
-          padding: '24px',
+          padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
           display: 'flex',
           alignItems: 'center',
           gap: '20px',
@@ -235,10 +216,9 @@ export function MasterProdukView() {
 
         <div style={{
           background: 'white',
-          padding: '24px',
+          padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
           display: 'flex',
           alignItems: 'center',
           gap: '20px',
@@ -267,10 +247,9 @@ export function MasterProdukView() {
 
         <div style={{
           background: 'white',
-          padding: '24px',
+          padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
           display: 'flex',
           alignItems: 'center',
           gap: '20px',
@@ -303,7 +282,6 @@ export function MasterProdukView() {
         background: 'white',
         borderRadius: '12px',
         border: '1px solid var(--color-border)',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         overflow: 'hidden',
       }}>
         {/* Table Controls */}
@@ -333,22 +311,7 @@ export function MasterProdukView() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <button style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '8px 16px',
-              background: 'white',
-              border: '1px solid var(--color-border)',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: 500,
-              color: 'var(--color-ink)',
-              cursor: 'pointer',
-              transition: 'all 0.2s',
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-surface-sunken)'}
-            onMouseLeave={(e) => e.currentTarget.style.background = 'white'}>
+            <button className="masterproduk-btn masterproduk-btn--secondary">
               <Filter size={18} />
               Kategori
             </button>
@@ -374,23 +337,8 @@ export function MasterProdukView() {
               />
             </div>
             <button
+              className="masterproduk-btn masterproduk-btn--primary"
               onClick={openCreate}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '8px 16px',
-                background: 'var(--color-primary)',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '14px',
-                fontWeight: 500,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-primary-hover)'}
-              onMouseLeave={(e) => e.currentTarget.style.background = 'var(--color-primary)'}
             >
               <Plus size={18} />
               Tambah
@@ -423,11 +371,9 @@ export function MasterProdukView() {
                     <th style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)', textAlign: 'right' }}>Aksi</th>
                   </tr>
                 </thead>
-                <tbody style={{ divideY: '1px solid rgba(191, 201, 195, 0.3)' }}>
+                <tbody>
                   {rows.map((row) => {
                     const brandName = row.brand?.nama || '—';
-                    const initials = getInitials(brandName);
-                    const color = getColorFromString(brandName);
                     const isActive = row.is_active !== false;
 
                     return (
@@ -486,36 +432,18 @@ export function MasterProdukView() {
                         <td style={{ padding: '12px 24px', textAlign: 'right' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
                             <button
+                              className="masterproduk-btn-icon"
                               onClick={() => openEdit(row)}
-                              style={{
-                                padding: '8px',
-                                background: 'transparent',
-                                border: 'none',
-                                borderRadius: '8px',
-                                color: 'var(--color-ink-muted)',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                              }}
-                              onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-primary)'; e.currentTarget.style.background = 'rgba(47, 145, 121, 0.1)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-ink-muted)'; e.currentTarget.style.background = 'transparent'; }}
                               title="Edit"
+                              aria-label="Edit"
                             >
                               <Pencil size={20} />
                             </button>
                             <button
+                              className="masterproduk-btn-icon"
                               onClick={() => setDeleteId(row.id)}
-                              style={{
-                                padding: '8px',
-                                background: 'transparent',
-                                border: 'none',
-                                borderRadius: '8px',
-                                color: 'var(--color-ink-muted)',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                              }}
-                              onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-danger)'; e.currentTarget.style.background = 'rgba(186, 26, 26, 0.1)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-ink-muted)'; e.currentTarget.style.background = 'transparent'; }}
                               title="Hapus"
+                              aria-label="Hapus"
                             >
                               <Trash2 size={20} />
                             </button>
@@ -529,65 +457,25 @@ export function MasterProdukView() {
             </div>
 
             {/* Pagination */}
-            <div style={{
-              padding: '16px 24px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              borderTop: '1px solid var(--color-border)',
-              background: 'var(--color-surface-sunken)',
-            }}>
-              <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: 0 }}>
+            <div className="masterproduk-pagination">
+              <p className="masterproduk-pagination__info">
                 Menampilkan <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>{rows.length}</span> dari <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>{total.toLocaleString()}</span> produk
               </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <div className="masterproduk-pagination__controls">
                 <button
+                  className="masterproduk-pagination__btn"
                   onClick={() => load(page - 1, search)}
                   disabled={page <= 1}
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '4px',
-                    border: '1px solid var(--color-border)',
-                    background: 'white',
-                    cursor: page <= 1 ? 'not-allowed' : 'pointer',
-                    opacity: page <= 1 ? 0.3 : 1,
-                  }}
                 >
                   <ChevronLeft size={18} />
                 </button>
-                <span style={{
-                  width: '32px',
-                  height: '32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: '4px',
-                  background: 'var(--color-primary)',
-                  color: 'white',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}>
+                <span className="masterproduk-pagination__btn masterproduk-pagination__btn--active">
                   {page}
                 </span>
                 <button
+                  className="masterproduk-pagination__btn"
                   onClick={() => load(page + 1, search)}
                   disabled={page >= lastPage}
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '4px',
-                    border: '1px solid var(--color-border)',
-                    background: 'white',
-                    cursor: page >= lastPage ? 'not-allowed' : 'pointer',
-                    opacity: page >= lastPage ? 0.3 : 1,
-                  }}
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -622,28 +510,16 @@ export function MasterProdukView() {
 
       {/* ─── CREATE/EDIT MODAL ─── */}
       {showForm && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
-          <div style={{
-            backgroundColor: 'white',
-            borderRadius: '16px',
-            padding: '24px',
-            width: '100%',
-            maxWidth: '520px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-          }}>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 600, color: 'var(--color-ink)', margin: '0 0 16px' }}>
-              {form.id !== null ? 'Edit' : 'Tambah'} Produk
-            </h2>
+        <div className="masterproduk-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
+          <div className="masterproduk-modal">
+            <div className="masterproduk-modal__header">
+              <h2 className="masterproduk-modal__title">
+                {form.id !== null ? 'Edit' : 'Tambah'} Produk
+              </h2>
+              <button className="masterproduk-modal__close" onClick={() => setShowForm(false)} aria-label="Tutup">
+                <X size={18} />
+              </button>
+            </div>
             {formError && (
               <div style={{ padding: '12px 16px', background: '#fee2e2', borderRadius: '8px', color: '#991b1b', marginBottom: '16px' }}>
                 {formError}
@@ -784,36 +660,22 @@ export function MasterProdukView() {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
                 <button
                   type="button"
+                  className="masterproduk-btn masterproduk-btn--secondary"
                   onClick={() => setShowForm(false)}
-                  style={{
-                    padding: '10px 20px',
-                    background: 'transparent',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    fontWeight: 500,
-                    color: 'var(--color-ink-muted)',
-                    cursor: 'pointer',
-                  }}
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
+                  className="masterproduk-btn masterproduk-btn--primary"
                   disabled={saving}
-                  style={{
-                    padding: '10px 24px',
-                    background: 'var(--color-primary)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: saving ? 'not-allowed' : 'pointer',
-                    opacity: saving ? 0.6 : 1,
-                  }}
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan'}
+                  {saving ? (
+                    <>
+                      <RefreshCw size={16} className="masterproduk-btn__spinner" />
+                      Menyimpan...
+                    </>
+                  ) : 'Simpan'}
                 </button>
               </div>
             </form>
@@ -823,23 +685,8 @@ export function MasterProdukView() {
 
       {/* ─── DELETE CONFIRMATION ─── */}
       {deleteId !== null && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={(e) => e.target === e.currentTarget && setDeleteId(null)}>
-          <div style={{
-            backgroundColor: 'white',
-            borderRadius: '16px',
-            padding: '24px',
-            width: '100%',
-            maxWidth: '400px',
-          }}>
+        <div className="masterproduk-modal-overlay" onClick={(e) => e.target === e.currentTarget && setDeleteId(null)}>
+          <div className="masterproduk-modal masterproduk-modal--confirm">
             <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 600, color: 'var(--color-ink)', margin: '0 0 8px' }}>
               Konfirmasi Hapus
             </h2>
@@ -848,32 +695,14 @@ export function MasterProdukView() {
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button
+                className="masterproduk-btn masterproduk-btn--secondary"
                 onClick={() => setDeleteId(null)}
-                style={{
-                  padding: '10px 20px',
-                  background: 'transparent',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: '8px',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  color: 'var(--color-ink-muted)',
-                  cursor: 'pointer',
-                }}
               >
                 Batal
               </button>
               <button
+                className="masterproduk-btn masterproduk-btn--danger"
                 onClick={() => handleDelete(deleteId)}
-                style={{
-                  padding: '10px 24px',
-                  background: 'var(--color-danger)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
               >
                 Ya, Hapus
               </button>

@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, X, Search, Plus, Pencil, Trash2, ClipboardList, ShoppingCart, BadgeCheck, TrendingUp, Truck, Sparkles, Flower2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, ClipboardList, ShoppingCart, BadgeCheck, TrendingUp, Truck, Sparkles, Flower2, ChevronLeft, ChevronRight, X, RefreshCw } from 'lucide-react';
 import type { TabelKode, EnumBrand, EnumPlatform, EnumEkspedisi } from '../../types';
 import * as api from '../../services/masterDataApi';
 
@@ -224,24 +224,8 @@ export function TabelKodeView() {
           </p>
         </div>
         <button
+          className="tabelkode-btn tabelkode-btn--primary"
           onClick={openCreate}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '10px 20px',
-            background: 'var(--color-primary)',
-            color: 'white',
-            border: 'none',
-            borderRadius: '8px',
-            fontSize: '14px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            boxShadow: '0 2px 8px rgba(0, 53, 39, 0.15)',
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-primary-hover)'}
-          onMouseLeave={(e) => e.currentTarget.style.background = 'var(--color-primary)'}
         >
           <Plus size={18} />
           Tambah Data
@@ -257,17 +241,16 @@ export function TabelKodeView() {
       }}>
         <div style={{
           background: 'white',
-          padding: '24px',
+          padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
           display: 'flex',
           alignItems: 'center',
           gap: '20px',
           transition: 'all 0.2s',
         }}
         onMouseEnter={(e) => e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)'}
-        onMouseLeave={(e) => e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.04)'}>
+        onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}>
           <div style={{
             width: '56px',
             height: '56px',
@@ -296,17 +279,16 @@ export function TabelKodeView() {
 
         <div style={{
           background: 'white',
-          padding: '24px',
+          padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
           display: 'flex',
           alignItems: 'center',
           gap: '20px',
           transition: 'all 0.2s',
         }}
         onMouseEnter={(e) => e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)'}
-        onMouseLeave={(e) => e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.04)'}>
+        onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}>
           <div style={{
             width: '56px',
             height: '56px',
@@ -334,17 +316,16 @@ export function TabelKodeView() {
 
         <div style={{
           background: 'white',
-          padding: '24px',
+          padding: '20px',
           borderRadius: '12px',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
           display: 'flex',
           alignItems: 'center',
           gap: '20px',
           transition: 'all 0.2s',
         }}
         onMouseEnter={(e) => e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)'}
-        onMouseLeave={(e) => e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.04)'}>
+        onMouseLeave={(e) => e.currentTarget.style.boxShadow = 'none'}>
           <div style={{
             width: '56px',
             height: '56px',
@@ -376,7 +357,6 @@ export function TabelKodeView() {
         background: 'white',
         borderRadius: '12px',
         border: '1px solid var(--color-border)',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         overflow: 'hidden',
       }}>
         {/* Table Controls - Search */}
@@ -442,7 +422,7 @@ export function TabelKodeView() {
                     <th style={{ padding: '12px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', textAlign: 'right' }}>Aksi</th>
                   </tr>
                 </thead>
-                <tbody style={{ divideY: '1px solid rgba(191, 201, 195, 0.3)' }}>
+                <tbody>
                   {rows.map((row) => {
                     const isActive = row.is_active !== false;
                     const brandName = row.brand?.nama || '—';
@@ -546,36 +526,18 @@ export function TabelKodeView() {
                         <td style={{ padding: '12px 24px', textAlign: 'right' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
                             <button
+                              className="tabelkode-btn-icon"
                               onClick={() => openEdit(row)}
-                              style={{
-                                padding: '6px',
-                                background: 'transparent',
-                                border: 'none',
-                                borderRadius: '6px',
-                                color: 'var(--color-ink-muted)',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                              }}
-                              onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-primary)'; e.currentTarget.style.background = 'rgba(47, 145, 121, 0.1)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-ink-muted)'; e.currentTarget.style.background = 'transparent'; }}
                               title="Edit"
+                              aria-label="Edit"
                             >
                               <Pencil size={18} />
                             </button>
                             <button
+                              className="tabelkode-btn-icon"
                               onClick={() => setDeleteId(row.id)}
-                              style={{
-                                padding: '6px',
-                                background: 'transparent',
-                                border: 'none',
-                                borderRadius: '6px',
-                                color: 'var(--color-ink-muted)',
-                                cursor: 'pointer',
-                                transition: 'all 0.2s',
-                              }}
-                              onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-danger)'; e.currentTarget.style.background = 'rgba(186, 26, 26, 0.1)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-ink-muted)'; e.currentTarget.style.background = 'transparent'; }}
                               title="Hapus"
+                              aria-label="Hapus"
                             >
                               <Trash2 size={18} />
                             </button>
@@ -589,75 +551,25 @@ export function TabelKodeView() {
             </div>
 
             {/* Pagination */}
-            <div style={{
-              padding: '16px 24px',
-              background: 'var(--color-surface-sunken)',
-              borderTop: '1px solid var(--color-border)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '12px',
-            }}>
-              <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: 0 }}>
+            <div className="tabelkode-pagination">
+              <p className="tabelkode-pagination__info">
                 Menampilkan <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>{rows.length}</span> dari <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>{total.toLocaleString()}</span> entri
               </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <div className="tabelkode-pagination__controls">
                 <button
+                  className="tabelkode-pagination__btn"
                   onClick={() => load(page - 1, search)}
                   disabled={page <= 1}
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-border)',
-                    background: 'white',
-                    cursor: page <= 1 ? 'not-allowed' : 'pointer',
-                    opacity: page <= 1 ? 0.3 : 1,
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => { if (page > 1) { e.currentTarget.style.background = 'var(--color-surface-sunken)'; }}}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <span style={{
-                  width: '32px',
-                  height: '32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: '6px',
-                  background: 'var(--color-primary)',
-                  color: 'white',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}>
+                <span className="tabelkode-pagination__btn tabelkode-pagination__btn--active">
                   {page}
                 </span>
                 {page + 1 <= lastPage && (
                   <button
+                    className="tabelkode-pagination__btn"
                     onClick={() => load(page + 1, search)}
-                    style={{
-                      width: '32px',
-                      height: '32px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: '6px',
-                      border: '1px solid var(--color-border)',
-                      background: 'white',
-                      fontSize: '12px',
-                      fontWeight: 500,
-                      color: 'var(--color-ink)',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-surface-sunken)'}
-                    onMouseLeave={(e) => e.currentTarget.style.background = 'white'}
                   >
                     {page + 1}
                   </button>
@@ -666,47 +578,17 @@ export function TabelKodeView() {
                   <>
                     <span style={{ padding: '0 4px', color: 'var(--color-ink-muted)' }}>...</span>
                     <button
+                      className="tabelkode-pagination__btn"
                       onClick={() => load(lastPage, search)}
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: '6px',
-                        border: '1px solid var(--color-border)',
-                        background: 'white',
-                        fontSize: '12px',
-                        fontWeight: 500,
-                        color: 'var(--color-ink)',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s',
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-surface-sunken)'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'white'}
                     >
                       {lastPage}
                     </button>
                   </>
                 )}
                 <button
+                  className="tabelkode-pagination__btn"
                   onClick={() => load(page + 1, search)}
                   disabled={page >= lastPage}
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-border)',
-                    background: 'white',
-                    cursor: page >= lastPage ? 'not-allowed' : 'pointer',
-                    opacity: page >= lastPage ? 0.3 : 1,
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => { if (page < lastPage) { e.currentTarget.style.background = 'var(--color-surface-sunken)'; }}}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -718,28 +600,16 @@ export function TabelKodeView() {
 
       {/* ─── CREATE/EDIT MODAL ─── */}
       {showForm && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
-          <div style={{
-            backgroundColor: 'white',
-            borderRadius: '16px',
-            padding: '24px',
-            width: '100%',
-            maxWidth: '520px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-          }}>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 600, color: 'var(--color-ink)', margin: '0 0 16px' }}>
-              {form.id !== null ? 'Edit' : 'Tambah'} Kode
-            </h2>
+        <div className="tabelkode-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
+          <div className="tabelkode-modal">
+            <div className="tabelkode-modal__header">
+              <h2 className="tabelkode-modal__title">
+                {form.id !== null ? 'Edit' : 'Tambah'} Kode
+              </h2>
+              <button className="tabelkode-modal__close" onClick={() => setShowForm(false)} aria-label="Tutup">
+                <X size={18} />
+              </button>
+            </div>
             {formError && (
               <div style={{ padding: '12px 16px', background: '#fee2e2', borderRadius: '8px', color: '#991b1b', marginBottom: '16px' }}>
                 {formError}
@@ -871,36 +741,22 @@ export function TabelKodeView() {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
                 <button
                   type="button"
+                  className="tabelkode-btn tabelkode-btn--secondary"
                   onClick={() => setShowForm(false)}
-                  style={{
-                    padding: '10px 20px',
-                    background: 'transparent',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    fontWeight: 500,
-                    color: 'var(--color-ink-muted)',
-                    cursor: 'pointer',
-                  }}
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
+                  className="tabelkode-btn tabelkode-btn--primary"
                   disabled={saving}
-                  style={{
-                    padding: '10px 24px',
-                    background: 'var(--color-primary)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: saving ? 'not-allowed' : 'pointer',
-                    opacity: saving ? 0.6 : 1,
-                  }}
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan'}
+                  {saving ? (
+                    <>
+                      <RefreshCw size={16} className="tabelkode-btn__spinner" />
+                      Menyimpan...
+                    </>
+                  ) : 'Simpan'}
                 </button>
               </div>
             </form>
@@ -910,23 +766,8 @@ export function TabelKodeView() {
 
       {/* ─── DELETE CONFIRMATION ─── */}
       {deleteId !== null && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={(e) => e.target === e.currentTarget && setDeleteId(null)}>
-          <div style={{
-            backgroundColor: 'white',
-            borderRadius: '16px',
-            padding: '24px',
-            width: '100%',
-            maxWidth: '400px',
-          }}>
+        <div className="tabelkode-modal-overlay" onClick={(e) => e.target === e.currentTarget && setDeleteId(null)}>
+          <div className="tabelkode-modal tabelkode-modal--confirm">
             <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 600, color: 'var(--color-ink)', margin: '0 0 8px' }}>
               Konfirmasi Hapus
             </h2>
@@ -935,33 +776,16 @@ export function TabelKodeView() {
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button
+                className="tabelkode-btn tabelkode-btn--secondary"
                 onClick={() => setDeleteId(null)}
-                style={{
-                  padding: '10px 20px',
-                  background: 'transparent',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: '8px',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  color: 'var(--color-ink-muted)',
-                  cursor: 'pointer',
-                }}
               >
                 Batal
               </button>
               <button
+                className="tabelkode-btn tabelkode-btn--danger"
                 onClick={() => handleDelete(deleteId)}
-                style={{
-                  padding: '10px 24px',
-                  background: 'var(--color-danger)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
               >
+                <Trash2 size={16} />
                 Ya, Hapus
               </button>
             </div>
