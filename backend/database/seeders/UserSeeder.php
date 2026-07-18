@@ -9,7 +9,7 @@ class UserSeeder extends Seeder
 {
     /**
      * Seed test users with realistic roles.
-     * Per context.md Section 4: three roles - Worker Tahap 1, Worker Tahap 2, Atasan.
+     * Two roles: Worker, Atasan.
      */
     public function run(): void
     {
@@ -21,33 +21,32 @@ class UserSeeder extends Seeder
             'phone' => '081234567890',
         ]);
 
-        // Worker Tahap 1 - specialized resi scanners
-        User::factory()->workerTahap1()->create([
+        // Workers (merged from tahap1 & tahap2)
+        User::factory()->worker()->create([
             'name' => 'Andi Worker',
             'email' => 'andi@returapp.local',
-            'role' => User::ROLE_WORKER_TAHAP1,
+            'role' => User::ROLE_WORKER,
             'phone' => '081234567891',
         ]);
 
-        User::factory()->workerTahap1()->create([
+        User::factory()->worker()->create([
             'name' => 'Budi Worker',
             'email' => 'budi@returapp.local',
-            'role' => User::ROLE_WORKER_TAHAP1,
+            'role' => User::ROLE_WORKER,
             'phone' => '081234567892',
         ]);
 
-        // Worker Tahap 2 - product scanners
-        User::factory()->workerTahap2()->create([
+        User::factory()->worker()->create([
             'name' => 'Citra Worker',
             'email' => 'citra@returapp.local',
-            'role' => User::ROLE_WORKER_TAHAP2,
+            'role' => User::ROLE_WORKER,
             'phone' => '081234567893',
         ]);
 
-        User::factory()->workerTahap2()->create([
+        User::factory()->worker()->create([
             'name' => 'Dewi Worker',
             'email' => 'dewi@returapp.local',
-            'role' => User::ROLE_WORKER_TAHAP2,
+            'role' => User::ROLE_WORKER,
             'phone' => '081234567894',
         ]);
 

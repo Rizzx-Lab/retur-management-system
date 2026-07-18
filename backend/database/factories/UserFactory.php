@@ -29,7 +29,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => User::ROLE_WORKER_TAHAP1,
+            'role' => User::ROLE_WORKER,
             'is_active' => true,
             'phone' => fake()->phoneNumber(),
             'remember_token' => Str::random(10),
@@ -48,23 +48,29 @@ class UserFactory extends Factory
     }
 
     /**
-     * Configure the model factory: worker tahap 2 role.
+     * Configure the model factory: worker role.
      */
-    public function workerTahap2(): static
+    public function worker(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => User::ROLE_WORKER_TAHAP2,
+            'role' => User::ROLE_WORKER,
         ]);
     }
 
     /**
-     * Configure the model factory: worker tahap 1 role.
+     * @deprecated Use worker() instead. Kept for backward compatibility.
+     */
+    public function workerTahap2(): static
+    {
+        return $this->worker();
+    }
+
+    /**
+     * @deprecated Use worker() instead. Kept for backward compatibility.
      */
     public function workerTahap1(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => User::ROLE_WORKER_TAHAP1,
-        ]);
+        return $this->worker();
     }
 
     /**

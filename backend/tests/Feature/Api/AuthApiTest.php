@@ -39,7 +39,7 @@ class AuthApiTest extends TestCase
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => 'andi@returapp.local',
-                    'role' => User::ROLE_WORKER_TAHAP1,
+                    'role' => User::ROLE_WORKER,
                 ],
             ])
             ->assertJsonStructure([
@@ -383,7 +383,7 @@ class AuthApiTest extends TestCase
             'email' => 'new@returapp.local',
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
-            'role' => User::ROLE_WORKER_TAHAP1,
+            'role' => User::ROLE_WORKER,
         ]);
 
         $response->assertStatus(201)

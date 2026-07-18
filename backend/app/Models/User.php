@@ -16,15 +16,23 @@ class User extends Authenticatable
 
     /**
      * User role constants.
-     * Per context.md Section 4: three roles - Worker Tahap 1, Worker Tahap 2, Atasan.
+     * Per context.md Section 4: two roles - Worker, Atasan.
      */
-    public const ROLE_WORKER_TAHAP1 = 'worker_tahap1';
-    public const ROLE_WORKER_TAHAP2 = 'worker_tahap2';
+    public const ROLE_WORKER = 'worker';
     public const ROLE_ATASAN = 'atasan';
 
+    /**
+     * @deprecated These constants are no longer valid role values.
+     * They are retained as dead-end string aliases only because the
+     * UserSeeder previously used them and some test files still reference
+     * them in POST payloads (where the role validation fails on a
+     * different field first, e.g. password). Do not use in new code.
+     */
+    public const ROLE_WORKER_TAHAP1 = 'worker_tahap1'; // deprecated
+    public const ROLE_WORKER_TAHAP2 = 'worker_tahap2'; // deprecated
+
     public const ROLES = [
-        self::ROLE_WORKER_TAHAP1,
-        self::ROLE_WORKER_TAHAP2,
+        self::ROLE_WORKER,
         self::ROLE_ATASAN,
     ];
 
@@ -106,19 +114,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Check if user is a Tahap 1 worker.
+     * Check if user is a worker.
      */
-    public function isWorkerTahap1(): bool
+    public function isWorker(): bool
     {
-        return $this->role === self::ROLE_WORKER_TAHAP1;
-    }
-
-    /**
-     * Check if user is a Tahap 2 worker.
-     */
-    public function isWorkerTahap2(): bool
-    {
-        return $this->role === self::ROLE_WORKER_TAHAP2;
+        return $this->role === self::ROLE_WORKER;
     }
 
     /**

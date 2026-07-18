@@ -409,6 +409,7 @@ export interface EnumPlatform {
 export interface EnumEkspedisi {
   id: number;
   nama: string;
+  slug?: string;
   logo_url?: string;
   tipe_format?: string;
   catatan_ocr?: string;
@@ -417,7 +418,9 @@ export interface EnumEkspedisi {
 export interface EnumJenisShipping {
   id: number;
   nama: string;
+  kode?: string;
   deskripsi?: string;
+  is_active?: boolean;
 }
 
 export interface MasterProduk {
@@ -457,7 +460,7 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: 'worker_tahap1' | 'worker_tahap2' | 'atasan' | 'admin';
+  role: 'worker' | 'atasan' | 'admin';
   phone?: string;
   is_active: boolean;
   created_at?: string;
