@@ -74,7 +74,7 @@ class UpdateUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'role.in' => 'Role harus salah satu dari: worker_tahap1, worker_tahap2, atasan.',
+            'role.in' => 'Role harus salah satu dari: worker, atasan.',
             'email.unique' => 'Email sudah digunakan oleh user lain.',
             'password.regex' => 'Password harus mengandung minimal 1 huruf besar, 1 huruf kecil, dan 1 angka.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',

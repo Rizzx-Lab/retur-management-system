@@ -332,4 +332,559 @@ Both share every token above. What differs is *restraint level*, not the palette
 
 *Turunan visual dari logo RON. Update file ini setiap kali ada keputusan warna/tipografi/komponen baru — jangan biarkan keputusan hidup hanya di chat.*
 
-*Last Updated: 2026-07-09*
+*Last Updated: 2026-07-18*
+
+---
+
+## 14. Dashboard UI Component Standards (2026-07-18)
+
+This section consolidates concrete specifications for all dashboard UI components, derived from STYLE_AUDIT_REPORT.md. All dashboard pages must conform to these specs. See `STYLE_AUDIT_REPORT.md` for the full audit findings and migration rationale.
+
+### 14.1 Buttons
+
+**Primary Button (`.btn-primary`)**
+```css
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2); /* 8px */
+  padding: 10px 20px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm); /* 8px */
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  min-height: 40px; /* Dashboard desktop; Worker mobile uses 44px */
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+```
+
+**Secondary Button (`.btn-secondary`)**
+```css
+.btn-secondary {
+  /* Inherits .btn-primary structure */
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border-strong);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-primary-tint);
+}
+```
+
+**Destructive Button (`.btn-danger`)**
+```css
+.btn-danger {
+  /* Inherits .btn-primary structure */
+  background: var(--color-danger);
+  color: #fff;
+  border-color: var(--color-danger);
+}
+.btn-danger:hover:not(:disabled) {
+  background: #9e3f33;
+}
+```
+
+**Icon Button (`.btn-icon`)**
+```css
+.btn-icon {
+  padding: 8px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.btn-icon:hover:not(:disabled) {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+```
+
+**Rules:**
+- Never use inline `style={{}}` for button styling. Always use CSS classes.
+- Always provide `aria-label` for icon-only buttons (not just `title`).
+- Never place two primary buttons side-by-side.
+
+---
+
+### 14.2 Modals/Dialogs
+
+**Overlay**
+```css
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+}
+```
+
+**Modal Container**
+```css
+.modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg); /* 20px */
+  padding: var(--space-6); /* 24px */
+  width: 100%;
+  max-width: 500px;       /* Forms */
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal--confirm {
+  max-width: 400px;       /* Confirmation dialogs */
+  text-align: center;
+}
+```
+
+**Modal Header**
+```css
+.modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.modal__title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.modal__close {
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+.modal__close:hover {
+  color: var(--color-ink);
+}
+```
+
+**Rules:**
+- Modal border-radius must be `var(--radius-lg)` (20px), not `16px`.
+- Always provide a close button in the header.
+- Close button must have `aria-label="Tutup"` or similar.
+
+---
+
+### 14.3 Form Inputs
+
+**Text Input / Select**
+```css
+.form-input,
+.form-select {
+  width: 100%;
+  padding: var(--space-2) var(--space-3); /* 8px 12px */
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm); /* 8px */
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  box-sizing: border-box;
+}
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(47, 145, 121, 0.12);
+}
+```
+
+**Label**
+```css
+.form-label {
+  font-size: var(--text-caption-size); /* 13px */
+  font-weight: 600;
+  color: var(--color-ink);
+  display: block;
+  margin-bottom: 4px;
+}
+.form-label .required {
+  color: var(--color-danger);
+  margin-left: 2px;
+}
+```
+
+**Checkbox**
+```css
+.form-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+.form-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+```
+
+**Rules:**
+- Never use inline `style={{}}` for inputs. Use CSS classes.
+- Use `htmlFor`/`id` pairing for all label-input associations.
+- Error states should use `aria-invalid="true"` and `aria-describedby` pointing to the error message.
+
+---
+
+### 14.4 Badges/Tags
+
+**Base Badge**
+```css
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill); /* 999px */
+  font-size: 12px;
+  font-weight: 600;
+}
+```
+
+**Semantic Badge Variants**
+```css
+/* Success / Active */
+.badge--success {
+  background: #d1fae5;
+  color: #065f46;
+}
+/* Danger / Error */
+.badge--danger {
+  background: var(--color-danger-tint); /* #F8E9E7 */
+  color: var(--color-danger); /* #B54A3D */
+}
+/* Warning / Pending */
+.badge--warning {
+  background: #FEF3C7;
+  color: var(--color-warning); /* #B8862E */
+}
+/* Neutral / Inactive */
+.badge--neutral {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+}
+```
+
+**Inline status dot** (optional, inside badges):
+```css
+.badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+```
+
+**Rules:**
+- Never use raw hex colors in badges. Always reference semantic tokens or the token variables above.
+- Active/positive states = green (success). Negative/danger states = red (danger). Pending/warning = amber (warning).
+- Badge colors must be semantically consistent — if green means "active" on one page, it must mean "active" everywhere.
+
+---
+
+### 14.5 Tables
+
+**Base Table**
+```css
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table__header {
+  background: var(--color-surface-sunken);
+  border-bottom: 2px solid var(--color-border-strong);
+}
+
+.table__th {
+  text-align: left;
+  padding: var(--space-4) var(--space-5); /* 16px 20px */
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-ink-muted);
+}
+
+.table__row {
+  border-bottom: 1px solid var(--color-border);
+  transition: background var(--transition-fast);
+}
+
+.table__row:last-child {
+  border-bottom: none;
+}
+
+.table__row:hover {
+  background: var(--color-primary-tint);
+}
+
+.table__td {
+  padding: var(--space-3) var(--space-5); /* 12px 20px */
+  vertical-align: middle;
+  color: var(--color-ink);
+}
+```
+
+**Rules:**
+- Always use `border-collapse: collapse`.
+- Header bottom border must be `2px solid var(--color-border-strong)`, not `1px`.
+- Row hover must use `var(--color-primary-tint)`, not `var(--color-surface-sunken)` or `transparent`.
+- Tables should have `<caption>` elements for screen reader accessibility.
+- `<th>` elements should have `scope="col"` attributes.
+
+---
+
+### 14.6 Cards/Panels
+
+**⚠️ Anti-Pattern Rule (Section 9, repeated here for emphasis):**
+Cards get a border OR a shadow, NOT both.
+
+**Card with border (default)**
+```css
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); /* 12px */
+  padding: var(--space-5); /* 20px */
+}
+
+.card--elevated {
+  /* Alternative: shadow only (no border) */
+  border: none;
+  box-shadow: var(--elevation-1);
+}
+```
+
+**Stat Card**
+```css
+.stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); /* 20px for stat cards */
+  padding: var(--space-5); /* 20px */
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  transition: all var(--transition-fast);
+}
+
+.stat-card:hover {
+  border-color: var(--color-secondary);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.stat-card__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md); /* 12px */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-card__icon--primary {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+```
+
+**Rules:**
+- Never combine `border` AND `box-shadow` on the same card.
+- Stat cards may use hover effects (translate + shadow) but only when border is present at rest.
+- Padding should be `var(--space-5)` (20px), not `24px`.
+
+---
+
+### 14.7 Pagination
+
+```css
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface-sunken);
+  border-top: 1px solid var(--color-border);
+}
+
+.pagination__info {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pagination__btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm); /* 8px */
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.pagination__btn:hover:not(:disabled) {
+  background: var(--color-surface);
+}
+
+.pagination__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pagination__btn--active {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+```
+
+---
+
+### 14.8 Typography Scale (Dashboard)
+
+| Element | Font-family | Size | Weight | Color | Use |
+|---------|-------------|------|--------|-------|-----|
+| Page title (h1) | `var(--font-heading)` | 30px | 700 | `var(--color-primary)` | Top of every dashboard page |
+| Section header (h2) | `var(--font-heading)` | 24px | 600 | `var(--color-ink)` | Card titles, modal titles |
+| Card title (h3) | `var(--font-heading)` | 18px | 600 | `var(--color-ink)` | Inner card headings |
+| Body text | `var(--font-body)` | 14px | 400 | `var(--color-ink)` | Default text |
+| Table header | `var(--font-body)` | 12px | 700 | `var(--color-ink-muted)` | UPPERCASE + letter-spacing |
+| Caption/helper | `var(--font-body)` | 13px | 400 | `var(--color-ink-muted)` | Timestamps, subtext |
+| Code/mono | `var(--font-mono)` | 14px | 500 | `var(--color-ink)` | Barcodes, IDs |
+
+**Rules:**
+- Page titles use `var(--color-primary)` for visual identity anchoring.
+- Section/card headers use `var(--color-ink)` to avoid overusing green.
+- Never use uppercase labels for body text — only for table headers and eyebrow labels.
+- Line-height follows design.md Section 3 scale.
+
+---
+
+### 14.9 Spacing Scale (Dashboard)
+
+Use ONLY these values for all margins and paddings:
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `var(--space-1)` | 4px | Tight spacing, icon gaps |
+| `var(--space-2)` | 8px | Button icon gaps, small form fields |
+| `var(--space-3)` | 12px | Form field padding, small gaps |
+| `var(--space-4)` | 16px | Default gaps, sidebar padding |
+| `var(--space-5)` | 20px | Card padding, section gaps |
+| `var(--space-6)` | 24px | Page padding, modal padding |
+| `var(--space-8)` | 32px | Large section gaps |
+
+**Grid gap**: Use `var(--space-4)` (16px) between cards in a grid row.  
+**Card padding**: Use `var(--space-5)` (20px).  
+**Page padding**: Use `var(--space-6)` (24px).  
+**Never use `20px` directly** — it is not on the spacing scale. Use `16px` or `24px` instead.
+
+---
+
+### 14.10 Loading States
+
+```css
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+```
+
+**Rules:**
+- Use the `.spinner` CSS class, not inline `style={{}}` for spinner sizing.
+- Never use a shimmer gradient animation (anti-pattern per Section 9).
+- Loading states use opacity pulse, not moving light-sweep.
+
+---
+
+### 14.11 Icon Usage (Updated 2026-07-18)
+
+| Context | Icon Set | Notes |
+|---------|----------|-------|
+| **Dashboard (Atasan)** | **Lucide** | Single stroke weight, consistent with design.md Section 10 |
+| **Worker App** | **Material Symbols Outlined** | Per design.md Section 10 |
+| **Login Page** | **Material Symbols Outlined** | Material Design 3 aesthetic |
+
+**Rules:**
+- Dashboard pages must use Lucide icons. Any page using Material Symbols icons in the dashboard is non-compliant and must be migrated.
+- Pages with Material Symbols in dashboard: `EnumMasterView.tsx` (BrandView, PlatformView, EkspedisiView, ShippingView), `OngkirKotaView.tsx`, `UserManagementView.tsx` — these must be migrated to Lucide.
+- Never mix icon libraries on the same page.
+
+---
+
+### 14.12 CSS Class Convention
+
+All dashboard components must use **BEM CSS class names** for component-specific styling, not inline `style={{}}` objects.
+
+**Correct**:
+```css
+.brand-btn { ... }
+.brand-btn--primary { ... }
+.brand-btn__spinner { ... }
+```
+
+**Incorrect**:
+```jsx
+<button style={{ padding: '10px 20px', background: 'var(--color-primary)' }}>
+```
+
+**Rationale**: Inline styles cannot be overridden by CSS (no hover states, no responsive breakpoints, no theme changes). BEM CSS classes in `index.css` or component-level CSS files provide maintainability and consistency.
+
+**Exception**: Dynamic values that change at runtime (e.g., computed widths, dynamic colors from API) may use inline styles, but base component styling must be in CSS.
+
+---
+
+*Last Updated: 2026-07-18 (Section 14 added from STYLE_AUDIT_REPORT.md — concrete specs for buttons, modals, inputs, badges, tables, cards, pagination, typography, spacing, icons, and CSS class conventions)*
+

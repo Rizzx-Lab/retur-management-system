@@ -401,6 +401,30 @@ code, pre, .font-mono {
   min-height: 32px;
 }
 
+/* Icon-only button — padding 8px, transparent bg, ink-muted color, hover -> primary-tint bg + primary color */
+.btn-icon {
+  padding: 8px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.btn-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* ============================================================
    Camera Capture Component
    ============================================================ */
@@ -11345,6 +11369,185 @@ code, pre, .font-mono {
   font-size: 20px;
 }
 
+/* ── MasterProduk Buttons ─────────────────────────────────── */
+
+.masterproduk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 10px 20px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: none;
+  white-space: nowrap;
+}
+
+.masterproduk-btn--primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.masterproduk-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.masterproduk-btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+}
+
+.masterproduk-btn--secondary:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border-strong);
+}
+
+.masterproduk-btn--danger {
+  background: var(--color-danger);
+  color: white;
+}
+
+.masterproduk-btn--danger:hover:not(:disabled) {
+  background: #9e3f33;
+}
+
+.masterproduk-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.masterproduk-btn__spinner {
+  animation: spin 1s linear infinite;
+}
+
+.masterproduk-btn-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.masterproduk-btn-icon:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+}
+
+.masterproduk-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface-sunken);
+  border-top: 1px solid var(--color-border);
+}
+
+.masterproduk-pagination__info {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.masterproduk-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.masterproduk-pagination__btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.masterproduk-pagination__btn:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+
+.masterproduk-pagination__btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.masterproduk-pagination__btn--active {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+.masterproduk-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+}
+
+.masterproduk-modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.masterproduk-modal--confirm {
+  max-width: 400px;
+  text-align: center;
+}
+
+.masterproduk-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.masterproduk-modal__title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.masterproduk-modal__close {
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.masterproduk-modal__close:hover {
+  color: var(--color-ink);
+}
+
 /* ── Table Container ─────────────────────────────────────────── */
 
 .ongkir-table-container {
@@ -12634,6 +12837,193 @@ code, pre, .font-mono {
   color: var(--color-ink);
 }
 
+/* ============================================================
+   Tabel Kode Page - Stitch Design Style
+   ============================================================ */
+
+/* ── Buttons ──────────────────────────────────────────────── */
+
+.tabelkode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 10px 20px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: none;
+  white-space: nowrap;
+}
+
+.tabelkode-btn--primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.tabelkode-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.tabelkode-btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+}
+
+.tabelkode-btn--secondary:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border-strong);
+}
+
+.tabelkode-btn--danger {
+  background: var(--color-danger);
+  color: white;
+}
+
+.tabelkode-btn--danger:hover:not(:disabled) {
+  background: #9e3f33;
+}
+
+.tabelkode-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tabelkode-btn__spinner {
+  animation: spin 1s linear infinite;
+}
+
+.tabelkode-btn-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tabelkode-btn-icon:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+}
+
+/* ── Pagination ──────────────────────────────────────────────── */
+
+.tabelkode-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface-sunken);
+  border-top: 1px solid var(--color-border);
+}
+
+.tabelkode-pagination__info {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.tabelkode-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tabelkode-pagination__btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tabelkode-pagination__btn:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+
+.tabelkode-pagination__btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.tabelkode-pagination__btn--active {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+/* ── Modal ──────────────────────────────────────────────────── */
+
+.tabelkode-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+}
+
+.tabelkode-modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.tabelkode-modal--confirm {
+  max-width: 400px;
+  text-align: center;
+}
+
+.tabelkode-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.tabelkode-modal__title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.tabelkode-modal__close {
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.tabelkode-modal__close:hover {
+  color: var(--color-ink);
+}
+
 /* ── Responsive ──────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -12655,3 +13045,297 @@ code, pre, .font-mono {
     gap: var(--space-3);
   }
 }
+
+/* PaketReturView Button CSS */
+.paket-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 10px 20px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: none;
+  white-space: nowrap;
+}
+
+.paket-btn--primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.paket-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.paket-btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+}
+
+.paket-btn--secondary:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border-strong);
+}
+
+.paket-btn--danger {
+  background: var(--color-danger);
+  color: white;
+}
+
+.paket-btn--danger:hover:not(:disabled) {
+  background: #9e3f33;
+}
+
+.paket-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.paket-btn__spinner {
+  animation: spin 1s linear infinite;
+}
+
+.paket-btn-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.paket-btn-icon:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+}
+
+.paket-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface-sunken);
+  border-top: 1px solid var(--color-border);
+}
+
+.paket-pagination__info {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.paket-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.paket-pagination__btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.paket-pagination__btn:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+
+.paket-pagination__btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.paket-pagination__btn--active {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+.paket-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+}
+
+.paket-modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.paket-modal--confirm {
+  max-width: 400px;
+  text-align: center;
+}
+
+.paket-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.paket-modal__title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.paket-modal__close {
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+/* ── DashboardOverview Buttons ───────────────────────────────── */
+.dashboard-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-body);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.dashboard-btn--primary {
+  padding: 12px 24px;
+  background: var(--color-primary);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+}
+
+.dashboard-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.dashboard-btn--primary:disabled {
+  background: var(--color-border-strong);
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.dashboard-btn--secondary {
+  padding: 8px 16px;
+  background: white;
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 36px;
+}
+
+.dashboard-btn--secondary:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.dashboard-btn--ghost {
+  padding: 4px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.dashboard-btn--ghost:hover:not(:disabled) {
+  color: var(--color-primary);
+}
+
+.dashboard-btn--ghost.dashboard-btn--active {
+  background: var(--color-primary);
+  color: white;
+}
+
+.dashboard-btn--ghost:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.dashboard-btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.dashboard-btn-icon:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+}
+
+.dashboard-pagination__btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.dashboard-pagination__btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.dashboard-pagination__btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+

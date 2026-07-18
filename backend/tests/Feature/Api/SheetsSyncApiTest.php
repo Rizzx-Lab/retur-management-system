@@ -73,13 +73,13 @@ class SheetsSyncApiTest extends TestCase
         $worker1 = User::create([
             'name' => "Worker1_{$suffix}",
             'email' => "w1_{$suffix}@test.com",
-            'role' => 'worker_tahap1',
+            'role' => User::ROLE_WORKER,
             'password' => bcrypt('pass'),
         ]);
         $worker2 = User::create([
             'name' => "Worker2_{$suffix}",
             'email' => "w2_{$suffix}@test.com",
-            'role' => 'worker_tahap2',
+            'role' => User::ROLE_WORKER,
             'password' => bcrypt('pass'),
         ]);
 

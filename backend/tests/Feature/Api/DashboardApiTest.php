@@ -295,7 +295,7 @@ class DashboardApiTest extends TestCase
             'name' => 'Test Worker',
             'email' => 'test@example.com',
             'password' => 'password123',
-            'role' => 'worker_tahap1',
+            'role' => User::ROLE_WORKER,
             'phone' => '081234567890',
         ]);
 
@@ -307,7 +307,7 @@ class DashboardApiTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
-            'role' => 'worker_tahap1',
+            'role' => User::ROLE_WORKER,
         ]);
     }
 
@@ -332,7 +332,7 @@ class DashboardApiTest extends TestCase
             'name' => 'Test',
             'email' => 'existing@example.com',
             'password' => 'password123',
-            'role' => 'worker_tahap1',
+            'role' => User::ROLE_WORKER,
         ]);
 
         $response->assertStatus(422)
@@ -341,11 +341,11 @@ class DashboardApiTest extends TestCase
 
     public function test_user_update_works(): void
     {
-        $user = User::factory()->create(['name' => 'Old Name', 'role' => 'worker_tahap1']);
+        $user = User::factory()->create(['name' => 'Old Name', 'role' => User::ROLE_WORKER]);
 
         $response = $this->patchJson("/api/users/{$user->id}", [
             'name' => 'New Name',
-            'role' => 'worker_tahap2',
+            'role' => User::ROLE_WORKER,
         ]);
 
         $response->assertStatus(200)
@@ -354,7 +354,7 @@ class DashboardApiTest extends TestCase
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'name' => 'New Name',
-            'role' => 'worker_tahap2',
+            'role' => User::ROLE_WORKER,
         ]);
     }
 

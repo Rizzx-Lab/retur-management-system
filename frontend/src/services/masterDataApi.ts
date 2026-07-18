@@ -110,7 +110,7 @@ export async function listEkspedisi(params?: { search?: string | number }) {
   return handleResponse<{ success: true; data: import('../types').EnumEkspedisi[] }>(res);
 }
 
-export async function createEkspedisi(data: { nama: string; logo_url?: string; tipe_format?: string; catatan_ocr?: string }) {
+export async function createEkspedisi(data: { nama: string; slug?: string; logo_url?: string; tipe_format?: string; catatan_ocr?: string }) {
   const res = await apiFetch(`${API_BASE}/enums/ekspedisi`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -141,7 +141,7 @@ export async function listJenisShipping(params?: { search?: string | number }) {
   return handleResponse<{ success: true; data: import('../types').EnumJenisShipping[] }>(res);
 }
 
-export async function createJenisShipping(data: { nama: string; deskripsi?: string }) {
+export async function createJenisShipping(data: { nama: string; kode?: string; deskripsi?: string; is_active?: boolean }) {
   const res = await apiFetch(`${API_BASE}/enums/jenis-shipping`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -4,6 +4,10 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import {
+  Plus, Search, Pencil, Trash2, Filter, Download, AlertCircle, SearchX,
+  ChevronLeft, ChevronRight, X, Check, RefreshCw, AlertTriangle, CheckCircle, XCircle, Building2
+} from 'lucide-react';
 import type { MasterHargaOngkir } from '../../types';
 import * as api from '../../services/masterDataApi';
 
@@ -54,14 +58,14 @@ function OngkirEmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="ongkir-empty">
       <div className="ongkir-empty__icon">
-        <span className="material-symbols-outlined">location_city</span>
+        <Building2 size={48} />
       </div>
       <h3 className="ongkir-empty__title">Belum Ada Data Ongkir Kota</h3>
       <p className="ongkir-empty__desc">
         Tambahkan data ongkir untuk kota pertama Anda.
       </p>
       <button className="ongkir-btn ongkir-btn--primary" onClick={onAdd}>
-        <span className="material-symbols-outlined">add</span>
+        <Plus size={18} />
         Tambah Kota
       </button>
     </div>
@@ -170,7 +174,7 @@ export function OngkirKotaView() {
           <h1 className="dash-page-title ongkir-header__title">Ongkir Kota</h1>
         </div>
         <button className="ongkir-btn ongkir-btn--primary" onClick={openCreate}>
-          <span className="material-symbols-outlined">add</span>
+          <Plus size={18} />
           Tambah Kota
         </button>
       </div>
@@ -205,7 +209,7 @@ export function OngkirKotaView() {
       <div className="ongkir-controls">
         <div className="ongkir-controls__left">
           <div className="ongkir-search">
-            <span className="material-symbols-outlined ongkir-search__icon">search</span>
+            <Search size={20} className="ongkir-search__icon" />
             <input
               type="text"
               className="ongkir-search__input"
@@ -220,10 +224,10 @@ export function OngkirKotaView() {
         </div>
         <div className="ongkir-controls__right">
           <button className="ongkir-btn-icon" title="Filter">
-            <span className="material-symbols-outlined">filter_list</span>
+            <Filter size={18} />
           </button>
           <button className="ongkir-btn-icon" title="Export">
-            <span className="material-symbols-outlined">file_download</span>
+            <Download size={18} />
           </button>
         </div>
       </div>
@@ -231,7 +235,7 @@ export function OngkirKotaView() {
       {/* Error State */}
       {error && (
         <div className="ongkir-error">
-          <span className="material-symbols-outlined">error</span>
+          <AlertCircle size={20} />
           <span>{error}</span>
         </div>
       )}
@@ -247,7 +251,7 @@ export function OngkirKotaView() {
           <OngkirEmptyState onAdd={openCreate} />
         ) : rows.length === 0 ? (
           <div className="ongkir-no-results">
-            <span className="material-symbols-outlined">search_off</span>
+            <SearchX size={48} />
             <p>Tidak ada kota yang cocok dengan "{search}"</p>
           </div>
         ) : (
@@ -281,9 +285,7 @@ export function OngkirKotaView() {
                       </td>
                       <td className="ongkir-table__td ongkir-table__td--center">
                         <span className={`ongkir-status-badge ${row.is_active ? 'ongkir-status-badge--active' : 'ongkir-status-badge--inactive'}`}>
-                          <span className="material-symbols-outlined ongkir-status-badge__icon">
-                            {row.is_active ? 'check_circle' : 'cancel'}
-                          </span>
+                          {row.is_active ? <CheckCircle size={14} className="ongkir-status-badge__icon" /> : <XCircle size={14} className="ongkir-status-badge__icon" />}
                           {row.is_active ? 'Aktif' : 'Non-Aktif'}
                         </span>
                       </td>
@@ -294,14 +296,14 @@ export function OngkirKotaView() {
                             onClick={() => openEdit(row)}
                             title="Edit"
                           >
-                            <span className="material-symbols-outlined">edit</span>
+                            <Pencil size={16} />
                           </button>
                           <button
                             className="ongkir-action-btn ongkir-action-btn--delete"
                             onClick={() => setDeleteId(row.id)}
                             title="Hapus"
                           >
-                            <span className="material-symbols-outlined">delete</span>
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       </td>
@@ -322,7 +324,7 @@ export function OngkirKotaView() {
                   disabled={page <= 1}
                   onClick={() => load(page - 1, search)}
                 >
-                  <span className="material-symbols-outlined">chevron_left</span>
+                  <ChevronLeft size={16} />
                 </button>
                 <button className="ongkir-pagination__btn ongkir-pagination__btn--active">{page}</button>
                 <span className="ongkir-pagination__ellipsis">...</span>
@@ -332,7 +334,7 @@ export function OngkirKotaView() {
                   disabled={page >= lastPage}
                   onClick={() => load(page + 1, search)}
                 >
-                  <span className="material-symbols-outlined">chevron_right</span>
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
@@ -349,12 +351,12 @@ export function OngkirKotaView() {
                 {form.id !== null ? 'Edit' : 'Tambah'} Ongkir Kota
               </h2>
               <button className="ongkir-modal__close" onClick={() => setShowForm(false)}>
-                <span className="material-symbols-outlined">close</span>
+                <X size={18} />
               </button>
             </div>
             {formError && (
               <div className="ongkir-error ongkir-error--form">
-                <span className="material-symbols-outlined">error</span>
+                <AlertCircle size={16} />
                 {formError}
               </div>
             )}
@@ -414,13 +416,13 @@ export function OngkirKotaView() {
                 <button type="submit" className="ongkir-btn ongkir-btn--primary" disabled={saving}>
                   {saving ? (
                     <>
-                      <span className="material-symbols-outlined ongkir-btn__spinner">sync</span>
+                      <RefreshCw size={16} className="ongkir-btn__spinner" />
                       Menyimpan...
                     </>
                   ) : (
                     <>
                       Simpan
-                      <span className="material-symbols-outlined">check</span>
+                      <Check size={16} />
                     </>
                   )}
                 </button>
@@ -435,7 +437,7 @@ export function OngkirKotaView() {
         <div className="ongkir-modal-overlay" onClick={() => setDeleteId(null)}>
           <div className="ongkir-modal ongkir-modal--confirm">
             <div className="ongkir-modal__icon ongkir-modal__icon--warning">
-              <span className="material-symbols-outlined">warning</span>
+              <AlertTriangle size={32} />
             </div>
             <h2 className="ongkir-modal__title">Konfirmasi Hapus</h2>
             <p className="ongkir-modal__desc">
@@ -446,7 +448,7 @@ export function OngkirKotaView() {
                 Batal
               </button>
               <button className="ongkir-btn ongkir-btn--danger" onClick={() => handleDelete(deleteId)}>
-                <span className="material-symbols-outlined">delete</span>
+                <Trash2 size={16} />
                 Ya, Hapus
               </button>
             </div>

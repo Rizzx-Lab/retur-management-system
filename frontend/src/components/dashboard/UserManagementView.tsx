@@ -4,12 +4,15 @@
  */
 
 import { useEffect, useState } from 'react';
+import {
+  Users, Shield, Wrench, Search, Pencil, Trash2, ChevronLeft, ChevronRight,
+  X, Check, RefreshCw, AlertTriangle, AlertCircle, Plus, CheckCircle, XCircle
+} from 'lucide-react';
 import type { User, UserRole } from '../../types';
 import * as api from '../../services/userApi';
 
 const ROLES: { value: UserRole; label: string }[] = [
-  { value: 'worker_tahap1', label: 'Worker Tahap 1' },
-  { value: 'worker_tahap2', label: 'Worker Tahap 2' },
+  { value: 'worker', label: 'Worker' },
   { value: 'atasan', label: 'Atasan' },
   { value: 'admin', label: 'Admin' },
 ];
@@ -29,7 +32,7 @@ const blankForm: FormState = {
   name: '',
   email: '',
   password: '',
-  role: 'worker_tahap1',
+  role: 'worker',
   phone: '',
   is_active: true,
 };
@@ -60,10 +63,18 @@ function UserStatCard({
   label: string;
   value: string | number;
 }) {
+  const getIcon = () => {
+    switch (icon) {
+      case 'group': return <Users size={20} />;
+      case 'admin_panel_settings': return <Shield size={20} />;
+      case 'engineering': return <Wrench size={20} />;
+      default: return <Users size={20} />;
+    }
+  };
   return (
     <div className="user-stat-card">
       <div className="user-stat-card__icon">
-        <span className="material-symbols-outlined">{icon}</span>
+        {getIcon()}
       </div>
       <div className="user-stat-card__content">
         <span className="user-stat-card__label">{label}</span>
@@ -78,8 +89,7 @@ function RoleBadge({ role }: { role: UserRole }) {
   const map: Record<UserRole, { bg: string; color: string; label: string }> = {
     atasan: { bg: 'rgba(47, 145, 121, 0.1)', color: 'var(--color-primary)', label: 'Super Admin' },
     admin: { bg: 'rgba(107, 114, 128, 0.1)', color: 'var(--color-ink-muted)', label: 'Admin' },
-    worker_tahap1: { bg: 'rgba(46, 125, 50, 0.1)', color: '#166534', label: 'Staff' },
-    worker_tahap2: { bg: 'rgba(245, 158, 11, 0.1)', color: '#92400e', label: 'Staff Tahap 2' },
+    worker: { bg: 'rgba(46, 125, 50, 0.1)', color: '#166534', label: 'Staff' },
   };
   const s = map[role] ?? { bg: 'rgba(0,0,0,0.05)', color: 'var(--color-ink-muted)', label: role };
   return (
@@ -93,9 +103,7 @@ function RoleBadge({ role }: { role: UserRole }) {
 function StatusBadge({ active }: { active: boolean }) {
   return (
     <span className={`user-status-badge ${active ? 'user-status-badge--active' : 'user-status-badge--inactive'}`}>
-      <span className="material-symbols-outlined user-status-badge__icon">
-        {active ? 'check_circle' : 'cancel'}
-      </span>
+      {active ? <CheckCircle size={14} className="user-status-badge__icon" /> : <XCircle size={14} className="user-status-badge__icon" />}
       {active ? 'AKTIF' : 'NON-AKTIF'}
     </span>
   );
@@ -106,12 +114,12 @@ function UserEmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="user-empty">
       <div className="user-empty__icon">
-        <span className="material-symbols-outlined">group</span>
+        <Users size={48} />
       </div>
       <h3 className="user-empty__title">Belum Ada User</h3>
       <p className="user-empty__desc">Tambahkan user pertama untuk memulai.</p>
       <button className="user-btn user-btn--primary" onClick={onAdd}>
-        <span className="material-symbols-outlined">add</span>
+        <Plus size={18} />
         Tambah User
       </button>
     </div>
@@ -134,8 +142,7 @@ export function UserManagementView() {
 
   // Calculate stats
   const adminCount = users.filter(u => u.role === 'admin' || u.role === 'atasan').length;
-  const staffCount = users.filter(u => u.role === 'worker_tahap1').length;
-  const workerCount = users.filter(u => u.role === 'worker_tahap2').length;
+  const workerCount = users.filter(u => u.role === 'worker').length;
 
   function load(_p = 1) {
     setLoading(true);
@@ -232,7 +239,7 @@ export function UserManagementView() {
           </p>
         </div>
         <button className="user-btn user-btn--primary" onClick={openCreate}>
-          <span className="material-symbols-outlined">add</span>
+          <Plus size={18} />
           Tambah User
         </button>
       </div>
@@ -241,14 +248,13 @@ export function UserManagementView() {
       <div className="user-stats">
         <UserStatCard icon="group" label="Total User" value={total || users.length} />
         <UserStatCard icon="admin_panel_settings" label="Admin" value={adminCount} />
-        <UserStatCard icon="badge" label="Staff" value={staffCount} />
         <UserStatCard icon="engineering" label="Worker" value={workerCount} />
       </div>
 
       {/* Search Bar */}
       <div className="user-search-bar">
         <div className="user-search">
-          <span className="material-symbols-outlined user-search__icon">search</span>
+          <Search size={20} className="user-search__icon" />
           <input
             type="text"
             className="user-search__input"
@@ -262,7 +268,7 @@ export function UserManagementView() {
       {/* Error State */}
       {error && (
         <div className="user-error">
-          <span className="material-symbols-outlined">error</span>
+          <AlertCircle size={20} />
           <span>{error}</span>
         </div>
       )}
@@ -316,7 +322,7 @@ export function UserManagementView() {
                             onClick={() => openEdit(u)}
                             title="Edit"
                           >
-                            <span className="material-symbols-outlined">edit</span>
+                            <Pencil size={16} />
                           </button>
                           {u.is_active && (
                             <button
@@ -324,7 +330,7 @@ export function UserManagementView() {
                               onClick={() => setDeleteId(u.id)}
                               title="Hapus"
                             >
-                              <span className="material-symbols-outlined">delete</span>
+                              <Trash2 size={16} />
                             </button>
                           )}
                         </div>
@@ -346,7 +352,7 @@ export function UserManagementView() {
                   disabled={page <= 1}
                   onClick={() => load(page - 1)}
                 >
-                  <span className="material-symbols-outlined">chevron_left</span>
+                  <ChevronLeft size={16} />
                 </button>
                 <button className="user-pagination__btn user-pagination__btn--active">{page}</button>
                 <span className="user-pagination__ellipsis">...</span>
@@ -356,7 +362,7 @@ export function UserManagementView() {
                   disabled={page >= lastPage}
                   onClick={() => load(page + 1)}
                 >
-                  <span className="material-symbols-outlined">chevron_right</span>
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
@@ -373,12 +379,12 @@ export function UserManagementView() {
                 {form.id !== null ? 'Edit' : 'Tambah'} User
               </h2>
               <button className="user-modal__close" onClick={() => setShowForm(false)}>
-                <span className="material-symbols-outlined">close</span>
+                <X size={18} />
               </button>
             </div>
             {formError && (
               <div className="user-error user-error--form">
-                <span className="material-symbols-outlined">error</span>
+                <AlertCircle size={16} />
                 {formError}
               </div>
             )}
@@ -467,7 +473,7 @@ export function UserManagementView() {
                 <button type="submit" className="user-btn user-btn--primary" disabled={saving}>
                   {saving ? (
                     <>
-                      <span className="material-symbols-outlined user-btn__spinner">sync</span>
+                      <RefreshCw size={16} className="user-btn__spinner" />
                       Menyimpan...
                     </>
                   ) : 'Simpan'}
@@ -483,7 +489,7 @@ export function UserManagementView() {
         <div className="user-modal-overlay" onClick={() => setDeleteId(null)}>
           <div className="user-modal user-modal--confirm">
             <div className="user-modal__icon user-modal__icon--warning">
-              <span className="material-symbols-outlined">warning</span>
+              <AlertTriangle size={32} />
             </div>
             <h2 className="user-modal__title">Nonaktifkan User</h2>
             <p className="user-modal__desc">
@@ -494,7 +500,7 @@ export function UserManagementView() {
                 Batal
               </button>
               <button className="user-btn user-btn--danger" onClick={() => handleDeactivate(deleteId)}>
-                <span className="material-symbols-outlined">check</span>
+                <Check size={16} />
                 Ya, Nonaktifkan
               </button>
             </div>

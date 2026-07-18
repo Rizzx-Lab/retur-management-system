@@ -182,36 +182,13 @@ function DetailModal({ paketId, onClose, navigate }: { paketId: string; onClose:
   const dp = detail?.data_produk ?? [];
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 1000,
-      padding: '16px',
-    }} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div style={{
-        backgroundColor: 'white',
-        borderRadius: '16px',
-        padding: '24px',
-        width: '100%',
-        maxWidth: '720px',
-        maxHeight: '90vh',
-        overflowY: 'auto',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 600, color: 'var(--color-ink)', margin: 0 }}>
+    <div className="paket-modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="paket-modal">
+        <div className="paket-modal__header">
+          <h2 className="paket-modal__title">
             Detail Paket
           </h2>
-          <button onClick={onClose} style={{
-            padding: '4px 8px',
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--color-ink-muted)',
-            cursor: 'pointer',
-          }}>
+          <button className="paket-modal__close" onClick={onClose} aria-label="Tutup">
             <X size={18} />
           </button>
         </div>
@@ -520,7 +497,6 @@ export function PaketReturView() {
           padding: '12px 24px',
           background: 'white',
           borderRadius: '12px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
           border: '1px solid var(--color-border)',
           alignSelf: 'flex-start',
         }}>
@@ -549,7 +525,6 @@ export function PaketReturView() {
         background: 'rgba(255, 255, 255, 0.8)',
         backdropFilter: 'blur(8px)',
         border: '1px solid rgba(191, 201, 195, 0.3)',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         marginBottom: '20px',
         overflow: 'hidden',
       }}>
@@ -791,18 +766,8 @@ export function PaketReturView() {
                 ))}
               </select>
               <button
+                className="paket-btn paket-btn--primary"
                 onClick={() => load(1)}
-                style={{
-                  padding: '10px 16px',
-                  background: 'var(--color-primary)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
               >
                 <Search size={18} />
               </button>
@@ -814,17 +779,8 @@ export function PaketReturView() {
         {hasActiveFilters && (
           <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
             <button
+              className="paket-btn paket-btn--secondary"
               onClick={clearFilters}
-              style={{
-                padding: '6px 16px',
-                background: 'transparent',
-                border: '1px solid var(--color-border)',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: 500,
-                color: 'var(--color-ink-muted)',
-                cursor: 'pointer',
-              }}
             >
               Reset Filter
             </button>
@@ -836,7 +792,6 @@ export function PaketReturView() {
       <div style={{
         background: 'white',
         borderRadius: '16px',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
         border: '1px solid rgba(191, 201, 195, 0.3)',
         overflow: 'hidden',
       }}>
@@ -856,7 +811,7 @@ export function PaketReturView() {
             </p>
           </div>
         ) : (
-          <>
+          <div>
             <div style={{ overflowX: 'auto' }}>
               <table style={{
                 width: '100%',
@@ -1029,19 +984,10 @@ export function PaketReturView() {
                         </td>
                         <td style={{ padding: '16px 24px', verticalAlign: 'middle', textAlign: 'center' }}>
                           <button
+                            className="paket-btn-icon"
                             onClick={() => setDetailId(row.id)}
-                            style={{
-                              padding: '8px',
-                              background: 'transparent',
-                              border: 'none',
-                              borderRadius: '50%',
-                              cursor: 'pointer',
-                              color: 'var(--color-primary)',
-                              transition: 'all 0.15s',
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(47, 145, 121, 0.1)'}
-                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                             title="Lihat detail"
+                            aria-label="Lihat detail paket"
                           >
                             <Eye size={18} />
                           </button>
@@ -1054,33 +1000,15 @@ export function PaketReturView() {
             </div>
 
             {/* Pagination */}
-            <div style={{
-              padding: '16px 24px',
-              borderTop: '1px solid rgba(191, 201, 195, 0.3)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              background: 'var(--color-surface-sunken)',
-            }}>
-              <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: 0 }}>
+            <div className="paket-pagination">
+              <p className="paket-pagination__info">
                 Showing {rows.length} of {total.toLocaleString()} packages
               </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="paket-pagination__controls">
                 <button
+                  className="paket-pagination__btn"
                   onClick={() => load(page - 1)}
                   disabled={page <= 1}
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '8px',
-                    border: '1px solid var(--color-border)',
-                    background: 'white',
-                    cursor: page <= 1 ? 'not-allowed' : 'pointer',
-                    opacity: page <= 1 ? 0.3 : 1,
-                  }}
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -1088,26 +1016,15 @@ export function PaketReturView() {
                   {page} / {lastPage}
                 </span>
                 <button
+                  className="paket-pagination__btn"
                   onClick={() => load(page + 1)}
                   disabled={page >= lastPage}
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '8px',
-                    border: '1px solid var(--color-border)',
-                    background: 'white',
-                    cursor: page >= lastPage ? 'not-allowed' : 'pointer',
-                    opacity: page >= lastPage ? 0.3 : 1,
-                  }}
                 >
                   <ChevronRight size={16} />
                 </button>
               </div>
             </div>
-          </>
+          </div>
         )}
       </div>
 

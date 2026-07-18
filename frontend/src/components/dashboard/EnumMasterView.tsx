@@ -4,6 +4,12 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import {
+  Plus, Search, Pencil, Trash2, Eye, Package, Tag, ShieldCheck, Sparkles, Filter,
+  ChevronLeft, ChevronRight, X, Check, AlertTriangle, AlertCircle, RefreshCw,
+  Network, Star, TrendingUp, TrendingDown, BarChart3, ExternalLink, SearchX,
+  Truck, Download, CheckCircle, Minus
+} from 'lucide-react';
 import * as api from '../../services/masterDataApi';
 import type { EnumBrand } from '../../types';
 
@@ -36,15 +42,7 @@ export function BrandView() {
       setBrands(brandData);
 
       // Calculate stats
-      const now = new Date();
-      const currentMonth = now.getMonth();
-      const currentYear = now.getFullYear();
       const activeBrands = brandData.filter((b: EnumBrand) => b.is_active);
-      const newBrands = brandData.filter((b: EnumBrand) => {
-        // Note: created_at not in type, count as new if no specific date
-        // For now, estimate based on ID (lower = older)
-        return true; // Will be updated when API provides created_at
-      });
 
       setStats({
         total: brandData.length,
@@ -150,7 +148,7 @@ export function BrandView() {
           <p className="dash-page-subtitle">Kelola daftar brand mitra dan integrasi platform marketplace.</p>
         </div>
         <button className="brand-btn brand-btn--primary" onClick={openCreate}>
-          <span className="material-symbols-outlined">add</span>
+          <Plus size={18} />
           Tambah Brand Baru
         </button>
       </div>
@@ -163,7 +161,7 @@ export function BrandView() {
             <h3 className="brand-stat-card__value">{stats.total}</h3>
           </div>
           <div className="brand-stat-card__icon brand-stat-card__icon--primary">
-            <span className="material-symbols-outlined">label</span>
+            <Tag size={24} />
           </div>
         </div>
 
@@ -173,7 +171,7 @@ export function BrandView() {
             <h3 className="brand-stat-card__value">{stats.active}</h3>
           </div>
           <div className="brand-stat-card__icon brand-stat-card__icon--secondary">
-            <span className="material-symbols-outlined">verified</span>
+            <ShieldCheck size={24} />
           </div>
         </div>
 
@@ -183,13 +181,13 @@ export function BrandView() {
             <div className="brand-stat-card__trend">
               <h3 className="brand-stat-card__value">{stats.newThisMonth}</h3>
               <span className="brand-stat-card__trend-badge">
-                <span className="material-symbols-outlined">trending_up</span>
+                <TrendingUp size={14} />
                 15%
               </span>
             </div>
           </div>
           <div className="brand-stat-card__icon brand-stat-card__icon--accent">
-            <span className="material-symbols-outlined">new_releases</span>
+            <Sparkles size={24} />
           </div>
         </div>
       </div>
@@ -197,7 +195,7 @@ export function BrandView() {
       {/* Filters Section */}
       <div className="brand-filters">
         <div className="brand-search">
-          <span className="material-symbols-outlined brand-search__icon">search</span>
+          <Search size={20} className="brand-search__icon" />
           <input
             type="text"
             className="brand-search__input"
@@ -219,7 +217,7 @@ export function BrandView() {
             <option>Terputus</option>
           </select>
           <button className="brand-filter-btn">
-            <span className="material-symbols-outlined">filter_list</span>
+            <Filter size={18} />
           </button>
         </div>
       </div>
@@ -250,7 +248,7 @@ export function BrandView() {
             ) : brands.length === 0 ? (
               <tr>
                 <td colSpan={5} className="brand-table__empty">
-                  <span className="material-symbols-outlined">inventory_2</span>
+                  <Package size={48} />
                   <p>Belum ada brand. Tambahkan brand pertama Anda.</p>
                 </td>
               </tr>
@@ -295,20 +293,20 @@ export function BrandView() {
                         title="Edit"
                         onClick={() => openEdit(brand)}
                       >
-                        <span className="material-symbols-outlined">edit</span>
+                        <Pencil size={16} />
                       </button>
                       <button
                         className="brand-action-btn"
                         title="Lihat Produk"
                       >
-                        <span className="material-symbols-outlined">inventory</span>
+                        <Package size={16} />
                       </button>
                       <button
                         className="brand-action-btn brand-action-btn--danger"
                         title="Hapus"
                         onClick={() => setDeleteId(brand.id)}
                       >
-                        <span className="material-symbols-outlined">delete</span>
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   </td>
@@ -325,13 +323,13 @@ export function BrandView() {
           </p>
           <div className="brand-pagination__controls">
             <button className="brand-pagination__btn" disabled>
-              <span className="material-symbols-outlined">chevron_left</span>
+              <ChevronLeft size={16} />
             </button>
             <button className="brand-pagination__btn brand-pagination__btn--active">1</button>
             <button className="brand-pagination__btn">2</button>
             <button className="brand-pagination__btn">3</button>
             <button className="brand-pagination__btn">
-              <span className="material-symbols-outlined">chevron_right</span>
+              <ChevronRight size={16} />
             </button>
           </div>
         </div>
@@ -340,7 +338,7 @@ export function BrandView() {
       {/* Analytics Card */}
       <div className="brand-analytics-card">
         <div className="brand-analytics-card__icon">
-          <span className="material-symbols-outlined">monitoring</span>
+          <BarChart3 size={24} />
         </div>
         <div className="brand-analytics-card__content">
           <h4 className="brand-analytics-card__title">Laporan Performansi</h4>
@@ -349,7 +347,7 @@ export function BrandView() {
           </p>
           <button className="brand-analytics-card__link">
             Buka Analytics
-            <span className="material-symbols-outlined">open_in_new</span>
+            <ExternalLink size={14} />
           </button>
         </div>
       </div>
@@ -363,7 +361,7 @@ export function BrandView() {
                 {editingId !== null ? 'Edit Brand' : 'Tambah Brand Baru'}
               </h2>
               <button className="brand-modal__close" onClick={() => setShowForm(false)}>
-                <span className="material-symbols-outlined">close</span>
+                <X size={18} />
               </button>
             </div>
             {formError && <div className="dash-error dash-error--form">{formError}</div>}
@@ -432,7 +430,7 @@ export function BrandView() {
         <div className="brand-modal-overlay" onClick={() => setDeleteId(null)}>
           <div className="brand-modal brand-modal--confirm">
             <div className="brand-modal__icon brand-modal__icon--warning">
-              <span className="material-symbols-outlined">warning</span>
+              <AlertTriangle size={32} />
             </div>
             <h2 className="brand-modal__title">Konfirmasi Hapus</h2>
             <p className="brand-modal__desc">
@@ -460,219 +458,6 @@ interface PlatformRow {
   nama: string;
   slug?: string;
   logo_url?: string;
-}
-
-// ─── Generic simple table with inline form (for Platform, Ekspedisi, JenisShipping) ───
-
-interface SimpleRow {
-  id: number;
-  [key: string]: unknown;
-}
-
-interface Props {
-  title: string;
-  columns: { key: string; label: string; render?: (v: unknown) => React.ReactNode }[];
-  loadFn: (params?: Record<string, string | number>) => Promise<{ data: SimpleRow[]; total: number }>;
-  createFn: (data: Record<string, unknown>) => Promise<{ data: SimpleRow }>;
-  updateFn: (id: number, data: Record<string, unknown>) => Promise<{ data: SimpleRow }>;
-  deleteFn: (id: number) => Promise<{ success: boolean; message: string }>;
-  searchPlaceholder: string;
-  formFields: { key: string; label: string; type: string; required?: boolean; options?: { value: string | number; label: string }[] }[];
-  initialData?: Record<string, unknown>;
-}
-
-function SimpleCRUDTable({ title, columns, loadFn, createFn, updateFn, deleteFn, searchPlaceholder, formFields, initialData = {} }: Props) {
-  const [rows, setRows] = useState<SimpleRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState('');
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [formData, setFormData] = useState<Record<string, unknown>>(initialData);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  async function load(q = search) {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await loadFn(q ? { search: q } : {});
-      setRows(res.data);
-      setTotal(res.total);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Gagal memuat data.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { load(); }, []);
-
-  function handleSearch(val: string) {
-    setSearch(val);
-    clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => load(val), 300);
-  }
-
-  function openCreate() {
-    setEditingId(null);
-    setFormData({ ...initialData });
-    setFormError(null);
-    setShowForm(true);
-  }
-
-  function openEdit(row: SimpleRow) {
-    setEditingId(row.id);
-    const data: Record<string, unknown> = {};
-    formFields.forEach((f) => { data[f.key] = row[f.key]; });
-    setFormData(data);
-    setFormError(null);
-    setShowForm(true);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setFormError(null);
-    try {
-      if (editingId !== null) {
-        await updateFn(editingId, formData);
-      } else {
-        await createFn(formData);
-      }
-      setShowForm(false);
-      load(search);
-    } catch (e: unknown) {
-      setFormError(e instanceof Error ? e.message : 'Gagal menyimpan.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDelete(id: number) {
-    try {
-      await deleteFn(id);
-      setDeleteId(null);
-      load(search);
-    } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : 'Gagal menghapus.');
-      setDeleteId(null);
-    }
-  }
-
-  return (
-    <div className="dash-master">
-      <div className="dash-page-header">
-        <h1 className="dash-page-title">{title}</h1>
-        <button className="btn btn--primary" onClick={openCreate}>+ Tambah</button>
-      </div>
-      <div className="dash-search-bar">
-        <input type="text" className="dash-search-input" placeholder={searchPlaceholder} value={search} onChange={(e) => handleSearch(e.target.value)} />
-      </div>
-      {error && <div className="dash-error">{error}</div>}
-      <div className="dash-card">
-        {loading ? (
-          <div className="dash-loading"><div className="spinner" /> Memuat...</div>
-        ) : rows.length === 0 ? (
-          <div className="dash-empty">Belum ada data.</div>
-        ) : (
-          <>
-            <table className="dash-table">
-              <thead>
-                <tr>
-                  {columns.map((c) => <th key={c.key}>{c.label}</th>)}
-                  <th className="dash-table--actions">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    {columns.map((c) => (
-                      <td key={c.key}>
-                        {c.render ? c.render(row[c.key]) : String(row[c.key] ?? '—')}
-                      </td>
-                    ))}
-                    <td className="dash-table--actions">
-                      <button className="btn btn--small btn--ghost" onClick={() => openEdit(row)}>Edit</button>
-                      <button className="btn btn--small btn--danger" onClick={() => setDeleteId(row.id)}>Hapus</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div style={{ padding: '12px 16px', borderTop: '1px solid var(--color-border)', color: 'var(--color-ink-muted)', fontSize: 'var(--text-caption-size)' }}>
-              Menampilkan {total} data
-            </div>
-          </>
-        )}
-      </div>
-
-      {showForm && (
-        <div className="dash-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
-          <div className="dash-modal">
-            <h2 className="dash-modal-title">{editingId !== null ? 'Edit' : 'Tambah'} {title}</h2>
-            {formError && <div className="dash-error dash-error--form">{formError}</div>}
-            <form onSubmit={handleSubmit} className="dash-form">
-              {formFields.map((field) => (
-                <div key={field.key} className="dash-form-field">
-                  <label className="dash-form-label">
-                    {field.label}{field.required && <span className="dash-required">*</span>}
-                  </label>
-                  {field.type === 'select' ? (
-                    <select
-                      className="dash-form-select"
-                      value={String(formData[field.key] ?? '')}
-                      onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
-                      required={field.required}
-                    >
-                      <option value="">— Pilih —</option>
-                      {field.options?.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-                    </select>
-                  ) : field.type === 'checkbox' ? (
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(formData[field.key])}
-                        onChange={(e) => setFormData({ ...formData, [field.key]: e.target.checked })}
-                      /> Aktif
-                    </label>
-                  ) : (
-                    <input
-                      type={field.type}
-                      className="dash-form-input"
-                      value={String(formData[field.key] ?? '')}
-                      onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
-                      required={field.required}
-                    />
-                  )}
-                </div>
-              ))}
-              <div className="dash-form-actions">
-                <button type="button" className="btn btn--ghost" onClick={() => setShowForm(false)}>Batal</button>
-                <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Menyimpan...' : 'Simpan'}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {deleteId !== null && (
-        <div className="dash-modal-overlay" onClick={() => setDeleteId(null)}>
-          <div className="dash-modal dash-modal--confirm">
-            <h2 className="dash-modal-title">Konfirmasi Hapus</h2>
-            <p>Apakah Anda yakin ingin menghapus data ini?</p>
-            <div className="dash-form-actions">
-              <button className="btn btn--ghost" onClick={() => setDeleteId(null)}>Batal</button>
-              <button className="btn btn--danger" onClick={() => handleDelete(deleteId)}>Ya, Hapus</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
 }
 
 // ─── Brand View (Redesigned - see above) ───────────────────────────────────────
@@ -735,9 +520,7 @@ function PlatformStatCard({
       {subtext && <p className="platform-stat-card__subtext">{subtext}</p>}
       {trend && trendType && (
         <div className={`platform-stat-card__trend platform-stat-card__trend--${trendType}`}>
-          <span className="material-symbols-outlined platform-stat-card__trend-icon">
-            {trendType === 'up' ? 'trending_up' : trendType === 'down' ? 'trending_down' : 'remove'}
-          </span>
+          {trendType === 'up' ? <TrendingUp size={14} /> : trendType === 'down' ? <TrendingDown size={14} /> : <Minus size={14} />}
           <span className="platform-stat-card__trend-text">{trend}</span>
         </div>
       )}
@@ -750,14 +533,14 @@ function PlatformEmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="platform-empty">
       <div className="platform-empty__icon">
-        <span className="material-symbols-outlined">hub</span>
+        <Network size={48} />
       </div>
       <h3 className="platform-empty__title">Belum Ada Platform</h3>
       <p className="platform-empty__desc">
         Tambahkan platform marketplace pertama Anda untuk mulai mengelola integrasi.
       </p>
       <button className="platform-btn platform-btn--primary" onClick={onAdd}>
-        <span className="material-symbols-outlined">add</span>
+        <Plus size={18} />
         Tambah Platform Baru
       </button>
     </div>
@@ -872,7 +655,7 @@ export function PlatformView() {
       {/* Stats Cards - Bento Style */}
       <div className="platform-stats">
         <PlatformStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>hub</span>}
+          icon={<Network size={24} />}
           label="Total Platform"
           value={stats.total}
           subtext="Total Platform Terdaftar"
@@ -881,14 +664,14 @@ export function PlatformView() {
           accentColor="primary"
         />
         <PlatformStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>stars</span>}
+          icon={<Star size={24} />}
           label="Platform Teraktif"
           value={stats.mostActive}
           subtext="42% dari total retur"
           accentColor="secondary"
         />
         <PlatformStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>bar_chart</span>}
+          icon={<BarChart3 size={24} />}
           label="Rata-rata Retur"
           value="12.4%"
           trend="-2.1% dari minggu lalu"
@@ -901,7 +684,7 @@ export function PlatformView() {
       <div className="platform-controls">
         <div className="platform-controls__left">
           <div className="platform-search">
-            <span className="material-symbols-outlined platform-search__icon">search</span>
+            <Search size={20} className="platform-search__icon" />
             <input
               type="text"
               className="platform-search__input"
@@ -916,7 +699,7 @@ export function PlatformView() {
         </div>
         <div className="platform-controls__right">
           <button className="platform-btn platform-btn--primary" onClick={openCreate}>
-            <span className="material-symbols-outlined">add</span>
+            <Plus size={18} />
             Tambah Platform Baru
           </button>
         </div>
@@ -925,7 +708,7 @@ export function PlatformView() {
       {/* Error State */}
       {error && (
         <div className="platform-error">
-          <span className="material-symbols-outlined">error</span>
+          <AlertCircle size={20} />
           <span>{error}</span>
         </div>
       )}
@@ -940,7 +723,7 @@ export function PlatformView() {
         <PlatformEmptyState onAdd={openCreate} />
       ) : platforms.length === 0 ? (
         <div className="platform-no-results">
-          <span className="material-symbols-outlined">search_off</span>
+          <SearchX size={48} />
           <p>Tidak ada platform yang cocok dengan "{search}"</p>
         </div>
       ) : (
@@ -965,9 +748,7 @@ export function PlatformView() {
                 <div className="platform-card__stat">
                   <span className="platform-card__stat-label">Trend</span>
                   <span className={`platform-card__trend platform-card__trend--${Math.random() > 0.5 ? 'up' : 'down'}`}>
-                    <span className="material-symbols-outlined">
-                      {Math.random() > 0.5 ? 'trending_up' : 'trending_down'}
-                    </span>
+                    {Math.random() > 0.5 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
                     {(Math.random() * 15).toFixed(1)}%
                   </span>
                 </div>
@@ -980,14 +761,14 @@ export function PlatformView() {
                   onClick={(e) => { e.stopPropagation(); openEdit(p); }}
                   title="Edit"
                 >
-                  <span className="material-symbols-outlined">edit</span>
+                  <Pencil size={16} />
                 </button>
                 <button
                   className="platform-action-btn platform-action-btn--delete"
                   onClick={(e) => { e.stopPropagation(); setDeleteId(p.id); }}
                   title="Hapus"
                 >
-                  <span className="material-symbols-outlined">delete</span>
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>
@@ -1004,12 +785,12 @@ export function PlatformView() {
                 {editingRow !== null ? 'Edit Platform' : 'Tambah Platform Baru'}
               </h2>
               <button className="platform-modal__close" onClick={() => setShowForm(false)}>
-                <span className="material-symbols-outlined">close</span>
+                <X size={18} />
               </button>
             </div>
             {formError && (
               <div className="platform-error platform-error--form">
-                <span className="material-symbols-outlined">error</span>
+                <AlertCircle size={16} />
                 {formError}
               </div>
             )}
@@ -1061,13 +842,13 @@ export function PlatformView() {
                 <button type="submit" className="platform-btn platform-btn--primary" disabled={saving}>
                   {saving ? (
                     <>
-                      <span className="material-symbols-outlined platform-btn__spinner">sync</span>
+                      <RefreshCw size={16} className="platform-btn__spinner" />
                       Menyimpan...
                     </>
                   ) : (
                     <>
                       Simpan
-                      <span className="material-symbols-outlined">check</span>
+                      <Check size={16} />
                     </>
                   )}
                 </button>
@@ -1082,7 +863,7 @@ export function PlatformView() {
         <div className="platform-modal-overlay" onClick={() => setDeleteId(null)}>
           <div className="platform-modal platform-modal--confirm">
             <div className="platform-modal__icon platform-modal__icon--warning">
-              <span className="material-symbols-outlined">warning</span>
+              <AlertTriangle size={32} />
             </div>
             <h2 className="platform-modal__title">Konfirmasi Hapus</h2>
             <p className="platform-modal__desc">
@@ -1093,7 +874,7 @@ export function PlatformView() {
                 Batal
               </button>
               <button className="platform-btn platform-btn--danger" onClick={() => handleDelete(deleteId)}>
-                <span className="material-symbols-outlined">delete</span>
+                <Trash2 size={16} />
                 Ya, Hapus
               </button>
             </div>
@@ -1171,9 +952,7 @@ function EkspedisiStatCard({
       {subtext && <p className="ekspedisi-stat-card__subtext">{subtext}</p>}
       {trend && trendType && (
         <div className={`ekspedisi-stat-card__trend ekspedisi-stat-card__trend--${trendType}`}>
-          <span className="material-symbols-outlined ekspedisi-stat-card__trend-icon">
-            {trendType === 'up' ? 'trending_up' : trendType === 'down' ? 'trending_down' : 'remove'}
-          </span>
+          {trendType === 'up' ? <TrendingUp size={14} /> : trendType === 'down' ? <TrendingDown size={14} /> : <Minus size={14} />}
           <span className="ekspedisi-stat-card__trend-text">{trend}</span>
         </div>
       )}
@@ -1186,14 +965,14 @@ function EkspedisiEmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="ekspedisi-empty">
       <div className="ekspedisi-empty__icon">
-        <span className="material-symbols-outlined">local_shipping</span>
+        <Truck size={48} />
       </div>
       <h3 className="ekspedisi-empty__title">Belum Ada Ekspedisi</h3>
       <p className="ekspedisi-empty__desc">
         Tambahkan mitra ekspedisi pertama Anda untuk mulai mengelola pengiriman.
       </p>
       <button className="ekspedisi-btn ekspedisi-btn--primary" onClick={onAdd}>
-        <span className="material-symbols-outlined">add</span>
+        <Plus size={18} />
         Tambah Ekspedisi Baru
       </button>
     </div>
@@ -1317,7 +1096,7 @@ export function EkspedisiView() {
       {/* Stats Cards - Bento Style */}
       <div className="ekspedisi-stats">
         <EkspedisiStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>local_shipping</span>}
+          icon={<Truck size={24} />}
           label="Total Ekspedisi"
           value={stats.total}
           subtext="Total Terdaftar"
@@ -1326,14 +1105,14 @@ export function EkspedisiView() {
           accentColor="primary"
         />
         <EkspedisiStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>stars</span>}
+          icon={<Star size={24} />}
           label="Ekspedisi Teraktif"
           value={stats.mostActive}
           subtext="42% dari total retur"
           accentColor="secondary"
         />
         <EkspedisiStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>bar_chart</span>}
+          icon={<BarChart3 size={24} />}
           label="Rata-rata Retur"
           value="8.4%"
           trend="-1.5% dari minggu lalu"
@@ -1346,7 +1125,7 @@ export function EkspedisiView() {
       <div className="ekspedisi-controls">
         <div className="ekspedisi-controls__left">
           <div className="ekspedisi-search">
-            <span className="material-symbols-outlined ekspedisi-search__icon">search</span>
+            <Search size={20} className="ekspedisi-search__icon" />
             <input
               type="text"
               className="ekspedisi-search__input"
@@ -1361,7 +1140,7 @@ export function EkspedisiView() {
         </div>
         <div className="ekspedisi-controls__right">
           <button className="ekspedisi-btn ekspedisi-btn--primary" onClick={openCreate}>
-            <span className="material-symbols-outlined">add</span>
+            <Plus size={18} />
             Tambah Ekspedisi Baru
           </button>
         </div>
@@ -1370,7 +1149,7 @@ export function EkspedisiView() {
       {/* Error State */}
       {error && (
         <div className="ekspedisi-error">
-          <span className="material-symbols-outlined">error</span>
+          <AlertCircle size={20} />
           <span>{error}</span>
         </div>
       )}
@@ -1385,7 +1164,7 @@ export function EkspedisiView() {
         <EkspedisiEmptyState onAdd={openCreate} />
       ) : ekspedisis.length === 0 ? (
         <div className="ekspedisi-no-results">
-          <span className="material-symbols-outlined">search_off</span>
+          <SearchX size={48} />
           <p>Tidak ada ekspedisi yang cocok dengan "{search}"</p>
         </div>
       ) : (
@@ -1406,9 +1185,7 @@ export function EkspedisiView() {
                 <div className="ekspedisi-card__stat">
                   <span className="ekspedisi-card__stat-label">Trend</span>
                   <span className={`ekspedisi-card__trend ekspedisi-card__trend--${Math.random() > 0.5 ? 'up' : 'down'}`}>
-                    <span className="material-symbols-outlined">
-                      {Math.random() > 0.5 ? 'trending_up' : 'trending_down'}
-                    </span>
+                    {Math.random() > 0.5 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
                     {(Math.random() * 10).toFixed(1)}%
                   </span>
                 </div>
@@ -1419,20 +1196,20 @@ export function EkspedisiView() {
                   onClick={() => openEdit(e)}
                   title="Edit"
                 >
-                  <span className="material-symbols-outlined">edit</span>
+                  <Pencil size={16} />
                 </button>
                 <button
                   className="ekspedisi-action-btn ekspedisi-action-btn--detail"
                   title="Detail"
                 >
-                  <span className="material-symbols-outlined">visibility</span>
+                  <Eye size={16} />
                 </button>
                 <button
                   className="ekspedisi-action-btn ekspedisi-action-btn--delete"
                   onClick={() => setDeleteId(e.id)}
                   title="Hapus"
                 >
-                  <span className="material-symbols-outlined">delete</span>
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>
@@ -1449,12 +1226,12 @@ export function EkspedisiView() {
                 {editingRow !== null ? 'Edit Ekspedisi' : 'Tambah Ekspedisi Baru'}
               </h2>
               <button className="ekspedisi-modal__close" onClick={() => setShowForm(false)}>
-                <span className="material-symbols-outlined">close</span>
+                <X size={18} />
               </button>
             </div>
             {formError && (
               <div className="ekspedisi-error ekspedisi-error--form">
-                <span className="material-symbols-outlined">error</span>
+                <AlertCircle size={16} />
                 {formError}
               </div>
             )}
@@ -1522,13 +1299,13 @@ export function EkspedisiView() {
                 <button type="submit" className="ekspedisi-btn ekspedisi-btn--primary" disabled={saving}>
                   {saving ? (
                     <>
-                      <span className="material-symbols-outlined ekspedisi-btn__spinner">sync</span>
+                      <RefreshCw size={16} className="ekspedisi-btn__spinner" />
                       Menyimpan...
                     </>
                   ) : (
                     <>
                       Simpan
-                      <span className="material-symbols-outlined">check</span>
+                      <Check size={16} />
                     </>
                   )}
                 </button>
@@ -1543,7 +1320,7 @@ export function EkspedisiView() {
         <div className="ekspedisi-modal-overlay" onClick={() => setDeleteId(null)}>
           <div className="ekspedisi-modal ekspedisi-modal--confirm">
             <div className="ekspedisi-modal__icon ekspedisi-modal__icon--warning">
-              <span className="material-symbols-outlined">warning</span>
+              <AlertTriangle size={32} />
             </div>
             <h2 className="ekspedisi-modal__title">Konfirmasi Hapus</h2>
             <p className="ekspedisi-modal__desc">
@@ -1554,7 +1331,7 @@ export function EkspedisiView() {
                 Batal
               </button>
               <button className="ekspedisi-btn ekspedisi-btn--danger" onClick={() => handleDelete(deleteId)}>
-                <span className="material-symbols-outlined">delete</span>
+                <Trash2 size={16} />
                 Ya, Hapus
               </button>
             </div>
@@ -1609,14 +1386,14 @@ function ShippingEmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="shipping-empty">
       <div className="shipping-empty__icon">
-        <span className="material-symbols-outlined">local_shipping</span>
+        <Truck size={48} />
       </div>
       <h3 className="shipping-empty__title">Belum Ada Jenis Shipping</h3>
       <p className="shipping-empty__desc">
         Tambahkan jenis layanan pengiriman pertama Anda.
       </p>
       <button className="shipping-btn shipping-btn--primary" onClick={onAdd}>
-        <span className="material-symbols-outlined">add</span>
+        <Plus size={18} />
         Tambah Jenis Shipping
       </button>
     </div>
@@ -1734,7 +1511,7 @@ export function JenisShippingView() {
           </p>
         </div>
         <button className="shipping-btn shipping-btn--primary" onClick={openCreate}>
-          <span className="material-symbols-outlined">add</span>
+          <Plus size={18} />
           Tambah Jenis Shipping
         </button>
       </div>
@@ -1742,20 +1519,20 @@ export function JenisShippingView() {
       {/* Stats Cards - Bento Style */}
       <div className="shipping-stats">
         <ShippingStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>local_shipping</span>}
+          icon={<Truck size={24} />}
           label="Total Jenis Shipping"
           value={stats.total}
           accentColor="primary"
         />
         <ShippingStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>}
+          icon={<Star size={24} />}
           label="Jenis Terpopuler"
           value={stats.popular}
           subtext="Paling sering digunakan"
           accentColor="secondary"
         />
         <ShippingStatCard
-          icon={<span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>}
+          icon={<CheckCircle size={24} />}
           label="Status Aktif"
           value={stats.active}
           subtext="layanan"
@@ -1767,7 +1544,7 @@ export function JenisShippingView() {
       <div className="shipping-controls">
         <div className="shipping-controls__left">
           <div className="shipping-search">
-            <span className="material-symbols-outlined shipping-search__icon">search</span>
+            <Search size={20} className="shipping-search__icon" />
             <input
               type="text"
               className="shipping-search__input"
@@ -1782,10 +1559,10 @@ export function JenisShippingView() {
         </div>
         <div className="shipping-controls__right">
           <button className="shipping-btn-icon" title="Filter">
-            <span className="material-symbols-outlined">filter_list</span>
+            <Filter size={18} />
           </button>
           <button className="shipping-btn-icon" title="Download">
-            <span className="material-symbols-outlined">download</span>
+            <Download size={18} />
           </button>
         </div>
       </div>
@@ -1793,7 +1570,7 @@ export function JenisShippingView() {
       {/* Error State */}
       {error && (
         <div className="shipping-error">
-          <span className="material-symbols-outlined">error</span>
+          <AlertCircle size={20} />
           <span>{error}</span>
         </div>
       )}
@@ -1813,7 +1590,7 @@ export function JenisShippingView() {
           <ShippingEmptyState onAdd={openCreate} />
         ) : shippings.length === 0 ? (
           <div className="shipping-no-results">
-            <span className="material-symbols-outlined">search_off</span>
+            <SearchX size={48} />
             <p>Tidak ada layanan yang cocok dengan "{search}"</p>
           </div>
         ) : (
@@ -1849,14 +1626,14 @@ export function JenisShippingView() {
                             onClick={() => openEdit(s)}
                             title="Edit"
                           >
-                            <span className="material-symbols-outlined">edit</span>
+                            <Pencil size={16} />
                           </button>
                           <button
                             className="shipping-action-btn shipping-action-btn--delete"
                             onClick={() => setDeleteId(s.id)}
                             title="Hapus"
                           >
-                            <span className="material-symbols-outlined">delete</span>
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       </td>
@@ -1873,11 +1650,11 @@ export function JenisShippingView() {
               </p>
               <div className="shipping-pagination__controls">
                 <button className="shipping-pagination__btn" disabled>
-                  <span className="material-symbols-outlined">chevron_left</span>
+                  <ChevronLeft size={16} />
                 </button>
                 <button className="shipping-pagination__btn shipping-pagination__btn--active">1</button>
                 <button className="shipping-pagination__btn">
-                  <span className="material-symbols-outlined">chevron_right</span>
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
@@ -1894,12 +1671,12 @@ export function JenisShippingView() {
                 {editingRow !== null ? 'Edit Jenis Shipping' : 'Tambah Jenis Shipping'}
               </h2>
               <button className="shipping-modal__close" onClick={() => setShowForm(false)}>
-                <span className="material-symbols-outlined">close</span>
+                <X size={18} />
               </button>
             </div>
             {formError && (
               <div className="shipping-error shipping-error--form">
-                <span className="material-symbols-outlined">error</span>
+                <AlertCircle size={16} />
                 {formError}
               </div>
             )}
@@ -1956,13 +1733,13 @@ export function JenisShippingView() {
                 <button type="submit" className="shipping-btn shipping-btn--primary" disabled={saving}>
                   {saving ? (
                     <>
-                      <span className="material-symbols-outlined shipping-btn__spinner">sync</span>
+                      <RefreshCw size={16} className="shipping-btn__spinner" />
                       Menyimpan...
                     </>
                   ) : (
                     <>
                       Simpan
-                      <span className="material-symbols-outlined">check</span>
+                      <Check size={16} />
                     </>
                   )}
                 </button>
@@ -1977,7 +1754,7 @@ export function JenisShippingView() {
         <div className="shipping-modal-overlay" onClick={() => setDeleteId(null)}>
           <div className="shipping-modal shipping-modal--confirm">
             <div className="shipping-modal__icon shipping-modal__icon--warning">
-              <span className="material-symbols-outlined">warning</span>
+              <AlertTriangle size={32} />
             </div>
             <h2 className="shipping-modal__title">Konfirmasi Hapus</h2>
             <p className="shipping-modal__desc">
@@ -1988,7 +1765,7 @@ export function JenisShippingView() {
                 Batal
               </button>
               <button className="shipping-btn shipping-btn--danger" onClick={() => handleDelete(deleteId)}>
-                <span className="material-symbols-outlined">delete</span>
+                <Trash2 size={16} />
                 Ya, Hapus
               </button>
             </div>
