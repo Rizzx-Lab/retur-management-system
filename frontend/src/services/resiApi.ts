@@ -76,8 +76,8 @@ export async function scanResi(imageFile: File): Promise<ScanResponse> {
 
   try {
     const response = await api.post<ScanResponse>('/resi/scan', formData, {
-      // axios otomatis set Content-Type: multipart/form-data dengan boundary
-      // saat body adalah FormData -- JANGAN set Content-Type manual
+      // axios auto-sets Content-Type: multipart/form-data; boundary=... when body is FormData
+      // (the request interceptor in index.ts removes any stale default Content-Type first)
       headers: { 'Accept': 'application/json' },
     });
     return response.data;
