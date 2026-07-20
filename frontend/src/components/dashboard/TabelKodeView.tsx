@@ -212,11 +212,11 @@ export function TabelKodeView() {
   // ─── RENDER ──────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div style={{ padding: '24px', width: '100%' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '32px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: 600, color: 'var(--color-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '30px', fontWeight: 700, color: 'var(--color-primary)', margin: 0, letterSpacing: '-0.01em' }}>
             Tabel Kode
           </h2>
           <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: '4px 0 0' }}>
@@ -393,6 +393,13 @@ export function TabelKodeView() {
           <div style={{ fontSize: '12px', color: 'var(--color-ink-muted)' }}>
             Total: <strong style={{ color: 'var(--color-primary)' }}>{total.toLocaleString()}</strong> entri
           </div>
+          <button
+            className="tabelkode-btn tabelkode-btn--primary"
+            onClick={openCreate}
+          >
+            <Plus size={18} />
+            Tambah
+          </button>
         </div>
 
         {/* Loading / Error / Table */}

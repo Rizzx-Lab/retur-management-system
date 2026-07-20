@@ -147,10 +147,6 @@ export function BrandView() {
           <h1 className="dash-page-title">Manajemen Brand</h1>
           <p className="dash-page-subtitle">Kelola daftar brand mitra dan integrasi platform marketplace.</p>
         </div>
-        <button className="brand-btn brand-btn--primary" onClick={openCreate}>
-          <Plus size={18} />
-          Tambah Brand Baru
-        </button>
       </div>
 
       {/* Stats Row - Bento Style */}
@@ -192,41 +188,70 @@ export function BrandView() {
         </div>
       </div>
 
-      {/* Filters Section */}
-      <div className="brand-filters">
-        <div className="brand-search">
-          <Search size={20} className="brand-search__icon" />
-          <input
-            type="text"
-            className="brand-search__input"
-            placeholder="Cari nama brand atau kategori..."
-            value={search}
-            onChange={(e) => handleSearch(e.target.value)}
-          />
-        </div>
-        <div className="brand-filters__actions">
-          <select className="brand-select">
-            <option>Semua Kategori</option>
-            <option>Food &amp; Beverage</option>
-            <option>Apparel</option>
-            <option>Lifestyle</option>
-          </select>
-          <select className="brand-select">
-            <option>Status Integrasi</option>
-            <option>Terhubung</option>
-            <option>Terputus</option>
-          </select>
-          <button className="brand-filter-btn">
-            <Filter size={18} />
-          </button>
-        </div>
-      </div>
-
-      {/* Error State */}
-      {error && <div className="dash-error">{error}</div>}
-
-      {/* Data Table Section */}
+      {/* Table Container - Controls INSIDE like MasterProduk */}
       <div className="brand-table-container">
+        {/* Controls Bar - INSIDE table container */}
+        <div style={{
+          padding: '16px',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          background: 'var(--color-surface-sunken)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
+              Master Data Brand
+            </h4>
+            <span style={{
+              background: 'rgba(47, 145, 121, 0.1)',
+              color: 'var(--color-primary)',
+              padding: '2px 10px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}>
+              {brands.length} Total
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <button className="brand-btn-icon" title="Filter">
+              <Filter size={18} />
+            </button>
+            <div style={{ position: 'relative' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '256px',
+                  outline: 'none',
+                  background: 'white',
+                }}
+                placeholder="Search brand..."
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+            </div>
+            <button className="brand-btn brand-btn--primary" onClick={openCreate}>
+              <Plus size={18} />
+              Tambah
+            </button>
+          </div>
+        </div>
+
+        {/* Error State */}
+        {error && (
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-danger)' }}>
+            {error}
+          </div>
+        )}
+
         <table className="brand-table">
           <thead className="brand-table__header">
             <tr>
@@ -680,55 +705,88 @@ export function PlatformView() {
         />
       </div>
 
-      {/* Search and Controls */}
-      <div className="platform-controls">
-        <div className="platform-controls__left">
-          <div className="platform-search">
-            <Search size={20} className="platform-search__icon" />
-            <input
-              type="text"
-              className="platform-search__input"
-              placeholder="Cari platform atau toko..."
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-            />
+      {/* Table Container - Controls INSIDE like MasterProduk */}
+      <div className="platform-list-container" style={{
+        background: 'white',
+        borderRadius: '12px',
+        border: '1px solid var(--color-border)',
+        overflow: 'hidden',
+      }}>
+        {/* Controls Bar - INSIDE container */}
+        <div style={{
+          padding: '16px',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          background: 'var(--color-surface-sunken)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
+              Master Data Platform
+            </h4>
+            <span style={{
+              background: 'rgba(47, 145, 121, 0.1)',
+              color: 'var(--color-primary)',
+              padding: '2px 10px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}>
+              {platforms.length} Total
+            </span>
           </div>
-          <div className="platform-controls__info">
-            Menampilkan <span className="platform-controls__count">{platforms.length}</span> Platform Marketplace
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '256px',
+                  outline: 'none',
+                  background: 'white',
+                }}
+                placeholder="Cari platform..."
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+            </div>
+            <button className="platform-btn platform-btn--primary" onClick={openCreate}>
+              <Plus size={18} />
+              Tambah
+            </button>
           </div>
         </div>
-        <div className="platform-controls__right">
-          <button className="platform-btn platform-btn--primary" onClick={openCreate}>
-            <Plus size={18} />
-            Tambah Platform Baru
-          </button>
-        </div>
-      </div>
 
-      {/* Error State */}
-      {error && (
-        <div className="platform-error">
-          <AlertCircle size={20} />
-          <span>{error}</span>
-        </div>
-      )}
+        {/* Error State */}
+        {error && (
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-danger)' }}>
+            {error}
+          </div>
+        )}
 
-      {/* Loading State */}
-      {loading ? (
-        <div className="platform-loading">
-          <div className="spinner" />
-          <span>Memuat data platform...</span>
-        </div>
-      ) : platforms.length === 0 && !search ? (
-        <PlatformEmptyState onAdd={openCreate} />
-      ) : platforms.length === 0 ? (
-        <div className="platform-no-results">
-          <SearchX size={48} />
-          <p>Tidak ada platform yang cocok dengan "{search}"</p>
-        </div>
-      ) : (
-        /* Platform List */
-        <div className="platform-list">
+        {/* Loading State */}
+        {loading ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px', gap: '12px', color: 'var(--color-ink-muted)' }}>
+            <div className="spinner" />
+            <span>Memuat data platform...</span>
+          </div>
+        ) : platforms.length === 0 && !search ? (
+          <PlatformEmptyState onAdd={openCreate} />
+        ) : platforms.length === 0 ? (
+          <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
+            <SearchX size={48} />
+            <p>Tidak ada platform yang cocok dengan "{search}"</p>
+          </div>
+        ) : (
+          /* Platform List */
+          <div className="platform-list">
           {platforms.map((p) => (
             <div
               key={p.id}
@@ -774,7 +832,8 @@ export function PlatformView() {
             </div>
           ))}
         </div>
-      )}
+        )}
+      </div>
 
       {/* Add/Edit Form Modal */}
       {showForm && (
@@ -1121,101 +1180,135 @@ export function EkspedisiView() {
         />
       </div>
 
-      {/* Search and Controls */}
-      <div className="ekspedisi-controls">
-        <div className="ekspedisi-controls__left">
-          <div className="ekspedisi-search">
-            <Search size={20} className="ekspedisi-search__icon" />
-            <input
-              type="text"
-              className="ekspedisi-search__input"
-              placeholder="Cari ekspedisi atau kurir..."
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-            />
+      {/* Table Container - Controls INSIDE like MasterProduk */}
+      <div className="ekspedisi-list-container" style={{
+        background: 'white',
+        borderRadius: '12px',
+        border: '1px solid var(--color-border)',
+        overflow: 'hidden',
+      }}>
+        {/* Controls Bar - INSIDE container */}
+        <div style={{
+          padding: '16px',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          background: 'var(--color-surface-sunken)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
+              Master Data Ekspedisi
+            </h4>
+            <span style={{
+              background: 'rgba(47, 145, 121, 0.1)',
+              color: 'var(--color-primary)',
+              padding: '2px 10px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}>
+              {ekspedisis.length} Total
+            </span>
           </div>
-          <div className="ekspedisi-controls__info">
-            Menampilkan <span className="ekspedisi-controls__count">{ekspedisis.length}</span> Mitra Ekspedisi
-          </div>
-        </div>
-        <div className="ekspedisi-controls__right">
-          <button className="ekspedisi-btn ekspedisi-btn--primary" onClick={openCreate}>
-            <Plus size={18} />
-            Tambah Ekspedisi Baru
-          </button>
-        </div>
-      </div>
-
-      {/* Error State */}
-      {error && (
-        <div className="ekspedisi-error">
-          <AlertCircle size={20} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Loading State */}
-      {loading ? (
-        <div className="ekspedisi-loading">
-          <div className="spinner" />
-          <span>Memuat data ekspedisi...</span>
-        </div>
-      ) : ekspedisis.length === 0 && !search ? (
-        <EkspedisiEmptyState onAdd={openCreate} />
-      ) : ekspedisis.length === 0 ? (
-        <div className="ekspedisi-no-results">
-          <SearchX size={48} />
-          <p>Tidak ada ekspedisi yang cocok dengan "{search}"</p>
-        </div>
-      ) : (
-        /* Ekspedisi List */
-        <div className="ekspedisi-list">
-          {ekspedisis.map((e) => (
-            <div key={e.id} className="ekspedisi-card">
-              <EkspedisiCardLogo logoUrl={e.logo_url} nama={e.nama} />
-              <div className="ekspedisi-card__info">
-                <h4 className="ekspedisi-card__name">{e.nama}</h4>
-                <p className="ekspedisi-card__slug">{e.tipe_format || `ID: ${e.id}`}</p>
-              </div>
-              <div className="ekspedisi-card__stats">
-                <div className="ekspedisi-card__stat">
-                  <span className="ekspedisi-card__stat-label">Total Retur</span>
-                  <span className="ekspedisi-card__stat-value">{Math.floor(Math.random() * 1500 + 100)}</span>
-                </div>
-                <div className="ekspedisi-card__stat">
-                  <span className="ekspedisi-card__stat-label">Trend</span>
-                  <span className={`ekspedisi-card__trend ekspedisi-card__trend--${Math.random() > 0.5 ? 'up' : 'down'}`}>
-                    {Math.random() > 0.5 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-                    {(Math.random() * 10).toFixed(1)}%
-                  </span>
-                </div>
-              </div>
-              <div className="ekspedisi-card__actions">
-                <button
-                  className="ekspedisi-action-btn ekspedisi-action-btn--edit"
-                  onClick={() => openEdit(e)}
-                  title="Edit"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  className="ekspedisi-action-btn ekspedisi-action-btn--detail"
-                  title="Detail"
-                >
-                  <Eye size={16} />
-                </button>
-                <button
-                  className="ekspedisi-action-btn ekspedisi-action-btn--delete"
-                  onClick={() => setDeleteId(e.id)}
-                  title="Hapus"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '256px',
+                  outline: 'none',
+                  background: 'white',
+                }}
+                placeholder="Cari ekspedisi..."
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
             </div>
-          ))}
+            <button className="ekspedisi-btn ekspedisi-btn--primary" onClick={openCreate}>
+              <Plus size={18} />
+              Tambah
+            </button>
+          </div>
         </div>
-      )}
+
+        {/* Error State */}
+        {error && (
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-danger)' }}>
+            {error}
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px', gap: '12px', color: 'var(--color-ink-muted)' }}>
+            <div className="spinner" />
+            <span>Memuat data ekspedisi...</span>
+          </div>
+        ) : ekspedisis.length === 0 && !search ? (
+          <EkspedisiEmptyState onAdd={openCreate} />
+        ) : ekspedisis.length === 0 ? (
+          <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
+            <SearchX size={48} />
+            <p>Tidak ada ekspedisi yang cocok dengan "{search}"</p>
+          </div>
+        ) : (
+          /* Ekspedisi List */
+          <div className="ekspedisi-list">
+            {ekspedisis.map((e) => (
+              <div key={e.id} className="ekspedisi-card">
+                <EkspedisiCardLogo logoUrl={e.logo_url} nama={e.nama} />
+                <div className="ekspedisi-card__info">
+                  <h4 className="ekspedisi-card__name">{e.nama}</h4>
+                  <p className="ekspedisi-card__slug">{e.tipe_format || `ID: ${e.id}`}</p>
+                </div>
+                <div className="ekspedisi-card__stats">
+                  <div className="ekspedisi-card__stat">
+                    <span className="ekspedisi-card__stat-label">Total Retur</span>
+                    <span className="ekspedisi-card__stat-value">{Math.floor(Math.random() * 1500 + 100)}</span>
+                  </div>
+                  <div className="ekspedisi-card__stat">
+                    <span className="ekspedisi-card__stat-label">Trend</span>
+                    <span className={`ekspedisi-card__trend ekspedisi-card__trend--${Math.random() > 0.5 ? 'up' : 'down'}`}>
+                      {Math.random() > 0.5 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                      {(Math.random() * 10).toFixed(1)}%
+                    </span>
+                  </div>
+                </div>
+                <div className="ekspedisi-card__actions">
+                  <button
+                    className="ekspedisi-action-btn ekspedisi-action-btn--edit"
+                    onClick={() => openEdit(e)}
+                    title="Edit"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    className="ekspedisi-action-btn ekspedisi-action-btn--detail"
+                    title="Detail"
+                  >
+                    <Eye size={16} />
+                  </button>
+                  <button
+                    className="ekspedisi-action-btn ekspedisi-action-btn--delete"
+                    onClick={() => setDeleteId(e.id)}
+                    title="Hapus"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Add/Edit Form Modal */}
       {showForm && (
@@ -1510,10 +1603,6 @@ export function JenisShippingView() {
             Kelola master data jenis layanan pengiriman untuk standarisasi data operasional.
           </p>
         </div>
-        <button className="shipping-btn shipping-btn--primary" onClick={openCreate}>
-          <Plus size={18} />
-          Tambah Jenis Shipping
-        </button>
       </div>
 
       {/* Stats Cards - Bento Style */}
@@ -1540,56 +1629,80 @@ export function JenisShippingView() {
         />
       </div>
 
-      {/* Search and Controls */}
-      <div className="shipping-controls">
-        <div className="shipping-controls__left">
-          <div className="shipping-search">
-            <Search size={20} className="shipping-search__icon" />
-            <input
-              type="text"
-              className="shipping-search__input"
-              placeholder="Cari layanan..."
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-            />
-          </div>
-          <div className="shipping-controls__info">
-            Menampilkan <span className="shipping-controls__count">{shippings.length}</span> layanan
-          </div>
-        </div>
-        <div className="shipping-controls__right">
-          <button className="shipping-btn-icon" title="Filter">
-            <Filter size={18} />
-          </button>
-          <button className="shipping-btn-icon" title="Download">
-            <Download size={18} />
-          </button>
-        </div>
-      </div>
-
-      {/* Error State */}
-      {error && (
-        <div className="shipping-error">
-          <AlertCircle size={20} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Table Section */}
+      {/* Table Container - Controls INSIDE like MasterProduk */}
       <div className="shipping-table-container">
-        <div className="shipping-table-header">
-          <h4 className="shipping-table-title">Daftar Layanan Pengiriman</h4>
+        {/* Controls Bar - INSIDE container */}
+        <div style={{
+          padding: '16px',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          background: 'var(--color-surface-sunken)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
+              Master Data Shipping
+            </h4>
+            <span style={{
+              background: 'rgba(47, 145, 121, 0.1)',
+              color: 'var(--color-primary)',
+              padding: '2px 10px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}>
+              {shippings.length} Total
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <button className="shipping-btn-icon" title="Filter">
+              <Filter size={18} />
+            </button>
+            <div style={{ position: 'relative' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '200px',
+                  outline: 'none',
+                  background: 'white',
+                }}
+                placeholder="Cari layanan..."
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+            </div>
+            <button className="shipping-btn shipping-btn--primary" onClick={openCreate}>
+              <Plus size={18} />
+              Tambah
+            </button>
+          </div>
         </div>
 
+        {/* Error State */}
+        {error && (
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-danger)' }}>
+            {error}
+          </div>
+        )}
+
+        {/* Table Section */}
         {loading ? (
-          <div className="shipping-loading">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px', gap: '12px', color: 'var(--color-ink-muted)' }}>
             <div className="spinner" />
             <span>Memuat data...</span>
           </div>
         ) : shippings.length === 0 && !search ? (
           <ShippingEmptyState onAdd={openCreate} />
         ) : shippings.length === 0 ? (
-          <div className="shipping-no-results">
+          <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
             <SearchX size={48} />
             <p>Tidak ada layanan yang cocok dengan "{search}"</p>
           </div>

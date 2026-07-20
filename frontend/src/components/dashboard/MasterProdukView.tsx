@@ -165,13 +165,13 @@ export function MasterProdukView() {
   // ─── RENDER ──────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div style={{ padding: '24px', width: '100%' }}>
       {/* Header */}
       <section style={{ marginBottom: '32px' }}>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '30px', fontWeight: 700, color: 'var(--color-primary)', margin: '0 0 4px' }}>
           Manajemen Produk
         </h2>
-        <p style={{ fontSize: '16px', color: 'var(--color-ink-muted)', margin: 0, maxWidth: '600px' }}>
+        <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: 0, maxWidth: '600px' }}>
           Kelola daftar master data produk dan informasi harga. Pastikan data produk selalu sinkron dengan sistem warehouse utama.
         </p>
       </section>
