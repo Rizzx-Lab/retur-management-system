@@ -172,11 +172,8 @@ export function OngkirKotaView() {
       <div className="ongkir-header">
         <div className="ongkir-header__text">
           <h1 className="dash-page-title ongkir-header__title">Ongkir Kota</h1>
+          <p className="dash-page-subtitle ongkir-header__subtitle">Kelola tarif ongkir berdasarkan kota untuk perhitungan kerugian yang akurat.</p>
         </div>
-        <button className="ongkir-btn ongkir-btn--primary" onClick={openCreate}>
-          <Plus size={18} />
-          Tambah Kota
-        </button>
       </div>
 
       {/* Stats Cards */}
@@ -205,33 +202,6 @@ export function OngkirKotaView() {
         />
       </div>
 
-      {/* Search and Controls */}
-      <div className="ongkir-controls">
-        <div className="ongkir-controls__left">
-          <div className="ongkir-search">
-            <Search size={20} className="ongkir-search__icon" />
-            <input
-              type="text"
-              className="ongkir-search__input"
-              placeholder="Cari kota atau zona..."
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-            />
-          </div>
-          <div className="ongkir-controls__info">
-            Menampilkan <span className="ongkir-controls__count">{rows.length}</span> kota
-          </div>
-        </div>
-        <div className="ongkir-controls__right">
-          <button className="ongkir-btn-icon" title="Filter">
-            <Filter size={18} />
-          </button>
-          <button className="ongkir-btn-icon" title="Export">
-            <Download size={18} />
-          </button>
-        </div>
-      </div>
-
       {/* Error State */}
       {error && (
         <div className="ongkir-error">
@@ -240,8 +210,67 @@ export function OngkirKotaView() {
         </div>
       )}
 
-      {/* Table Section */}
+      {/* Table Container - Controls INSIDE like Produk */}
       <div className="ongkir-table-container">
+        {/* Controls - INSIDE container like Produk */}
+        <div style={{
+          padding: '16px',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          background: 'var(--color-surface-sunken)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
+              Daftar Ongkir Kota
+            </h4>
+            <span style={{
+              background: 'rgba(47, 145, 121, 0.1)',
+              color: 'var(--color-primary)',
+              padding: '2px 10px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}>
+              {rows.length} Total
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <button className="ongkir-btn-icon" title="Filter">
+              <Filter size={18} />
+            </button>
+            <button className="ongkir-btn-icon" title="Export">
+              <Download size={18} />
+            </button>
+            <div style={{ position: 'relative' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '200px',
+                  outline: 'none',
+                  background: 'white',
+                }}
+                placeholder="Cari kota..."
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+            </div>
+            <button className="ongkir-btn ongkir-btn--primary" onClick={openCreate}>
+              <Plus size={18} />
+              Tambah
+            </button>
+          </div>
+        </div>
+
+        {/* Table Content */}
         {loading ? (
           <div className="ongkir-loading">
             <div className="spinner" />
