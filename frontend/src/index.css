@@ -2750,6 +2750,29 @@ code, pre, .font-mono {
   gap: var(--space-2);
 }
 
+/* ── Camera Barcode Section (ProdukScan) ──────────────────── */
+/* Scoped viewport wrapper to match ResiScan camera layout.
+   ResiScan uses .camera-viewport with aspect-ratio: 4/3.
+   We apply the same pattern to CameraBarcodeScan here so its
+   html5-qrcode fixed-280x150 video fills the full width. */
+
+.camera-barcode-section {
+  margin-bottom: var(--space-4);
+}
+
+.camera-barcode-viewport {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+/* Fill html5-qrcode's inner video within the viewport */
+.camera-barcode-viewport .camera-barcode-container {
+  width: 100%;
+  height: 100%;
+}
+
 /* ============================================================
    Product Line Card
    ============================================================ */
@@ -3261,6 +3284,20 @@ code, pre, .font-mono {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  padding-top: 0;
+}
+
+.produk-scan-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-caption-size);
+  color: var(--color-ink-muted);
+}
+
+.produk-scan-info__paket {
+  font-weight: 500;
 }
 
 .locked-badge {
@@ -6858,6 +6895,16 @@ code, pre, .font-mono {
 
 .step-indicator__item--active .step-indicator__label {
   color: var(--color-teal);
+}
+
+.step-indicator__item--completed .step-indicator__number {
+  background: var(--color-success);
+  color: white;
+  border-color: var(--color-success);
+}
+
+.step-indicator__item--completed .step-indicator__label {
+  color: var(--color-success);
 }
 
 .step-indicator__line {
