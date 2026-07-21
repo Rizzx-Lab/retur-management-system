@@ -21,7 +21,7 @@ import type { EnumBrand, EnumPlatform, EnumEkspedisi } from '../../types';
 
 const STATUS_CONFIG: Record<string, { label: string; className: string; bgColor: string; textColor: string; dotColor: string }> = {
   draft: {
-    label: 'Draft',
+    label: 'Belum Discan',
     className: 'paket-status--draft',
     bgColor: '#f3f4f6',
     textColor: '#6b7280',
@@ -669,7 +669,7 @@ export function PaketReturView() {
               onBlur={(e) => e.target.style.borderColor = 'var(--color-border)'}
             >
               <option value="">All Statuses</option>
-              <option value="draft">Draft</option>
+              <option value="draft">Belum Discan</option>
               <option value="tahap1_completed">Tahap 1</option>
               <option value="tahap2_completed">Tahap 2</option>
               <option value="synced">Synced</option>

@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { Save, ChevronLeft, FileText, Truck, ClipboardList } from 'lucide-react';
 import {
   createManualEntry,
+  completeTahap1,
   getJenisShippingOptions,
   getEkspedisiOptions,
   getPlatformOptions,
@@ -105,9 +106,11 @@ export function ManualEntry() {
       setPaketId(response.paket_retur_id ?? null);
       setEntryState('success');
 
-      setTimeout(() => {
+      setTimeout(async () => {
         if (response.paket_retur_id) {
-          navigate(`/worker/foto/${response.paket_retur_id}`);
+          // Transition paket to tahap1_completed before entering produk scanning
+          await completeTahap1(response.paket_retur_id, undefined);
+          navigate(`/worker/produk/scan/${response.paket_retur_id}`);
         } else {
           navigate('/worker/scan');
         }

@@ -117,9 +117,10 @@ class ProdukScanService
      * @param string $paketId
      * @param array $data Validated data (from TambahProdukRequest)
      * @param int|null $workerId Optional worker doing Tahap 2
+     * @param bool $correctionMode Skip lock guard when true (correction session)
      * @return array{success: bool, ...}
      */
-    public function tambahProduk(string $paketId, array $data, ?int $workerId = null): array
+    public function tambahProduk(string $paketId, array $data, ?int $workerId = null, bool $correctionMode = false): array
     {
         // Check paket exists and Tahap 1 is done
         $check = $this->checkPaketForTahap2($paketId);
@@ -130,10 +131,12 @@ class ProdukScanService
         /** @var PaketRetur $paket */
         $paket = $check['paket'];
 
-        // Check not locked
-        $lockCheck = $this->checkLocked($paket);
-        if (!$lockCheck['success']) {
-            return $lockCheck;
+        // Skip lock guard when entering via correction mode
+        if (!$correctionMode) {
+            $lockCheck = $this->checkLocked($paket);
+            if (!$lockCheck['success']) {
+                return $lockCheck;
+            }
         }
 
         return DB::transaction(function () use ($paket, $data, $workerId) {
@@ -206,9 +209,10 @@ class ProdukScanService
      * @param string $paketId
      * @param int $dataProdukId
      * @param array $data Validated data (from EditProdukRequest)
+     * @param bool $correctionMode Skip lock guard when true (correction session)
      * @return array{success: bool, ...}
      */
-    public function editProduk(string $paketId, int $dataProdukId, array $data): array
+    public function editProduk(string $paketId, int $dataProdukId, array $data, bool $correctionMode = false): array
     {
         // Check paket exists
         $check = $this->checkPaketForTahap2($paketId);
@@ -219,10 +223,12 @@ class ProdukScanService
         /** @var PaketRetur $paket */
         $paket = $check['paket'];
 
-        // Check not locked
-        $lockCheck = $this->checkLocked($paket);
-        if (!$lockCheck['success']) {
-            return $lockCheck;
+        // Skip lock guard when entering via correction mode
+        if (!$correctionMode) {
+            $lockCheck = $this->checkLocked($paket);
+            if (!$lockCheck['success']) {
+                return $lockCheck;
+            }
         }
 
         // Find the line
@@ -293,9 +299,10 @@ class ProdukScanService
      *
      * @param string $paketId
      * @param int $dataProdukId
+     * @param bool $correctionMode Skip lock guard when true (correction session)
      * @return array{success: bool, ...}
      */
-    public function hapusProduk(string $paketId, int $dataProdukId): array
+    public function hapusProduk(string $paketId, int $dataProdukId, bool $correctionMode = false): array
     {
         // Check paket exists
         $check = $this->checkPaketForTahap2($paketId);
@@ -306,10 +313,12 @@ class ProdukScanService
         /** @var PaketRetur $paket */
         $paket = $check['paket'];
 
-        // Check not locked
-        $lockCheck = $this->checkLocked($paket);
-        if (!$lockCheck['success']) {
-            return $lockCheck;
+        // Skip lock guard when entering via correction mode
+        if (!$correctionMode) {
+            $lockCheck = $this->checkLocked($paket);
+            if (!$lockCheck['success']) {
+                return $lockCheck;
+            }
         }
 
         $line = DataProduk::where('paket_retur_id', $paket->id)

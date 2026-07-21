@@ -4,7 +4,7 @@
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, AlertCircle, ListChecks, ChevronLeft } from 'lucide-react';
 import {
   lookupBarcode,
@@ -34,6 +34,9 @@ type ScanScreenState =
 export function ProdukScan() {
   const { paketId } = useParams<{ paketId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isCorrectionMode = new URLSearchParams(location.search).get('mode') === 'correction';
 
   const [state, setState] = useState<ScanScreenState>('loading');
   const [errorMessage, setErrorMessage] = useState('');
@@ -82,6 +85,14 @@ export function ProdukScan() {
     void loadRingkasan();
   }, [loadRingkasan]);
 
+  // Override locked=false when entering via correction mode (tahap2_completed re-scan).
+  // In correction mode the backend will also bypass its lock guard via correction_mode param.
+  useEffect(() => {
+    if (isCorrectionMode) {
+      setLocked(false);
+    }
+  }, [isCorrectionMode]);
+
   const handleBarcode = useCallback(
     async (barcode: string) => {
       if (!paketId || locked) return;
@@ -122,6 +133,7 @@ export function ProdukScan() {
           barcode_snapshot: foundProduct.barcode,
           qty,
           is_manual_input: false,
+          correction_mode: isCorrectionMode,
         });
 
         if (!isMountedRef.current) return;
@@ -162,7 +174,10 @@ export function ProdukScan() {
       setState('adding');
 
       try {
-        const result = await tambahProduk(paketId, data);
+        const result = await tambahProduk(paketId, {
+          ...data,
+          correction_mode: isCorrectionMode,
+        });
 
         if (!isMountedRef.current) return;
 
@@ -195,7 +210,7 @@ export function ProdukScan() {
     async (dataProdukId: number, qty: number) => {
       if (!paketId) return;
       try {
-        await editProduk(paketId, dataProdukId, { qty });
+        await editProduk(paketId, dataProdukId, { qty, correction_mode: isCorrectionMode });
         await loadRingkasan();
       } catch (err: unknown) {
         if (isConflictError(err)) {
@@ -213,7 +228,7 @@ export function ProdukScan() {
     async (dataProdukId: number) => {
       if (!paketId) return;
       try {
-        const result = await hapusProduk(paketId, dataProdukId);
+        const result = await hapusProduk(paketId, dataProdukId, isCorrectionMode);
         if (!isMountedRef.current) return;
         if (!result.success) {
           throw new Error(result.message);

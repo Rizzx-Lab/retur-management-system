@@ -83,7 +83,8 @@ class ProdukController extends Controller
         }
 
         $workerId = $request->user()?->id;
-        $result = $this->produkService->tambahProduk($paketId, $request->validated(), $workerId);
+        $correctionMode = $request->boolean('correction_mode');
+        $result = $this->produkService->tambahProduk($paketId, $request->validated(), $workerId, $correctionMode);
 
         if (!$result['success']) {
             $status = isset($result['locked']) && $result['locked']
@@ -130,7 +131,8 @@ class ProdukController extends Controller
      */
     public function editProduk(EditProdukRequest $request, string $paketId, int $dataProdukId): JsonResponse
     {
-        $result = $this->produkService->editProduk($paketId, $dataProdukId, $request->validated());
+        $correctionMode = $request->boolean('correction_mode');
+        $result = $this->produkService->editProduk($paketId, $dataProdukId, $request->validated(), $correctionMode);
 
         if (!$result['success']) {
             $status = isset($result['locked']) && $result['locked']
@@ -157,9 +159,10 @@ class ProdukController extends Controller
      * @param int $dataProdukId
      * @return JsonResponse
      */
-    public function hapusProduk(string $paketId, int $dataProdukId): JsonResponse
+    public function hapusProduk(string $paketId, int $dataProdukId, \Illuminate\Http\Request $request): JsonResponse
     {
-        $result = $this->produkService->hapusProduk($paketId, $dataProdukId);
+        $correctionMode = $request->boolean('correction_mode');
+        $result = $this->produkService->hapusProduk($paketId, $dataProdukId, $correctionMode);
 
         if (!$result['success']) {
             $status = isset($result['locked']) && $result['locked']

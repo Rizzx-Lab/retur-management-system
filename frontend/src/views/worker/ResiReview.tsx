@@ -64,6 +64,7 @@ export function ResiReview() {
   // Confidence scores
   const [confidenceScores, setConfidenceScores] = useState<Record<string, number>>({});
   const [kodeToko, setKodeToko] = useState<string | null>(null);
+  const [paketStatus, setPaketStatus] = useState<string>('draft');
 
   // Enum dropdown options
   const [jenisShippingOptions, setJenisShippingOptions] = useState<EnumOption[]>([]);
@@ -124,6 +125,7 @@ export function ResiReview() {
         // Confidence & status
         setConfidenceScores({ ...data.confidence_scores });
         setKodeToko(data.kode_toko);
+        setPaketStatus(data.status ?? 'draft');
         setOcrTextRaw(data.data?.ocr_text_raw ?? null);
 
         // Enum dropdowns
@@ -208,13 +210,23 @@ export function ResiReview() {
         setKodeToko(ok.kode_toko);
       }
 
-      navigate(`/worker/foto/${paketId}`);
+      // Status-aware navigation: route to correct next screen
+      if (paketStatus === 'tahap2_completed') {
+        navigate(`/worker/produk/scan/${paketId}?mode=correction`);
+      } else if (paketStatus === 'tahap1_completed') {
+        navigate(`/worker/produk/scan/${paketId}`);
+      } else {
+        // draft or unknown — safe fallback to ProdukScan; backend will show
+        // "Tahap 1 belum dimulai" guard if truly draft
+        console.warn('[ResiReview] Unexpected draft status at save — routing to ProdukScan');
+        navigate(`/worker/produk/scan/${paketId}`);
+      }
     } catch (err: unknown) {
       setReviewState('ready');
       setErrorMessage(err instanceof Error ? err.message : 'Gagal menyimpan koreksi.');
     }
   }, [paketId, jenisShipping, kodeTransit, nomorResi, brand, platform, ekspedisi,
-      namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan, navigate]);
+      namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan, navigate, paketStatus]);
 
   if (reviewState === 'loading') {
     return (
@@ -477,7 +489,11 @@ export function ResiReview() {
           {reviewState === 'saving' ? 'Menyimpan...' : (
             <>
               <Camera size={16} strokeWidth={2} />
-              Foto Isi Paket
+              {paketStatus === 'tahap2_completed'
+                ? 'Scan Ulang'
+                : paketStatus === 'tahap1_completed'
+                ? 'Lanjutkan Tahap 2'
+                : 'Foto Isi Paket'}
             </>
           )}
         </button>
