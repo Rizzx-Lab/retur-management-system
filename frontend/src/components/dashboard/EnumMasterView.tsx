@@ -8,7 +8,7 @@ import {
   Plus, Search, Pencil, Trash2, Eye, Package, Tag, ShieldCheck, Sparkles, Filter,
   ChevronLeft, ChevronRight, X, Check, AlertTriangle, AlertCircle, RefreshCw,
   Network, Star, TrendingUp, TrendingDown, BarChart3, ExternalLink, SearchX,
-  Truck, Download, CheckCircle, Minus
+  Truck, CheckCircle, Minus
 } from 'lucide-react';
 import * as api from '../../services/masterDataApi';
 import type { EnumBrand } from '../../types';

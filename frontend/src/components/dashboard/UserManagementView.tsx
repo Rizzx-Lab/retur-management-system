@@ -53,37 +53,6 @@ function UserAvatar({ name }: { name: string }) {
   );
 }
 
-// Stats card component
-function UserStatCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: string;
-  label: string;
-  value: string | number;
-}) {
-  const getIcon = () => {
-    switch (icon) {
-      case 'group': return <Users size={20} />;
-      case 'admin_panel_settings': return <Shield size={20} />;
-      case 'engineering': return <Wrench size={20} />;
-      default: return <Users size={20} />;
-    }
-  };
-  return (
-    <div className="user-stat-card">
-      <div className="user-stat-card__icon">
-        {getIcon()}
-      </div>
-      <div className="user-stat-card__content">
-        <span className="user-stat-card__label">{label}</span>
-        <span className="user-stat-card__value">{value}</span>
-      </div>
-    </div>
-  );
-}
-
 // Role badge component with Stitch colors
 function RoleBadge({ role }: { role: UserRole }) {
   const map: Record<UserRole, { bg: string; color: string; label: string }> = {
