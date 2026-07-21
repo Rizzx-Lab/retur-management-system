@@ -14,17 +14,21 @@
  *  5. Track whether the banner has been dismissed in the current session via
  *     sessionStorage so it does not re-appear within the same tab session.
  *
+ * Rules of Hooks compliance:
+ *  All hooks (useState, useEffect, useCallback) are called UNCONDITIONALLY at the
+ *  top of this function, in the same order on every render. Conditional logic
+ *  (which state value to use, which return object to produce) lives only in the
+ *  plain-JS if/else chain AFTER all hook calls.
+ *
  * Usage:
  *   const { canInstall, installVariant, deferredPrompt, isStandalone, dismiss } = usePwaInstall();
- *
- *   // render only when canInstall is true
  *   if (!canInstall) return null;
  *   return <InstallBanner variant={installVariant} deferredPrompt={deferredPrompt} onDismiss={dismiss} />;
  */
 
 import { useState, useEffect, useCallback } from 'react';
 
-// ─── Platform detection ────────────────────────────────────────────────────────
+// ─── Platform detection (pure function — no hooks) ─────────────────────────────
 
 function detectPlatform(): { isIOS: boolean; isSafari: boolean; isAndroidOrDesktop: boolean } {
   if (typeof window === 'undefined') {
@@ -33,7 +37,7 @@ function detectPlatform(): { isIOS: boolean; isSafari: boolean; isAndroidOrDeskt
 
   const ua = navigator.userAgent;
 
-  // iOS: iPhone, iPad, iPod  (iPad on iPadOS 13+ reports as "Macintosh" with touch capability)
+  // iOS: iPhone, iPad, iPod  (iPad on iPadOS 13+ reports as "Macintosh" with touch support)
   const isIOS =
     /iPhone|iPad|iPod/i.test(ua) ||
     // iPad on desktop-like iPadOS Safari
@@ -48,44 +52,23 @@ function detectPlatform(): { isIOS: boolean; isSafari: boolean; isAndroidOrDeskt
   // Any platform where the browser fires beforeinstallprompt:
   //   • Android Chrome / Samsung Internet / Kiwi
   //   • Desktop Chrome / Edge / Arc / Brave / Opera (non-iOS)
-  //   • Desktop Firefox does NOT fire it — but that's fine, we only
-  //     claim "AndroidOrDesktop" here; the actual `deferredPrompt !== null`
-  //     guard is what ultimately gates the banner.
   const isAndroidOrDesktop =
     !isIOS || /Android/i.test(ua);
 
   return { isIOS, isSafari, isAndroidOrDesktop };
 }
 
-// ─── Standalone check ─────────────────────────────────────────────────────────
+// ─── Standalone check (pure function — no hooks) ─────────────────────────────
 
 function checkIsStandalone(): boolean {
   if (typeof window === 'undefined') return false;
-
-  // Standard: Chrome on Android / desktop
   const standardStandalone = window.matchMedia('(display-mode: standalone)').matches;
-
-  // iOS Safari proprietary flag
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const iosStandalone = (navigator as any).standalone === true;
-
   return standardStandalone || iosStandalone;
 }
 
-// ─── Hook ────────────────────────────────────────────────────────────────────
-
-export interface PwaInstallState {
-  /** True when the banner should be shown at all */
-  canInstall: boolean;
-  /** 'ios' | 'android-desktop' — determines which banner variant to render */
-  installVariant: 'ios' | 'android-desktop' | null;
-  /** The captured beforeinstallprompt event — call prompt() on it */
-  deferredPrompt: BeforeInstallPromptEvent | null;
-  /** True when the app is already installed (standalone mode) */
-  isStandalone: boolean;
-  /** Call to dismiss the banner for the current session */
-  dismiss: () => void;
-}
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 /** Extended BeforeInstallPromptEvent so TypeScript knows about prompt() & userChoice */
 export interface BeforeInstallPromptEvent extends Event {
@@ -94,9 +77,25 @@ export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
 }
 
+export interface PwaInstallState {
+  canInstall: boolean;
+  installVariant: 'ios' | 'android-desktop' | null;
+  deferredPrompt: BeforeInstallPromptEvent | null;
+  isStandalone: boolean;
+  dismiss: () => void;
+}
+
 const SESSION_KEY = 'pwa-install-dismissed';
 
+// ─── Hook ───────────────────────────────────────────────────────────────────
+
+/**
+ * All hooks are called unconditionally at the top.
+ * Conditional logic only appears after all hooks below.
+ */
 export function usePwaInstall(): PwaInstallState {
+  // ── Unconditional state hooks (same count every render) ───────────────────
+
   const platform = detectPlatform();
   const [isStandalone, setIsStandalone] = useState(checkIsStandalone);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -104,24 +103,22 @@ export function usePwaInstall(): PwaInstallState {
     try {
       return sessionStorage.getItem(SESSION_KEY) === '1';
     } catch {
-      // sessionStorage unavailable (private browsing edge case)
       return false;
     }
   });
 
-  // ── Update standalone status whenever the display-mode media query changes ──
+  // ── Unconditional effect hooks ────────────────────────────────────────────
+
   useEffect(() => {
     const mq = window.matchMedia('(display-mode: standalone)');
     const handler = (e: MediaQueryListEvent) => setIsStandalone(e.matches);
-    setIsStandalone(mq.matches); // current value on mount
+    setIsStandalone(mq.matches);
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  // ── Capture beforeinstallprompt ───────────────────────────────────────────
   useEffect(() => {
     const handler = (e: Event) => {
-      // Prevent the browser's own mini-infobar from appearing
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
@@ -129,56 +126,55 @@ export function usePwaInstall(): PwaInstallState {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  // ── Clear deferredPrompt after a successful install ───────────────────────
   useEffect(() => {
     const handler = () => {
       setDeferredPrompt(null);
-      // isStandalone will flip to true on the next render via the mq listener
       setIsStandalone(true);
     };
     window.addEventListener('appinstalled', handler);
     return () => window.removeEventListener('appinstalled', handler);
   }, []);
 
-  // ── Determine which banner variant to show ─────────────────────────────────
-  // Never show if already installed
+  // ── Unconditional callback hooks (same count every render) ────────────────
+  // CRITICAL: These must NOT be inside an if/else — Rules of Hooks violation.
+
+  const dismissForIOS = useCallback(() => {
+    setSessionDismissed(true);
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* noop */ }
+  }, []);
+
+  const dismissForAndroid = useCallback(() => {
+    setSessionDismissed(true);
+    setDeferredPrompt(null); // prevent re-showing without page reload
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* noop */ }
+  }, []);
+
+  // ── Conditional return (plain JS — no hooks after this point) ────────────
+  // React only cares about the hooks above; this is just regular if/else.
+
   if (isStandalone) {
     return { canInstall: false, installVariant: null, deferredPrompt: null, isStandalone: true, dismiss: () => {} };
   }
 
-  // iOS Safari: show manual instructions banner
   if (platform.isIOS && platform.isSafari) {
-    const dismiss = useCallback(() => {
-      setSessionDismissed(true);
-      try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* noop */ }
-    }, []);
     return {
       canInstall: !sessionDismissed,
       installVariant: 'ios',
       deferredPrompt: null,
       isStandalone: false,
-      dismiss,
+      dismiss: dismissForIOS,
     };
   }
 
-  // Android / Desktop Chrome/Edge/etc.: show the real install banner
-  // (deferredPrompt will be null before the browser fires the event — that's fine,
-  // the component will render nothing until the event arrives)
   if (deferredPrompt) {
-    const dismiss = useCallback(() => {
-      setSessionDismissed(true);
-      setDeferredPrompt(null); // clear so a new prompt won't appear without page reload
-      try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* noop */ }
-    }, []);
     return {
       canInstall: !sessionDismissed,
       installVariant: 'android-desktop',
       deferredPrompt,
       isStandalone: false,
-      dismiss,
+      dismiss: dismissForAndroid,
     };
   }
 
-  // All other cases: Chrome on iOS, Firefox on desktop, etc. — no useful action
   return { canInstall: false, installVariant: null, deferredPrompt: null, isStandalone: false, dismiss: () => {} };
 }
