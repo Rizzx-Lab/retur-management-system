@@ -81,6 +81,8 @@ export interface TambahPayload {
   qty: number;
   /** Optional notes */
   catatan?: string;
+  /** Correction mode: bypass tahap2_completed lock guard (re-scan flow) */
+  correction_mode?: boolean;
 }
 
 /**
@@ -120,6 +122,8 @@ export interface EditPayload {
   harga_satuan_snapshot?: number;
   nama_produk_snapshot?: string;
   brand_manual?: string;
+  /** Correction mode: bypass tahap2_completed lock guard (re-scan flow) */
+  correction_mode?: boolean;
 }
 
 /**
@@ -167,11 +171,13 @@ export async function editProduk(
  */
 export async function hapusProduk(
   paketId: string,
-  dataProdukId: number
+  dataProdukId: number,
+  correctionMode?: boolean
 ): Promise<{ success: true; message: string } | { success: false; message: string }> {
   try {
     const response = await api.delete<{ success: true; message: string }>(
-      `/produk/${encodeURIComponent(paketId)}/${dataProdukId}`
+      `/produk/${encodeURIComponent(paketId)}/${dataProdukId}`,
+      correctionMode ? { params: { correction_mode: true } } : {}
     );
     return response.data;
   } catch (err: any) {

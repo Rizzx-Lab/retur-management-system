@@ -12,7 +12,6 @@
 
 export { ResiScan } from './ResiScan';
 export { ResiReview } from './ResiReview';
-export { FotoIsiPaket } from './FotoIsiPaket';
 export { ManualEntry } from './ManualEntry';
 export { ProdukScan } from './ProdukScan';
 export { ProdukRingkasan } from './ProdukRingkasan';

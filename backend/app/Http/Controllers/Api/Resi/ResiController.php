@@ -166,7 +166,7 @@ class ResiController extends Controller
                     'value' => $dataResi->jenisShipping?->nama,
                     'raw_value' => $dataResi->jenis_shipping_id,
                 ],
-                'kode_transit' => $dataResi->kode_transit,
+                'kode_transit' => $this->parseKodeTransitValue($dataResi->kode_transit),
                 'nomor_resi' => $dataResi->nomor_resi,
                 // Sender side (raw OCR — audit/reference fields)
                 'nama_pengirim' => $dataResi->nama_pengirim,
@@ -351,8 +351,10 @@ class ResiController extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
 
-        // Group by hour
-        $grouped = $pakets->groupBy(fn ($p) => (int) $p->tanggal->format('G')); // G = 0-23 without leading zero
+        // Group by hour in Asia/Jakarta (WIB / UTC+7) timezone to match displayed time
+        // Previously used format('G') which returns UTC hour, causing a 7-hour offset
+        // between the displayed time (converted to local by browser) and the slot header.
+        $grouped = $pakets->groupBy(fn ($p) => (int) $p->tanggal->setTimezone('Asia/Jakarta')->format('G')); // G = 0-23 without leading zero
 
         $buckets = [];
         for ($hour = 0; $hour <= 23; $hour++) {
@@ -577,5 +579,42 @@ class ResiController extends Controller
         }
 
         return $fields;
+    }
+
+    /**
+     * Safely extract kode_transit as a clean string.
+     *
+     * Guards against a FieldResult JSON string stored in the DB
+     * (e.g. '{"value":null,"confidence":0}') by parsing and extracting .value.
+     *
+     * @param mixed $value Raw DB value
+     * @return string|null Clean string, or null
+     */
+    private function parseKodeTransitValue(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        // Guard against a stored FieldResult JSON string
+        if (str_starts_with($value, '{"')) {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded) && array_key_exists('value', $decoded)) {
+                return is_string($decoded['value']) ? $decoded['value'] : null;
+            }
+        }
+
+        // Normal clean string
+        return $value;
     }
 }

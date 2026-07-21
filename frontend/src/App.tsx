@@ -41,7 +41,6 @@ import {
   RecentDataTab,
   ResiScan,
   ResiReview,
-  FotoIsiPaket,
   ManualEntry,
   ProdukScan,
   ProdukRingkasan,
@@ -126,14 +125,6 @@ function App() {
             element={
               <ProtectedRoute>
                 <ResiReview />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/worker/foto/:paketId"
-            element={
-              <ProtectedRoute>
-                <FotoIsiPaket />
               </ProtectedRoute>
             }
           />
