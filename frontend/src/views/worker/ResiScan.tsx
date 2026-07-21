@@ -39,6 +39,32 @@ type ScanState =
   | 'not-configured'
   | 'error';
 
+/**
+ * Safely parse kode_transit from the API.
+ *
+ * Guards against a FieldResult JSON string stored in the DB
+ * (e.g. '{"value":null,"confidence":0}') by parsing and extracting .value.
+ * Falls back to empty string for null, invalid JSON, or null .value.
+ */
+function safeParseKodeTransit(raw: unknown): string {
+  if (raw == null) return '';
+  if (typeof raw === 'string' && raw.trim() !== '') {
+    if (raw.trimStart().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && 'value' in parsed) {
+          return typeof parsed.value === 'string' ? parsed.value : '';
+        }
+      } catch {
+        // Not valid JSON — treat as raw string (fall through)
+      }
+    }
+    // Normal clean string
+    return raw;
+  }
+  return '';
+}
+
 export function ResiScan() {
   const navigate = useNavigate();
 
@@ -159,7 +185,7 @@ export function ResiScan() {
       const data = paket as PaketDetailResponse;
 
       setJenisShipping(data.data?.jenis_shipping?.value ?? '');
-      setKodeTransit(data.data?.kode_transit ?? '');
+      setKodeTransit(safeParseKodeTransit(data.data?.kode_transit));
       setNomorResi(data.data?.nomor_resi ?? '');
       setBrand(data.data?.brand?.value ?? '');
       setPlatform(data.data?.platform?.value ?? '');
@@ -334,7 +360,7 @@ export function ResiScan() {
 
   const getConfidence = useCallback((field: string): number => {
     if (field === 'kota_pelanggan') return kotaPelanggan !== null ? 1.0 : 0.0;
-    return confidenceScores[field] ?? 1.0;
+    return confidenceScores[field] ?? 0.0;
   }, [confidenceScores, kotaPelanggan]);
 
   const kotaPelangganNeedsInput = kotaPelanggan === null;

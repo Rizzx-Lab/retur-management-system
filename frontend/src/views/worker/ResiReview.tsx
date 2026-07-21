@@ -160,7 +160,7 @@ export function ResiReview() {
       // kota_pelanggan confidence: 1.0 = resolved, 0.0 = null (worker must fill)
       return kotaPelanggan !== null ? 1.0 : 0.0;
     }
-    return confidenceScores[field] ?? 1.0;
+    return confidenceScores[field] ?? 0.0;
   }, [confidenceScores, kotaPelanggan]);
 
   /**
