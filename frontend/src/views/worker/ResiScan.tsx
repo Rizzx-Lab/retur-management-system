@@ -25,7 +25,7 @@ import {
   getBrandOptions,
 } from '../../services/resiApi';
 import { resizeImage, formatFileSize, dataUrlToFile } from '../../services/imageResize';
-import { FieldInput, DropdownField } from '../../components/shared';
+import { FieldInput, DropdownField, WorkerStepHeader } from '../../components/shared';
 import type { ScanResponse, PaketDetailResponse, CorrectionPayload, EnumOption } from '../../types';
 
 type ScanState =
@@ -383,7 +383,7 @@ export function ResiScan() {
       }
 
       setScanState('success');
-      setTimeout(() => navigate('/worker/recent'), 1200);
+      setTimeout(() => navigate(`/worker/produk/scan/${paketId}`), 1200);
     } catch (err: unknown) {
       setScanState('reviewing');
       const axiosErr = err as { response?: { data?: { errors?: string[]; message?: string } } };
@@ -405,40 +405,11 @@ export function ResiScan() {
 
   return (
     <div className="resi-scan-page">
-      {/* Header */}
-      <header className="resi-scan-header">
-        <div className="resi-scan-header__left">
-          <button type="button" className="resi-scan-header__back-btn" onClick={handleBack} aria-label="Kembali">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M19 12H5M12 19l-7-7 7-7"/>
-            </svg>
-          </button>
-          <h1 className="resi-scan-header__title">Scan Paket</h1>
-        </div>
-        <div className="resi-scan-header__avatar">
-          <div className="resi-scan-header__avatar-placeholder">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-            </svg>
-          </div>
-        </div>
-      </header>
+      {/* Shared step header */}
+      <WorkerStepHeader title="Scan Paket" activeStep={1} onBack={handleBack} />
 
       <main className="resi-scan-content">
         <canvas ref={canvasRef} style={{ display: 'none' }} />
-
-        {/* Step Indicator */}
-        <div className="step-indicator">
-          <div className="step-indicator__item step-indicator__item--active">
-            <div className="step-indicator__number">1</div>
-            <span className="step-indicator__label">Resi</span>
-          </div>
-          <div className="step-indicator__line"></div>
-          <div className="step-indicator__item">
-            <div className="step-indicator__number">2</div>
-            <span className="step-indicator__label">Produk</span>
-          </div>
-        </div>
 
         {/* Camera Section */}
         <section className="resi-scan-camera-section">

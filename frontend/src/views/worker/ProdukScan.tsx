@@ -18,7 +18,7 @@ import type {
   ProdukLine,
   BarcodeFoundResponse,
 } from '../../types';
-import { BarcodeInput, CameraBarcodeScan, LineList, QtyConfirmModal, ManualProdukEntry } from '../../components/shared';
+import { BarcodeInput, CameraBarcodeScan, LineList, QtyConfirmModal, ManualProdukEntry, WorkerStepHeader } from '../../components/shared';
 
 type ScanScreenState =
   | 'loading'
@@ -231,6 +231,10 @@ export function ProdukScan() {
     [paketId, loadRingkasan]
   );
 
+  const handleBack = useCallback(() => {
+    navigate('/worker/scan');
+  }, [navigate]);
+
   const handleShowSummary = useCallback(() => {
     if (paketId) navigate(`/worker/produk/ringkasan/${paketId}`);
   }, [paketId, navigate]);
@@ -269,21 +273,26 @@ export function ProdukScan() {
 
   return (
     <div className="produk-scan-screen">
-      <header className="screen-header">
-        <h1 className="screen-title">Scan Produk</h1>
-        <p className="screen-subtitle">
-          Paket: {paketId?.slice(0, 8)}...
-          {locked && (
-            <span className="locked-badge">
-              <Lock size={12} strokeWidth={2} />
-              Terkunci
-            </span>
-          )}
-        </p>
-      </header>
+      {/* Shared step header — step 2 (Produk) active, step 1 (Resi) completed */}
+      <WorkerStepHeader title="Scan Produk" activeStep={2} onBack={handleBack} />
+
+      {/* Paket info bar */}
+      <div className="produk-scan-info">
+        <span className="produk-scan-info__paket">Paket: {paketId?.slice(0, 8)}...</span>
+        {locked && (
+          <span className="locked-badge">
+            <Lock size={12} strokeWidth={2} />
+            Terkunci
+          </span>
+        )}
+      </div>
 
       {!locked && (
-        <CameraBarcodeScan onScan={handleBarcode} />
+        <section className="camera-barcode-section">
+          <div className="camera-barcode-viewport">
+            <CameraBarcodeScan onScan={handleBarcode} />
+          </div>
+        </section>
       )}
 
       {!locked && (
