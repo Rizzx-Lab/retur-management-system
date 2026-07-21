@@ -15,6 +15,7 @@ export default defineConfig({
         description: 'PWA untuk pendataan barang retur',
         theme_color: '#1976d2',
         background_color: '#ffffff',
+        lang: 'id',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',

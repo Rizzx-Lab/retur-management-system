@@ -7247,6 +7247,235 @@ code, pre, .font-mono {
   50% { top: 90%; }
 }
 
+/* ============================================================
+   PWA Install Banner
+   Fixed bottom-of-viewport banner for prompting users to
+   install the app to their home screen / app launcher.
+
+   Placed at the bottom, just above the worker bottom nav
+   (worker-nav: position:fixed; bottom:0; z-index:100).
+   Uses z-index: 200 to float above the nav while showing.
+   ============================================================ */
+
+.pwa-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 200; /* above bottom nav (z-index: 100) but below modals (higher) */
+  padding: var(--space-3) var(--space-4);
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  animation: pwa-banner-slide-in 300ms ease-out;
+}
+
+@keyframes pwa-banner-slide-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ── Base inner layout ─────────────────────────────────── */
+
+.pwa-banner__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 600px;
+  margin: 0 auto;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 24px rgba(24, 36, 32, 0.14), 0 1px 4px rgba(24, 36, 32, 0.08);
+  padding: var(--space-3);
+}
+
+/* ── App icon ──────────────────────────────────────────── */
+
+.pwa-banner__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  line-height: 0; /* removes inline gap below inline SVG */
+}
+
+.pwa-banner__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Text content ─────────────────────────────────────── */
+
+.pwa-banner__text {
+  flex: 1;
+  min-width: 0; /* flex child text truncation */
+}
+
+.pwa-banner__headline {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin: 0 0 2px;
+  line-height: 1.3;
+}
+
+.pwa-banner__subtext {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  margin: 0;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pwa-banner__subtext strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* ── Actions row (android variant) ─────────────────────── */
+
+.pwa-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ── Install button (android variant) ─────────────────── */
+
+.pwa-banner__install-btn {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--color-teal);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.pwa-banner__install-btn:hover {
+  background: var(--color-primary-hover);
+}
+
+.pwa-banner__install-btn:active {
+  transform: scale(0.96);
+}
+
+/* ── Close button ─────────────────────────────────────── */
+
+.pwa-banner__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--color-ink-muted);
+  flex-shrink: 0;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.pwa-banner__close:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+}
+
+.pwa-banner__close:active {
+  transform: scale(0.92);
+}
+
+.pwa-banner__close-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* ── iOS variant tint ─────────────────────────────────── */
+
+.pwa-banner--ios {
+  /* Slight teal accent on the iOS banner border */
+}
+
+.pwa-banner--ios .pwa-banner__inner {
+  border: 1px solid var(--color-teal-medium);
+}
+
+/* ── Android variant tint ──────────────────────────────── */
+
+.pwa-banner--android .pwa-banner__inner {
+  border: 1px solid var(--color-border);
+}
+
+/* ── Responsive: stack icon+text vertically on very small screens ── */
+
+@media (max-width: 360px) {
+  .pwa-banner__inner {
+    flex-wrap: wrap;
+  }
+
+  .pwa-banner__icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .pwa-banner__text {
+    flex: 1 1 calc(100% - 36px - var(--space-3) - 32px);
+  }
+
+  .pwa-banner__actions,
+  .pwa-banner__close {
+    margin-left: auto;
+  }
+}
+
+/* ── Desktop: larger text and more horizontal breathing room ── */
+
+@media (min-width: 600px) {
+  .pwa-banner {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .pwa-banner__inner {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .pwa-banner__icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .pwa-banner__headline {
+    font-size: 15px;
+  }
+
+  .pwa-banner__subtext {
+    font-size: 14px;
+  }
+
+  .pwa-banner__install-btn {
+    font-size: 14px;
+    padding: 10px 20px;
+  }
+}
+
 /* Camera Controls */
 .camera-controls {
   position: absolute;

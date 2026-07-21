@@ -22,3 +22,4 @@ export { LineList } from './LineList';
 export { QtyConfirmModal } from './QtyConfirmModal';
 export { ManualProdukEntry } from './ManualProdukEntry';
 export { WorkerStepHeader } from './WorkerStepHeader';
+export { InstallBanner } from './InstallBanner';
