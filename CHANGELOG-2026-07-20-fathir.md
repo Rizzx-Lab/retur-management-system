@@ -22,8 +22,9 @@ Perubahan konsistensi UI pada dashboard pages untuk menyesuaikan dengan `design-
 |------|-----------|
 | `frontend/src/components/dashboard/MasterProdukView.tsx` | Konsistensi layout dan typography |
 | `frontend/src/components/dashboard/OngkirKotaView.tsx` | Redesain header layout, controls dipindahkan ke dalam table container |
-| `frontend/src/components/dashboard/TabelKodeView.tsx` | Konsistensi typography, tambah tombol "Tambah" |
-| `frontend/src/components/dashboard/EnumMasterView.tsx` | **SEMUA halaman enum (Brand, Platform, Ekspedisi, Shipping)** - unified layout controls |
+| `frontend/src/components/dashboard/TabelKodeView.tsx` | Unified layout controls - hapus tombol duplikat, samakan dengan halaman lain |
+| `frontend/src/components/dashboard/EnumMasterView.tsx` | **SEMUA halaman enum** - unified layout controls |
+| `frontend/src/components/dashboard/UserManagementView.tsx` | **UNIFIED** - hapus tombol duplikat, controls bar di dalam container |
 | `frontend/src/index.css` | Konsistensi border-radius, typography scale, button styling |
 
 ---
@@ -217,6 +218,33 @@ Table Container
 ```
 
 **Alasan:** Memastikan konsistensi layout antar SEMUA halaman data master. Tidak ada lagi halaman dengan layout yang berbeda. Semua mengikuti pola yang sama seperti di halaman Produk.
+
+---
+
+### 6. UserManagementView.tsx - Unified Layout Controls
+
+**Perubahan utama:**
+- Hapus tombol "Tambah User" dari header (ada duplicate dengan yang di dalam table container)
+- Hapus search bar terpisah di luar container
+- Controls bar baru di dalam table container: judul section + count badge + search input + tombol Tambah
+- Container memiliki background white dengan border-radius 12px
+
+**Struktur baru:**
+```
+Header
+├── Title: "User Management"
+└── Subtitle: "Kelola akses..."
+
+Stats Cards (tetap)
+
+Table Container
+├── Controls Bar (DI DALAM container)
+│   ├── "Master Data User" + Count Badge (kiri)
+│   └── Search Input + "Tambah" button (kanan)
+└── Table Content
+```
+
+**Alasan:** Konsisten dengan semua halaman lain - tidak ada lagi tombol Tambah di header yang terpisah dari controls bar.
 
 ---
 

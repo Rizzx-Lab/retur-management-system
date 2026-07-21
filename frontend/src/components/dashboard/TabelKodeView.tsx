@@ -214,22 +214,13 @@ export function TabelKodeView() {
   return (
     <div style={{ padding: '24px', width: '100%' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '32px', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '30px', fontWeight: 700, color: 'var(--color-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-            Tabel Kode
-          </h2>
-          <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: '4px 0 0' }}>
-            Manajemen pemetaan kode toko untuk sinkronisasi data operasional.
-          </p>
-        </div>
-        <button
-          className="tabelkode-btn tabelkode-btn--primary"
-          onClick={openCreate}
-        >
-          <Plus size={18} />
-          Tambah Data
-        </button>
+      <div style={{ marginBottom: '32px' }}>
+        <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '30px', fontWeight: 700, color: 'var(--color-primary)', margin: '0 0 4px', letterSpacing: '-0.01em' }}>
+          Tabel Kode
+        </h2>
+        <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: 0 }}>
+          Manajemen pemetaan kode toko untuk sinkronisasi data operasional.
+        </p>
       </div>
 
       {/* Stats Cards */}
@@ -352,54 +343,63 @@ export function TabelKodeView() {
         </div>
       </div>
 
-      {/* Table Container */}
+      {/* Table Container - Controls INSIDE like MasterProduk */}
       <div style={{
         background: 'white',
         borderRadius: '12px',
         border: '1px solid var(--color-border)',
         overflow: 'hidden',
       }}>
-        {/* Table Controls - Search */}
+        {/* Controls Bar - INSIDE container */}
         <div style={{
-          padding: '16px 24px',
+          padding: '16px',
           borderBottom: '1px solid var(--color-border)',
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
           flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
           gap: '12px',
+          background: 'var(--color-surface-sunken)',
         }}>
-          <div style={{ position: 'relative', flex: 1, maxWidth: '320px' }}>
-            <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
-            <input
-              type="text"
-              placeholder="Cari kode toko..."
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px 8px 40px',
-                border: '1px solid var(--color-border)',
-                borderRadius: '8px',
-                fontSize: '14px',
-                outline: 'none',
-                transition: 'all 0.2s',
-                background: 'var(--color-surface-sunken)',
-              }}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--color-primary)'; e.currentTarget.style.background = 'white'; }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.background = 'var(--color-surface-sunken)'; }}
-            />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
+              Master Data Kode
+            </h4>
+            <span style={{
+              background: 'rgba(47, 145, 121, 0.1)',
+              color: 'var(--color-primary)',
+              padding: '2px 10px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}>
+              {rows.length} Total
+            </span>
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--color-ink-muted)' }}>
-            Total: <strong style={{ color: 'var(--color-primary)' }}>{total.toLocaleString()}</strong> entri
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '200px',
+                  outline: 'none',
+                  background: 'white',
+                }}
+                placeholder="Cari kode toko..."
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+            </div>
+            <button className="tabelkode-btn tabelkode-btn--primary" onClick={openCreate}>
+              <Plus size={18} />
+              Tambah
+            </button>
           </div>
-          <button
-            className="tabelkode-btn tabelkode-btn--primary"
-            onClick={openCreate}
-          >
-            <Plus size={18} />
-            Tambah
-          </button>
         </div>
 
         {/* Loading / Error / Table */}
