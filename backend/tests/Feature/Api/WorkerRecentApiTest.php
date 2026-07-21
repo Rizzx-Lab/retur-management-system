@@ -9,6 +9,7 @@ use App\Models\EnumJenisShipping;
 use App\Models\EnumBrand;
 use App\Models\EnumPlatform;
 use App\Models\EnumEkspedisi;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 /**
@@ -36,6 +37,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 class WorkerRecentApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Authenticate as a worker so requests to /api/resi/* pass auth:sanctum
+        $user = User::factory()->create([
+            'role' => User::ROLE_WORKER_TAHAP1,
+            'is_active' => true,
+        ]);
+        $this->actingAs($user, 'sanctum');
+    }
 
     /** Build the expected empty-buckets array (matching controller's emptyHourlyBuckets). */
     private function emptyBuckets(): array
@@ -180,25 +193,31 @@ class WorkerRecentApiTest extends TestCase
     }
 
     // =======================================================================
-    // T6: daily-stats — correct grouping per hour
+    // T6: daily-stats — correct grouping per hour (in Asia/Jakarta / WIB timezone)
     // =======================================================================
     public function test_daily_stats_groups_by_hour(): void
     {
         $today = now()->format('Y-m-d');
 
-        // Entry at 09:15 (hour 9)
+        // Entries are stored as UTC in the database (app timezone is UTC).
+        // To store a time that represents 9:15 WIB, we need to store 02:15 UTC (9:15 - 7).
+        // Carbon interprets date strings as the app timezone (UTC), so we construct
+        // the correct UTC time explicitly by subtracting 7 hours from the desired WIB time.
+        $wibBase = now()->setTimezone('Asia/Jakarta');
+
+        // Entry at 09:15 WIB → store as 02:15 UTC
         $this->createPaket([
-            'tanggal' => "{$today} 09:15:00",
+            'tanggal' => $wibBase->copy()->setTime(9, 15)->setTimezone('UTC')->toDateTimeString(),
         ]);
 
-        // Entry at 09:45 (hour 9 — same bucket)
+        // Entry at 09:45 WIB → store as 02:45 UTC
         $this->createPaket([
-            'tanggal' => "{$today} 09:45:00",
+            'tanggal' => $wibBase->copy()->setTime(9, 45)->setTimezone('UTC')->toDateTimeString(),
         ]);
 
-        // Entry at 14:30 (hour 14)
+        // Entry at 14:30 WIB → store as 07:30 UTC
         $this->createPaket([
-            'tanggal' => "{$today} 14:30:00",
+            'tanggal' => $wibBase->copy()->setTime(14, 30)->setTimezone('UTC')->toDateTimeString(),
         ]);
 
         $response = $this->getJson("/api/resi/daily-stats?date={$today}");
@@ -231,9 +250,15 @@ class WorkerRecentApiTest extends TestCase
     {
         $today = now()->format('Y-m-d');
 
-        $this->createPaket(['tanggal' => "{$today} 08:00:00"]);
-        $this->createPaket(['tanggal' => "{$today} 10:00:00"]);
-        $this->createPaket(['tanggal' => "{$today} 15:00:00"]);
+        // Entries stored as UTC to represent the correct WIB times.
+        // To store 8:00 WIB → store 1:00 UTC (8 - 7)
+        // To store 10:00 WIB → store 3:00 UTC (10 - 7)
+        // To store 15:00 WIB → store 8:00 UTC (15 - 7)
+        $wibBase = now()->setTimezone('Asia/Jakarta');
+
+        $this->createPaket(['tanggal' => $wibBase->copy()->setTime(8, 0)->setTimezone('UTC')->toDateTimeString()]);
+        $this->createPaket(['tanggal' => $wibBase->copy()->setTime(10, 0)->setTimezone('UTC')->toDateTimeString()]);
+        $this->createPaket(['tanggal' => $wibBase->copy()->setTime(15, 0)->setTimezone('UTC')->toDateTimeString()]);
 
         $response = $this->getJson("/api/resi/daily-stats?date={$today}");
 

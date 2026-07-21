@@ -351,8 +351,10 @@ class ResiController extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
 
-        // Group by hour
-        $grouped = $pakets->groupBy(fn ($p) => (int) $p->tanggal->format('G')); // G = 0-23 without leading zero
+        // Group by hour in Asia/Jakarta (WIB / UTC+7) timezone to match displayed time
+        // Previously used format('G') which returns UTC hour, causing a 7-hour offset
+        // between the displayed time (converted to local by browser) and the slot header.
+        $grouped = $pakets->groupBy(fn ($p) => (int) $p->tanggal->setTimezone('Asia/Jakarta')->format('G')); // G = 0-23 without leading zero
 
         $buckets = [];
         for ($hour = 0; $hour <= 23; $hour++) {
