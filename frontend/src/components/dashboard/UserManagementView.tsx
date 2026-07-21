@@ -238,45 +238,178 @@ export function UserManagementView() {
             Kelola akses dan hak istimewa pengguna sistem ReturHub.
           </p>
         </div>
-        <button className="user-btn user-btn--primary" onClick={openCreate}>
-          <Plus size={18} />
-          Tambah User
-        </button>
       </div>
 
       {/* Stats Cards */}
-      <div className="user-stats">
-        <UserStatCard icon="group" label="Total User" value={total || users.length} />
-        <UserStatCard icon="admin_panel_settings" label="Admin" value={adminCount} />
-        <UserStatCard icon="engineering" label="Worker" value={workerCount} />
-      </div>
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+        gap: '16px',
+        marginBottom: '24px',
+      }}>
+        <div style={{
+          background: 'white',
+          padding: '16px 20px',
+          borderRadius: '12px',
+          border: '1px solid var(--color-border)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '16px',
+        }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '10px',
+            background: 'rgba(47, 145, 121, 0.1)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--color-primary)',
+          }}>
+            <Users size={24} />
+          </div>
+          <div>
+            <p style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', margin: 0 }}>
+              Total User
+            </p>
+            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '28px', fontWeight: 700, color: 'var(--color-primary)', margin: 0 }}>
+              {total || users.length}
+            </h3>
+          </div>
+        </div>
 
-      {/* Search Bar */}
-      <div className="user-search-bar">
-        <div className="user-search">
-          <Search size={20} className="user-search__icon" />
-          <input
-            type="text"
-            className="user-search__input"
-            placeholder="Cari user berdasarkan nama atau email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div style={{
+          background: 'white',
+          padding: '16px 20px',
+          borderRadius: '12px',
+          border: '1px solid var(--color-border)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '16px',
+        }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '10px',
+            background: 'rgba(80, 95, 118, 0.1)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--color-secondary)',
+          }}>
+            <Shield size={24} />
+          </div>
+          <div>
+            <p style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', margin: 0 }}>
+              Admin
+            </p>
+            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '28px', fontWeight: 700, color: 'var(--color-primary)', margin: 0 }}>
+              {adminCount}
+            </h3>
+          </div>
+        </div>
+
+        <div style={{
+          background: 'white',
+          padding: '16px 20px',
+          borderRadius: '12px',
+          border: '1px solid var(--color-border)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '16px',
+        }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '10px',
+            background: 'rgba(46, 125, 50, 0.1)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#166534',
+          }}>
+            <Wrench size={24} />
+          </div>
+          <div>
+            <p style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', margin: 0 }}>
+              Worker
+            </p>
+            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '28px', fontWeight: 700, color: 'var(--color-primary)', margin: 0 }}>
+              {workerCount}
+            </h3>
+          </div>
         </div>
       </div>
 
-      {/* Error State */}
-      {error && (
-        <div className="user-error">
-          <AlertCircle size={20} />
-          <span>{error}</span>
+      {/* Table Container - Controls INSIDE like MasterProduk */}
+      <div className="user-table-container" style={{
+        background: 'white',
+        borderRadius: '12px',
+        border: '1px solid var(--color-border)',
+        overflow: 'hidden',
+      }}>
+        {/* Controls Bar - INSIDE container */}
+        <div style={{
+          padding: '16px',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          background: 'var(--color-surface-sunken)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
+              Master Data User
+            </h4>
+            <span style={{
+              background: 'rgba(47, 145, 121, 0.1)',
+              color: 'var(--color-primary)',
+              padding: '2px 10px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}>
+              {users.length} Total
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '256px',
+                  outline: 'none',
+                  background: 'white',
+                }}
+                placeholder="Cari user..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <button className="user-btn user-btn--primary" onClick={openCreate}>
+              <Plus size={18} />
+              Tambah
+            </button>
+          </div>
         </div>
-      )}
 
-      {/* Table Section */}
-      <div className="user-table-container">
+        {/* Error State */}
+        {error && (
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-danger)' }}>
+            {error}
+          </div>
+        )}
+
+        {/* Loading / Empty State / Table */}
         {loading ? (
-          <div className="user-loading">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px', gap: '12px', color: 'var(--color-ink-muted)' }}>
             <div className="spinner" />
             <span>Memuat data...</span>
           </div>
