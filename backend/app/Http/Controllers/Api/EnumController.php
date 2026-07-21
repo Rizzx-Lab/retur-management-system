@@ -249,7 +249,7 @@ class EnumController extends Controller
         $validated = $request->validate([
             'nama' => 'required|string|max:200|unique:enum_platform,nama',
             'slug' => 'nullable|string|max:100|unique:enum_platform,slug',
-            'logo_url' => 'nullable|string|max:500',
+            'logo_url' => 'nullable|string|max:2000',
         ]);
 
         if (empty($validated['slug'])) {
@@ -302,7 +302,7 @@ class EnumController extends Controller
         $validated = $request->validate([
             'nama' => 'sometimes|string|max:200|unique:enum_platform,nama,' . $id,
             'slug' => 'sometimes|nullable|string|max:100|unique:enum_platform,slug,' . $id,
-            'logo_url' => 'nullable|string|max:500',
+            'logo_url' => 'nullable|string|max:2000',
         ]);
 
         $platform->update($validated);
@@ -382,7 +382,8 @@ class EnumController extends Controller
     {
         $validated = $request->validate([
             'nama' => 'required|string|max:200|unique:enum_ekspedisi,nama',
-            'logo_url' => 'nullable|string|max:500',
+            'slug' => 'nullable|string|max:100',
+            'logo_url' => 'nullable|string|max:2000',
             'tipe_format' => 'nullable|string|max:50',
             'catatan_ocr' => 'nullable|string',
         ]);
@@ -432,7 +433,8 @@ class EnumController extends Controller
 
         $validated = $request->validate([
             'nama' => 'sometimes|string|max:200|unique:enum_ekspedisi,nama,' . $id,
-            'logo_url' => 'nullable|string|max:500',
+            'slug' => 'nullable|string|max:100',
+            'logo_url' => 'nullable|string|max:2000',
             'tipe_format' => 'nullable|string|max:50',
             'catatan_ocr' => 'nullable|string',
         ]);
