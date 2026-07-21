@@ -440,11 +440,13 @@ code, pre, .font-mono {
 .camera-preview {
   position: relative;
   width: 100%;
-  aspect-ratio: 4/3;
+  aspect-ratio: 3/4;
   background: #000;
   display: flex;
   align-items: center;
   justify-content: center;
+  max-height: 65vh;
+  margin: 0 auto;
 }
 
 .camera-video {
@@ -2599,42 +2601,62 @@ code, pre, .font-mono {
 .barcode-input-wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .barcode-input-label {
   font-size: var(--text-caption-size);
   font-weight: 600;
   color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.barcode-input-label-icon {
+  color: var(--color-teal);
 }
 
 .barcode-input-row {
   position: relative;
   display: flex;
   align-items: center;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  transition: all var(--transition-fast);
+  box-shadow: var(--elevation-1);
+}
+
+.barcode-input-row:focus-within {
+  border-color: var(--color-teal);
+  box-shadow: 0 0 0 3px rgba(0, 128, 128, 0.15), var(--elevation-1);
+}
+
+.barcode-input-icon {
+  padding-left: var(--space-4);
+  color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
 }
 
 .barcode-input {
-  width: 100%;
-  padding: var(--space-4) var(--space-5);
+  flex: 1;
+  padding: var(--space-4) var(--space-3);
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 500;
-  letter-spacing: 2px;
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  letter-spacing: 1px;
+  border: none;
+  background: transparent;
   color: var(--color-ink);
   min-height: 56px;
-  transition: border-color var(--transition-fast);
   -webkit-appearance: none;
   appearance: none;
 }
 
 .barcode-input:focus {
   outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(47, 145, 121, 0.12);
 }
 
 .barcode-input:disabled {
@@ -2652,27 +2674,27 @@ code, pre, .font-mono {
 }
 
 .barcode-input-clear {
-  position: absolute;
-  right: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   background: none;
   border: none;
-  font-size: 18px;
   color: var(--color-ink-muted);
   cursor: pointer;
-  padding: var(--space-2);
-  line-height: 1;
-  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  transition: color var(--transition-fast);
 }
 
 .barcode-input-clear:hover {
   color: var(--color-ink);
-  background: var(--color-surface-sunken);
 }
 
 .barcode-input-hint {
   font-size: var(--text-caption-size);
   color: var(--color-ink-muted);
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 /* ============================================================
@@ -2688,15 +2710,44 @@ code, pre, .font-mono {
 
 .barcode-scan-btn {
   width: 100%;
-  min-height: 44px;
-  font-size: 16px;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  box-shadow: var(--elevation-1);
+}
+
+.barcode-scan-btn:hover {
+  border-color: var(--color-teal);
+  background: var(--color-teal-light);
+}
+
+.barcode-scan-btn:active {
+  transform: scale(0.98);
 }
 
 .camera-barcode-container {
   display: none;
-  border-radius: var(--radius-md);
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-xl);
   overflow: hidden;
   background: #000;
+}
+
+.camera-barcode-container video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .camera-barcode-overlay {
@@ -2751,10 +2802,6 @@ code, pre, .font-mono {
 }
 
 /* ── Camera Barcode Section (ProdukScan) ──────────────────── */
-/* Scoped viewport wrapper to match ResiScan camera layout.
-   ResiScan uses .camera-viewport with aspect-ratio: 4/3.
-   We apply the same pattern to CameraBarcodeScan here so its
-   html5-qrcode fixed-280x150 video fills the full width. */
 
 .camera-barcode-section {
   margin-bottom: var(--space-4);
@@ -2762,15 +2809,69 @@ code, pre, .font-mono {
 
 .camera-barcode-viewport {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 4;
   border-radius: var(--radius-xl);
   overflow: hidden;
+  max-height: 45vh;
+  margin: 0 auto;
+  position: relative;
+  background: #1a1a1a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 
 /* Fill html5-qrcode's inner video within the viewport */
 .camera-barcode-viewport .camera-barcode-container {
   width: 100%;
   height: 100%;
+}
+
+/* Camera barcode overlay for hint text */
+.camera-barcode-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.camera-barcode-scan-line {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  height: 2px;
+  background: var(--color-teal);
+  box-shadow: 0 0 12px var(--color-teal);
+  animation: scan-anim-barcode 2s ease-in-out infinite;
+  z-index: 2;
+}
+
+@keyframes scan-anim-barcode {
+  0%, 100% { top: 20%; }
+  50% { top: 80%; }
+}
+
+.camera-barcode-scan-hint {
+  color: white;
+  font-size: var(--text-caption-size);
+  text-align: center;
+  margin: 0;
+}
+
+.camera-barcode-stop {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  color: white !important;
+  backdrop-filter: blur(8px);
+  min-height: 40px;
+}
+
+.camera-barcode-stop:hover {
+  background: rgba(255, 255, 255, 0.3) !important;
 }
 
 /* ============================================================
@@ -2780,11 +2881,17 @@ code, pre, .font-mono {
 .product-line-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  box-shadow: var(--elevation-1);
+  transition: all var(--transition-fast);
+}
+
+.product-line-card:hover {
+  border-color: var(--color-teal);
 }
 
 .product-line-card-locked {
@@ -2795,28 +2902,31 @@ code, pre, .font-mono {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .product-line-name {
   font-weight: 600;
-  font-size: var(--text-body-size);
+  font-size: 15px;
   color: var(--color-ink);
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+  flex: 1;
+  line-height: 1.4;
 }
 
 .product-line-badge-manual {
   display: inline-flex;
   align-items: center;
-  padding: 1px 8px;
-  background: #FEF3C7;
+  padding: 2px 8px;
+  background: var(--color-warning-bg, #FEF3C7);
   color: var(--color-warning);
   border-radius: var(--radius-pill);
-  font-size: var(--text-caption-size);
+  font-size: 11px;
   font-weight: 600;
+  flex-shrink: 0;
 }
 
 .product-line-actions {
@@ -2826,18 +2936,22 @@ code, pre, .font-mono {
 }
 
 .product-line-btn-icon {
-  background: none;
+  background: var(--color-surface-sunken);
   border: none;
-  padding: var(--space-1);
+  padding: var(--space-2);
   cursor: pointer;
   color: var(--color-ink-muted);
   border-radius: var(--radius-sm);
-  transition: background var(--transition-fast);
+  transition: all var(--transition-fast);
   line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .product-line-btn-icon:hover {
-  background: var(--color-surface-sunken);
+  background: var(--color-teal-light);
+  color: var(--color-teal);
 }
 
 .product-line-btn-icon:disabled {
@@ -2847,28 +2961,37 @@ code, pre, .font-mono {
 
 .product-line-btn-delete:hover {
   background: var(--color-danger-tint);
+  color: var(--color-danger);
 }
 
 .product-line-brand {
   font-size: var(--text-caption-size);
   color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .product-line-price-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-border);
 }
 
 .product-line-qty-price {
   font-size: var(--text-caption-size);
   color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .product-line-total {
   font-weight: 700;
-  font-size: var(--text-body-size);
+  font-size: 16px;
   color: var(--color-danger);
 }
 
@@ -3375,20 +3498,20 @@ code, pre, .font-mono {
 .produk-ringkasan-lines {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   background: var(--color-surface);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   overflow: hidden;
+  box-shadow: var(--elevation-1);
 }
 
 .produk-ringkasan-line {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .produk-ringkasan-line:last-child {
@@ -3399,7 +3522,7 @@ code, pre, .font-mono {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .produk-ringkasan-line-name {
@@ -3407,8 +3530,11 @@ code, pre, .font-mono {
   font-size: var(--text-body-size);
   color: var(--color-ink);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
+  flex-wrap: wrap;
+  word-break: break-word;
+  line-height: 1.4;
 }
 
 .produk-ringkasan-line-brand {
@@ -3417,46 +3543,113 @@ code, pre, .font-mono {
 }
 
 .produk-ringkasan-line-price {
-  text-align: right;
-  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-border);
 }
 
 .produk-ringkasan-line-qty {
   font-size: var(--text-caption-size);
   color: var(--color-ink-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .produk-ringkasan-line-total {
   font-weight: 700;
-  font-size: var(--text-body-size);
+  font-size: 16px;
   color: var(--color-danger);
+  text-align: right;
+}
+
+/* Responsive: larger screens keep side-by-side */
+@media (min-width: 480px) {
+  .produk-ringkasan-line {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .produk-ringkasan-line-price {
+    flex-direction: column;
+    align-items: flex-end;
+    padding-top: 0;
+    border-top: none;
+    min-width: 140px;
+  }
+
+  .produk-ringkasan-line-qty {
+    justify-content: flex-end;
+  }
+
+  .produk-ringkasan-line-total {
+    text-align: right;
+  }
 }
 
 .produk-ringkasan-total {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: var(--space-2);
   padding: var(--space-4);
   background: var(--color-danger-tint);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 2px solid var(--color-danger);
+  text-align: center;
 }
 
 .produk-ringkasan-total-label {
-  font-weight: 700;
-  font-size: 18px;
+  font-weight: 600;
+  font-size: var(--text-body-size);
   color: var(--color-ink);
 }
 
 .produk-ringkasan-total-value {
   font-weight: 700;
-  font-size: 24px;
+  font-size: 28px;
   color: var(--color-danger);
+  letter-spacing: -0.5px;
+}
+
+@media (min-width: 480px) {
+  .produk-ringkasan-total {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .produk-ringkasan-total-value {
+    font-size: 24px;
+  }
 }
 
 .produk-ringkasan-actions {
   display: flex;
+  flex-direction: column;
   gap: var(--space-3);
+}
+
+.produk-ringkasan-actions .btn {
+  width: 100%;
+}
+
+@media (min-width: 480px) {
+  .produk-ringkasan-actions {
+    flex-direction: row;
+  }
+
+  .produk-ringkasan-actions .btn-secondary {
+    width: auto;
+    min-width: 140px;
+  }
+
+  .produk-ringkasan-actions .btn-primary {
+    flex: 1;
+  }
 }
 
 .produk-ringkasan-final-total {
@@ -5593,11 +5786,13 @@ code, pre, .font-mono {
 .resi-scan-camera-section {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 4;
   border-radius: 16px;
   overflow: hidden;
   background: #1a1a1a;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  max-height: 65vh;
+  margin: 0 auto;
 }
 
 .resi-scan-camera-section .camera-preview {
@@ -6923,11 +7118,13 @@ code, pre, .font-mono {
 .camera-viewport {
   position: relative;
   width: 100%;
-  aspect-ratio: 4/3;
+  aspect-ratio: 3/4;
   border-radius: var(--radius-xl);
   overflow: hidden;
   background: #1a1a1a;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  max-height: 65vh;
+  margin: 0 auto;
 }
 
 .camera-video {
@@ -6988,8 +7185,8 @@ code, pre, .font-mono {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 85%;
-  height: 70%;
+  width: 90%;
+  height: 80%;
   pointer-events: none;
 }
 

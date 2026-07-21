@@ -50,8 +50,8 @@ export function CameraBarcodeScan({ onScan, show = true }: CameraBarcodeScanProp
         cameraId,
         {
           fps: 10,
-          qrbox: { width: 280, height: 150 },
-          aspectRatio: 1.5,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 0.75,
         },
         (decodedText) => {
           void scanner.stop().then(() => {
