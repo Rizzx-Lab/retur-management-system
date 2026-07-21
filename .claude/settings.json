@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /home/user -maxdepth 4 -type d 2>/dev/null | head -60)",
+      "Read(//home/**)",
+      "Bash(php -l app/Models/User.php)",
+      "Bash(php -l database/factories/UserFactory.php)",
+      "Bash(php -l database/seeders/UserSeeder.php)",
+      "Bash(php -l app/Http/Requests/Api/CreateUserRequest.php)",
+      "Bash(php -l app/Http/Requests/Api/UpdateUserRequest.php)",
+      "Bash(npm test *)",
+      "Bash(npx vitest *)",
+      "Bash(node node_modules/vitest/vitest.mjs run)",
+      "Bash(node_modules/.bin/vitest run *)",
+      "Bash(findstr /i \"vitest\")",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"andi@returapp.local\",\"password\":\"password\"}')",
+      "Bash(sed 's/\"token\":\"//;s/\"//')",
+      "Bash(curl -s http://127.0.0.1:8000/api/auth/me -H 'Authorization: Bearer __TRACKED_VAR__')",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"fariz@returapp.local\",\"password\":\"password\"}')",
+      "Bash(curl -s http://127.0.0.1:8000/api/users -H 'Authorization: Bearer __TRACKED_VAR__')",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/users -H 'Authorization: Bearer __TRACKED_VAR__' -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{\"name\":\"Old Role Test\",\"email\":\"oldrole2@example.com\",\"password\":\"Password123\",\"password_confirmation\":\"Password123\",\"role\":\"worker_tahap1\",\"phone\":\"081299999998\",\"is_active\":true}')",
+      "Bash(node -e \"const fs = require\\('fs'\\); const buf = fs.readFileSync\\('frontend/src/__tests__/fixtures/sample-resi.png'\\); console.log\\('size:', buf.length, 'bytes'\\); console.log\\('first bytes:', buf.slice\\(0,8\\).toString\\('hex'\\)\\);\")",
+      "Bash(node -e ' *)",
+      "Bash(RESI_TEST_TOKEN='24|avykKXJbmnT28nXuwsLst5Xh4ZQo1pkgmEntd6EXfae1da27' npm test -- --reporter=verbose)",
+      "Bash(curl -v -s -o /tmp/curl_response.json -w '\\\\nHTTP:%{http_code} TIME:%{time_total}s' --max-time 60 -X POST https://api.retur.rizzx.my.id/api/resi/scan -H 'Authorization: Bearer 24|avykKXJbmnT28nXuwsLst5Xh4ZQo1pkgmEntd6EXfae1da27' -H 'Accept: application/json' -F image=@/c/Users/User/Documents/Projects/retur/frontend/src/__tests__/fixtures/sample-resi.png)",
+      "Bash(curl -s --max-time 30 -X POST https://api.retur.rizzx.my.id/api/resi/scan -H 'Authorization: Bearer 24|avykKXJbmnT28nXuwsLst5Xh4ZQo1pkgmEntd6EXfae1da27' -H 'Accept: application/json' -F image=@/c/Users/User/Documents/Projects/retur/frontend/src/__tests__/fixtures/sample-resi.png)",
+      "Bash(findstr /C:\"axios\")",
+      "Bash(powershell -Command \"Get-Content 'C:\\\\Users\\\\User\\\\Documents\\\\Projects\\\\retur\\\\frontend\\\\package.json' | Select-String 'axios'\")",
+      "Bash(powershell -Command \"Get-ChildItem -Path 'C:\\\\Users\\\\User\\\\Documents\\\\Projects\\\\retur\\\\frontend\\\\node_modules\\\\axios\\\\lib' -Name\")",
+      "PowerShell(npm run dev 2>&1)",
+      "PowerShell(php artisan serve --host=localhost --port=8000 2>&1)",
+      "PowerShell(npm run build 2>&1)",
+      "Read(//dev/**)",
+      "Read(//workspace/frontend/src/**)"
+    ]
+  }
+}

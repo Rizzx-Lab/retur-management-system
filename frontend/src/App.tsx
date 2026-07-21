@@ -29,10 +29,13 @@
  */
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import type { ReactNode } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { Login } from './views/auth/Login';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleBasedRoute } from './components/RoleBasedRoute';
+import { InstallBanner } from './components/shared/InstallBanner';
+import { usePwaInstall } from './hooks/usePwaInstall';
 
 // Worker imports
 import {
@@ -62,129 +65,186 @@ import {
   PaketReturView,
 } from './views/dashboard';
 
+/**
+ * PwaInstallWrapper — mounts the PWA install banner for authenticated users only.
+ *
+ * IMPORTANT: This component is rendered ONCE, outside <Routes>, inside the
+ * <AuthenticatedShell> wrapper. This ensures the hook (and its captured
+ * `deferredPrompt` state) persists across all client-side route navigation.
+ *
+ * Mounting it inside individual <Route element={...}> would cause the hook to
+ * unmount/remount on every navigation, losing the captured event (which only
+ * fires once per page load).
+ *
+ * The banner is never shown on the /login page — this is enforced by checking
+ * `isAuthenticated` here (the login page renders without going through
+ * <AuthenticatedShell>).
+ */
+function PwaInstallWrapper({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  const { canInstall, installVariant, deferredPrompt, dismiss } = usePwaInstall();
+
+  // Never show the banner on the login page (isAuthenticated is false there,
+  // but also double-guarded by the fact that <PwaInstallWrapper> only lives
+  // inside <AuthenticatedShell> which is never rendered for /login)
+  if (!isAuthenticated) return <>{children}</>;
+
+  return (
+    <>
+      {canInstall && installVariant && (
+        <InstallBanner
+          variant={installVariant}
+          deferredPrompt={deferredPrompt}
+          onDismiss={dismiss}
+        />
+      )}
+      {children}
+    </>
+  );
+}
+
+/**
+ * AuthenticatedShell — wraps all authenticated routes.
+ *
+ * This is the single mount point for PwaInstallWrapper. Because it is
+ * rendered outside <Routes>, the hook state (deferredPrompt, standalone
+ * detection, session dismiss) lives at the true app root and never
+ * remounts during navigation.
+ */
+function AuthenticatedShell({ children }: { children: ReactNode }) {
+  return (
+    <PwaInstallWrapper>
+      {children}
+    </PwaInstallWrapper>
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          {/* ── Public route ──────────────────────────────────────────── */}
-          {/* Login page — accessible tanpa login */}
-          <Route path="/login" element={<Login />} />
+        {/* Mount PwaInstallWrapper once at the root — persists across all navigation */}
+        <AuthenticatedShell>
+          <Routes>
+            {/* ── Public route ──────────────────────────────────────────── */}
+            {/* Login page — accessible tanpa login; NOT inside AuthenticatedShell */}
+            <Route path="/login" element={<Login />} />
 
-          {/* ── Root redirect ────────────────────────────────────────── */}
-          {/* Redirect ke worker shell (dilindungi) */}
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/worker" replace />
-              </ProtectedRoute>
-            }
-          />
+            {/* ── Root redirect ────────────────────────────────────────── */}
+            {/* Redirect ke worker shell (dilindungi) */}
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Navigate to="/worker" replace />
+                </ProtectedRoute>
+              }
+            />
 
-          {/* ── Worker routes (semua role bisa akses setelah login) ──── */}
+            {/* ── Worker routes (semua role bisa akses setelah login) ──── */}
 
-          {/* 3-tab shell: Date tab is the default landing */}
-          <Route
-            path="/worker"
-            element={
-              <ProtectedRoute>
-                <WorkerShell />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<DateTab />} />
-            <Route path="date" element={<DateTab />} />
-            <Route path="recent" element={<RecentDataTab />} />
-          </Route>
+            {/* 3-tab shell: Date tab is the default landing */}
+            <Route
+              path="/worker"
+              element={
+                <ProtectedRoute>
+                  <WorkerShell />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<DateTab />} />
+              <Route path="date" element={<DateTab />} />
+              <Route path="recent" element={<RecentDataTab />} />
+            </Route>
 
-          {/* ── Unified Worker Return Flow (STEP 3) ─────────────────────────── */}
-          {/* Single route replacing the 5 separate route chain: */}
-          {/* ResiScan → ResiReview → FotoIsiPaket → ProdukScan → ProdukRingkasan */}
-          <Route
-            path="/worker/process"
-            element={
-              <ProtectedRoute>
-                <WorkerReturnFlow />
-              </ProtectedRoute>
-            }
-          />
+            {/* ── Unified Worker Return Flow (STEP 3) ─────────────────────────── */}
+            {/* Single route replacing the 5 separate route chain: */}
+            {/* ResiScan → ResiReview → FotoIsiPaket → ProdukScan → ProdukRingkasan */}
+            <Route
+              path="/worker/process"
+              element={
+                <ProtectedRoute>
+                  <WorkerReturnFlow />
+                </ProtectedRoute>
+              }
+            />
 
-          {/* Full-screen sub-pages (DEPRECATED - kept for rollback reference) */}
-          {/* These routes are no longer used in navigation; WorkerReturnFlow handles all flows */}
-          <Route
-            path="/worker/scan"
-            element={
-              <ProtectedRoute>
-                <ResiScan />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/worker/review/:paketId"
-            element={
-              <ProtectedRoute>
-                <ResiReview />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/worker/manual"
-            element={
-              <ProtectedRoute>
-                <ManualEntry />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/worker/produk/scan/:paketId"
-            element={
-              <ProtectedRoute>
-                <ProdukScan />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/worker/produk/ringkasan/:paketId"
-            element={
-              <ProtectedRoute>
-                <ProdukRingkasan />
-              </ProtectedRoute>
-            }
-          />
+            {/* Full-screen sub-pages (DEPRECATED - kept for rollback reference) */}
+            {/* These routes are no longer used in navigation; WorkerReturnFlow handles all flows */}
+            <Route
+              path="/worker/scan"
+              element={
+                <ProtectedRoute>
+                  <ResiScan />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/worker/review/:paketId"
+              element={
+                <ProtectedRoute>
+                  <ResiReview />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/worker/manual"
+              element={
+                <ProtectedRoute>
+                  <ManualEntry />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/worker/produk/scan/:paketId"
+              element={
+                <ProtectedRoute>
+                  <ProdukScan />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/worker/produk/ringkasan/:paketId"
+              element={
+                <ProtectedRoute>
+                  <ProdukRingkasan />
+                </ProtectedRoute>
+              }
+            />
 
-          {/* ── Dashboard Atasan routes (khusus role: atasan) ────────── */}
-          <Route
-            path="/dashboard"
-            element={
-              <RoleBasedRoute allowedRoles={['atasan']}>
-                <DashboardLayout />
-              </RoleBasedRoute>
-            }
-          >
-            <Route index element={<DashboardOverview />} />
-            <Route path="brand" element={<BrandView />} />
-            <Route path="platform" element={<PlatformView />} />
-            <Route path="ekspedisi" element={<EkspedisiView />} />
-            <Route path="jenis-shipping" element={<JenisShippingView />} />
-            <Route path="produk" element={<MasterProdukView />} />
-            <Route path="tabel-kode" element={<TabelKodeView />} />
-            <Route path="ongkir" element={<OngkirKotaView />} />
-            <Route path="paket" element={<PaketReturView />} />
-            <Route path="users" element={<UserManagementView />} />
-          </Route>
+            {/* ── Dashboard Atasan routes (khusus role: atasan) ────────── */}
+            <Route
+              path="/dashboard"
+              element={
+                <RoleBasedRoute allowedRoles={['atasan']}>
+                  <DashboardLayout />
+                </RoleBasedRoute>
+              }
+            >
+              <Route index element={<DashboardOverview />} />
+              <Route path="brand" element={<BrandView />} />
+              <Route path="platform" element={<PlatformView />} />
+              <Route path="ekspedisi" element={<EkspedisiView />} />
+              <Route path="jenis-shipping" element={<JenisShippingView />} />
+              <Route path="produk" element={<MasterProdukView />} />
+              <Route path="tabel-kode" element={<TabelKodeView />} />
+              <Route path="ongkir" element={<OngkirKotaView />} />
+              <Route path="paket" element={<PaketReturView />} />
+              <Route path="users" element={<UserManagementView />} />
+            </Route>
 
-          {/* ── Catch-all redirect ───────────────────────────────────── */}
-          {/* Redirect ke worker shell (dilindungi) */}
-          <Route
-            path="*"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/worker" replace />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
+            {/* ── Catch-all redirect ───────────────────────────────────── */}
+            {/* Redirect ke worker shell (dilindungi) */}
+            <Route
+              path="*"
+              element={
+                <ProtectedRoute>
+                  <Navigate to="/worker" replace />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </AuthenticatedShell>
       </BrowserRouter>
     </AuthProvider>
   );
