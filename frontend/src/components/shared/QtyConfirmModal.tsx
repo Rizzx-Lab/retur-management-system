@@ -1,9 +1,10 @@
 /**
  * QtyConfirmModal — Quick quantity confirmation after barcode scan match.
+ * Redesigned to match detail paket style
  */
 
 import { useState, useCallback, useEffect } from 'react';
-import { Package, Plus, Minus, Check } from 'lucide-react';
+import { Package, Plus, Minus, Check, X } from 'lucide-react';
 import type { BarcodeFoundResponse } from '../../types';
 
 interface QtyConfirmModalProps {
@@ -52,42 +53,59 @@ export function QtyConfirmModal({
   const total = qty * product.harga_satuan;
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="qty-modal-title">
-      <div className="modal-content">
-        <div className="modal-header">
-          <h2 id="qty-modal-title" className="modal-title">
-            <Package size={18} strokeWidth={2} style={{ display: 'inline', marginRight: 8, verticalAlign: 'middle' }} />
+    <div className="paket-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="qty-modal-title" onClick={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="paket-modal paket-modal--confirm">
+        {/* Header */}
+        <div className="paket-modal__header">
+          <h2 id="qty-modal-title" className="paket-modal__title">
+            <Package size={20} strokeWidth={2} style={{ display: 'inline', marginRight: 8, verticalAlign: 'middle', color: 'var(--color-primary)' }} />
             Produk Ditemukan
           </h2>
+          <button className="paket-modal__close" onClick={onCancel} aria-label="Tutup">
+            <X size={18} />
+          </button>
         </div>
 
-        <div className="modal-product-info">
-          <div className="modal-product-name">{product.nama_produk}</div>
-          <div className="modal-product-brand">{product.brand.nama}</div>
-          <div className="modal-product-price">
-            {formatRupiah(product.harga_satuan)} / {product.satuan}
+        {/* Product Info Section */}
+        <div className="qty-modal-product-section">
+          <div className="qty-modal-product-grid">
+            <div className="qty-modal-field">
+              <span className="qty-modal-label">Nama Produk</span>
+              <span className="qty-modal-value qty-modal-value--large">{product.nama_produk}</span>
+            </div>
+            <div className="qty-modal-field">
+              <span className="qty-modal-label">Brand</span>
+              <span className="qty-modal-value">{product.brand.nama}</span>
+            </div>
+            <div className="qty-modal-field">
+              <span className="qty-modal-label">Harga Satuan</span>
+              <span className="qty-modal-value qty-modal-value--price">{formatRupiah(product.harga_satuan)}</span>
+            </div>
+            <div className="qty-modal-field">
+              <span className="qty-modal-label">Satuan</span>
+              <span className="qty-modal-value">{product.satuan}</span>
+            </div>
           </div>
         </div>
 
-        <div className="modal-qty-section">
-          <label className="modal-qty-label" htmlFor="qty-confirm-input">
-            Jumlah (Qty)
-          </label>
-          <div className="modal-qty-controls">
+        {/* Quantity Section */}
+        <div className="qty-modal-qty-section">
+          <span className="qty-modal-label">Jumlah (Qty)</span>
+          <div className="qty-modal-qty-controls">
             <button
               type="button"
-              className="modal-qty-btn"
+              className="qty-modal-qty-btn"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              disabled={qty <= 1}
+              disabled={qty <= 1 || submitting}
               aria-label="Kurangi jumlah"
             >
-              <Minus size={20} strokeWidth={2.5} />
+              <Minus size={18} strokeWidth={2.5} />
             </button>
             <input
               id="qty-confirm-input"
               type="number"
               min={1}
-              className="modal-qty-input"
+              className="qty-modal-qty-input"
               value={qty}
               onChange={(e) => {
                 const v = parseInt(e.target.value, 10);
@@ -101,22 +119,24 @@ export function QtyConfirmModal({
             />
             <button
               type="button"
-              className="modal-qty-btn"
+              className="qty-modal-qty-btn"
               onClick={() => setQty((q) => q + 1)}
               disabled={submitting}
               aria-label="Tambah jumlah"
             >
-              <Plus size={20} strokeWidth={2.5} />
+              <Plus size={18} strokeWidth={2.5} />
             </button>
-          </div>
-
-          <div className="modal-total-preview">
-            <span className="modal-total-label">Total:</span>
-            <span className="modal-total-value">{formatRupiah(total)}</span>
           </div>
         </div>
 
-        <div className="modal-actions">
+        {/* Total Preview */}
+        <div className="qty-modal-total-section">
+          <span className="qty-modal-label">Total Kerugian</span>
+          <span className="qty-modal-total-value">{formatRupiah(total)}</span>
+        </div>
+
+        {/* Actions */}
+        <div className="qty-modal-actions">
           <button
             type="button"
             className="btn btn-secondary"
