@@ -12,7 +12,7 @@
  * Per design-system.md Section 9: no emoji in labels, no exclamation points
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp, FileText, Camera } from 'lucide-react';
 import {
@@ -81,14 +81,26 @@ export function ResiReview() {
   const [legacyNamaPelanggan, setLegacyNamaPelanggan] = useState('');
   const [legacyAlamatKota, setLegacyAlamatKota] = useState('');
 
+  // Guards async state writes against stale renders / component unmount
+  const isMountedRef = useRef(true);
+
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
+
+  // ── Load paket detail + enum dropdowns ─────────────────────────────────────
+  // Extracted to a named useCallback so it can be re-called from handleSave
+  // (e.g. when a 'draft' paket is reloaded after the worker returns to it).
+  const loadData = useCallback(async () => {
+    // paketId is string | undefined from useParams — guard narrows it to string
+    // for the getPaketDetail call below.
     if (!paketId) return;
 
-    const loadData = async () => {
-      try {
-        const [paket, shippingOpts, ekspedisiOpts, platformOpts, brandOpts] =
-          await Promise.all([
-            getPaketDetail(paketId),
+    try {
+      const [paket, shippingOpts, ekspedisiOpts, platformOpts, brandOpts] =
+        await Promise.all([
+          getPaketDetail(paketId),
             getJenisShippingOptions(),
             getEkspedisiOptions(),
             getPlatformOptions(),
@@ -98,6 +110,8 @@ export function ResiReview() {
         if (!paket.success) {
           throw new Error((paket as { success: boolean; message?: string }).message ?? 'Gagal memuat data paket.');
         }
+
+        if (!isMountedRef.current) return;
 
         const data = paket as PaketDetailResponse;
 
@@ -144,13 +158,17 @@ export function ResiReview() {
 
         setReviewState('ready');
       } catch (err: any) {
+        if (!isMountedRef.current) return;
         setReviewState('error');
         setErrorMessage(err.message ?? 'Gagal memuat data.');
       }
-    };
+  }, [paketId]); // closes useCallback
 
-    loadData();
-  }, [paketId]);
+  // ── Mount: trigger initial load ────────────────────────────────────────────
+  useEffect(() => {
+    if (!paketId) return;
+    void loadData();
+  }, [paketId, loadData]);
 
   /**
    * Confidence for a field from the stored confidence_scores JSON.
@@ -215,10 +233,16 @@ export function ResiReview() {
         navigate(`/worker/produk/scan/${paketId}?mode=correction`);
       } else if (paketStatus === 'tahap1_completed') {
         navigate(`/worker/produk/scan/${paketId}`);
+      } else if (paketStatus === 'draft') {
+        // Draft paket: Tahap 1 was never confirmed. Reset to loading and
+        // re-fetch so the worker sees the same form fresh, ready to continue.
+        setReviewState('loading');
+        setErrorMessage('');
+        void loadData();
       } else {
-        // draft or unknown — safe fallback to ProdukScan; backend will show
-        // "Tahap 1 belum dimulai" guard if truly draft
-        console.warn('[ResiReview] Unexpected draft status at save — routing to ProdukScan');
+        // Unknown status — safe fallback to ProdukScan; backend will show
+        // the "Tahap 1 belum dimulai" guard if truly draft
+        console.warn('[ResiReview] Unknown status at save — routing to ProdukScan');
         navigate(`/worker/produk/scan/${paketId}`);
       }
     } catch (err: unknown) {
@@ -226,7 +250,7 @@ export function ResiReview() {
       setErrorMessage(err instanceof Error ? err.message : 'Gagal menyimpan koreksi.');
     }
   }, [paketId, jenisShipping, kodeTransit, nomorResi, brand, platform, ekspedisi,
-      namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan, navigate, paketStatus]);
+      namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan, navigate, paketStatus, loadData]);
 
   if (reviewState === 'loading') {
     return (
@@ -493,6 +517,8 @@ export function ResiReview() {
                 ? 'Scan Ulang'
                 : paketStatus === 'tahap1_completed'
                 ? 'Lanjutkan Tahap 2'
+                : paketStatus === 'draft'
+                ? 'Lanjutkan Scan Resi'
                 : 'Foto Isi Paket'}
             </>
           )}
