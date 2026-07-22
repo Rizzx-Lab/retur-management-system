@@ -3169,6 +3169,8 @@ code, pre, .font-mono {
   max-width: 400px;
   overflow: hidden;
   animation: slide-up 200ms ease-out;
+  /* Ensure box-sizing includes all padding/border */
+  box-sizing: border-box;
 }
 
 @keyframes slide-up {
@@ -3403,7 +3405,810 @@ code, pre, .font-mono {
 }
 
 /* ============================================================
-   Produk Scan Screen
+   NEW Produk Scan Screen (Tailwind-style Design)
+   ============================================================ */
+
+.ps-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 160px;
+}
+
+/* Header */
+.ps-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ps-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ps-header-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  color: var(--color-ink-muted);
+  transition: all var(--transition-fast);
+}
+
+.ps-header-back:hover {
+  background: var(--color-border);
+  color: var(--color-ink);
+}
+
+.ps-header-title {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-teal);
+  margin: 0;
+}
+
+.ps-header-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.ps-avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-teal-light);
+  color: var(--color-teal);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* Stepper */
+.ps-stepper {
+  padding: var(--space-4);
+  background: white;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ps-stepper-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.ps-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ps-step-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  border: 2px solid var(--color-border);
+}
+
+.ps-step-circle.completed {
+  background: var(--color-success);
+  color: white;
+  border-color: var(--color-success);
+}
+
+.ps-step-circle.active {
+  background: var(--color-teal);
+  color: white;
+  border-color: var(--color-teal);
+  box-shadow: 0 0 0 4px rgba(0, 128, 128, 0.15);
+}
+
+.ps-step-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ps-step.active .ps-step-label {
+  color: var(--color-teal);
+  font-weight: 700;
+}
+
+.ps-stepper-line {
+  flex: 1;
+  height: 2px;
+  background: var(--color-border);
+  margin: 0 var(--space-2);
+  max-width: 40px;
+}
+
+.ps-stepper-line.active {
+  background: var(--color-teal);
+}
+
+/* Main Content */
+.ps-main {
+  flex: 1;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Camera Section */
+.ps-camera-section {
+  width: 100%;
+}
+
+.ps-camera-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: #1a1a1a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.ps-camera-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
+              linear-gradient(to right, var(--color-teal) 2px, transparent 2px) 0 0,
+              linear-gradient(to right, var(--color-teal) 2px, transparent 2px) 100% 0,
+              linear-gradient(to left, var(--color-teal) 2px, transparent 2px) 0 0,
+              linear-gradient(to left, var(--color-teal) 2px, transparent 2px) 100% 0,
+              linear-gradient(to bottom, var(--color-teal) 2px, transparent 2px) 0 0,
+              linear-gradient(to bottom, var(--color-teal) 2px, transparent 2px) 100% 0,
+              linear-gradient(to top, var(--color-teal) 2px, transparent 2px) 0 0,
+              linear-gradient(to top, var(--color-teal) 2px, transparent 2px) 100% 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 40px 40px, 40px 40px, 40px 40px, 40px 40px, 40px 40px, 40px 40px, 40px 40px, 40px 40px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ps-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--color-teal), transparent);
+  animation: ps-scan-anim 3s linear infinite;
+  z-index: 3;
+}
+
+@keyframes ps-scan-anim {
+  0% { top: 0%; }
+  100% { top: 100%; }
+}
+
+.ps-camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--color-ink-faint);
+  z-index: 1;
+  cursor: pointer;
+}
+
+.ps-camera-placeholder p {
+  font-size: var(--text-caption-size);
+  text-align: center;
+  max-width: 200px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Camera Scanning Area - Embedded in viewport */
+.ps-camera-scanning {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #1a1a1a;
+}
+
+.ps-camera-scanning .camera-barcode-container,
+.ps-camera-scanning .camera-barcode-viewport {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: unset;
+  border-radius: 0;
+  max-height: unset;
+}
+
+.ps-camera-close-btn {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  border: none;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ps-camera-hud {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  z-index: 4;
+}
+
+.ps-camera-hud-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  border: none;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.ps-camera-hud-btn:hover {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.ps-camera-action {
+  position: absolute;
+  bottom: var(--space-5);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 4;
+}
+
+.ps-take-photo-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-teal);
+  color: white;
+  border: none;
+  border-radius: var(--radius-xl);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 128, 128, 0.4);
+  transition: all var(--transition-fast);
+}
+
+.ps-take-photo-btn:hover {
+  background: var(--color-primary-hover);
+  transform: scale(1.02);
+}
+
+.ps-take-photo-btn:active {
+  transform: scale(0.98);
+}
+
+/* Product Section */
+.ps-product-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ps-product-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ps-product-title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.ps-resi-badge {
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--color-teal);
+}
+
+.ps-info-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted);
+}
+
+.ps-info-banner p {
+  font-size: var(--text-caption-size);
+  margin: 0;
+}
+
+/* Product List */
+.ps-product-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ps-product-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-1);
+}
+
+.ps-product-card-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ps-product-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  word-break: break-word;
+}
+
+.ps-badge-manual {
+  padding: 2px 8px;
+  background: #FEF3C7;
+  color: var(--color-warning);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.ps-product-brand {
+  font-size: var(--text-caption-size);
+  color: var(--color-ink-muted);
+}
+
+/* Product Card Actions */
+.ps-product-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ps-product-qty {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--color-ink);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  min-width: 44px;
+  text-align: center;
+}
+
+.ps-action-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  border: none;
+  color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.ps-action-btn:hover {
+  background: var(--color-teal-light);
+  color: var(--color-teal);
+}
+
+.ps-action-delete:hover {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+/* Edit Mode */
+.ps-product-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ps-edit-qty-input {
+  width: 60px;
+  padding: var(--space-2);
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+  border: 2px solid var(--color-teal);
+  border-radius: var(--radius-md);
+  background: white;
+}
+
+.ps-edit-qty-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-teal-light);
+}
+
+.ps-edit-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.ps-edit-save {
+  background: var(--color-success);
+  color: white;
+}
+
+.ps-edit-save:hover {
+  background: #236b44;
+}
+
+.ps-edit-cancel {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+}
+
+.ps-edit-cancel:hover {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+/* Add Product Card */
+.ps-add-product-card {
+  padding: var(--space-4);
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.ps-add-product-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.ps-add-product-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ps-field-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ps-text-input {
+  width: 100%;
+  padding: var(--space-3);
+  border: none;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+
+.ps-text-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-teal-light);
+}
+
+.ps-add-product-qty {
+  width: 70px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ps-qty-box {
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-qty-input-small {
+  width: 100%;
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+  border: none;
+  background: transparent;
+}
+
+.ps-qty-input-small:focus {
+  outline: none;
+}
+
+/* Add More Button */
+.ps-add-more-btn {
+  width: 100%;
+  padding: var(--space-4);
+  border: 2px dashed var(--color-teal);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-teal);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  opacity: 0.6;
+}
+
+.ps-add-more-btn:hover {
+  background: var(--color-teal-light);
+  opacity: 1;
+}
+
+/* Barcode Section */
+.ps-barcode-section {
+  padding: var(--space-4);
+  background: white;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Loading States */
+.ps-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+.ps-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-teal);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.ps-loading-spinner-sm {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-teal);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.ps-lookup-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  font-size: var(--text-caption-size);
+  color: var(--color-ink-muted);
+}
+
+/* Error States */
+.ps-error-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.ps-error-title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.ps-error-message {
+  font-size: var(--text-body-size);
+  color: var(--color-ink-muted);
+  margin: 0;
+}
+
+.ps-error-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-danger-tint);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  margin: var(--space-4);
+  font-size: var(--text-caption-size);
+  color: var(--color-danger);
+}
+
+.ps-error-banner button {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--color-danger);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* Summary Total */
+.ps-summary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4);
+  background: var(--color-danger-tint);
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-lg);
+  margin-top: var(--space-2);
+}
+
+.ps-total-label {
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.ps-total-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+/* Selesaikan Button */
+.ps-selesaikan-btn {
+  width: 100%;
+  height: 52px;
+  background: var(--color-teal);
+  color: white;
+  border: none;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 128, 128, 0.3);
+  transition: all var(--transition-fast);
+}
+
+.ps-selesaikan-btn:hover {
+  background: var(--color-primary-hover);
+}
+
+.ps-selesaikan-btn:active {
+  transform: scale(0.98);
+}
+
+/* Buttons */
+.ps-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.ps-btn-secondary {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-ink);
+}
+
+.ps-btn-secondary:hover {
+  background: var(--color-surface-sunken);
+}
+
+/* ============================================================
+   END Produk Scan Screen
+   ============================================================ */
+
+/* ============================================================
+   Produk Scan Screen (OLD - to be removed)
    ============================================================ */
 
 .produk-scan-screen {
@@ -3693,18 +4498,112 @@ code, pre, .font-mono {
 
   .modal-overlay {
     align-items: flex-end;
+    justify-content: center;
+    /* Ensure overlay covers full viewport */
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    /* Use dynamic viewport height for mobile browsers */
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100dvw;
+    overflow: hidden;
+    /* Safe area padding to prevent edge clipping */
     padding: 0;
+    box-sizing: border-box;
   }
 
   .modal-content {
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    /* Explicit width constraints */
+    width: 100%;
     max-width: 100%;
+    min-width: 0;
+    /* Ensure box-sizing includes all padding/border */
+    box-sizing: border-box;
+    /* Prevent any transform from affecting layout */
+    transform: none !important;
+    /* Override overflow from base styles */
+    overflow-x: hidden;
+    overflow-y: auto;
+    /* iOS momentum scrolling */
+    -webkit-overflow-scrolling: touch;
     animation: slide-up-from-bottom 200ms ease;
+    /* Flex layout for content stacking */
+    display: flex;
+    flex-direction: column;
+    /* Ensure modal doesn't exceed viewport height */
+    max-height: 90vh;
+    /* Center the modal horizontally */
+    margin: 0 auto;
   }
 
   @keyframes slide-up-from-bottom {
     from { transform: translateY(100%); }
     to { transform: translateY(0); }
+  }
+
+  /* Modal header */
+  .modal-header {
+    flex-shrink: 0;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    box-sizing: border-box;
+    /* Ensure header content doesn't overflow */
+    overflow: hidden;
+  }
+
+  .modal-title {
+    /* Prevent title from overflowing */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Modal product info */
+  .modal-product-info {
+    flex-shrink: 0;
+    padding: var(--space-3) var(--space-4);
+    box-sizing: border-box;
+    /* Ensure content doesn't overflow */
+    overflow: hidden;
+  }
+
+  /* Modal product name - ensure it wraps and doesn't overflow */
+  .modal-product-name {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  /* Modal qty section */
+  .modal-qty-section {
+    flex: 1;
+    padding: var(--space-3) var(--space-4);
+    box-sizing: border-box;
+    min-height: 0;
+  }
+
+  /* Modal actions always visible at bottom */
+  .modal-actions {
+    flex-shrink: 0;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    box-sizing: border-box;
+    /* Ensure buttons don't overflow */
+    overflow: hidden;
+  }
+
+  .modal-actions .btn {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    /* Prevent text overflow in buttons */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .produk-ringkasan-actions {
