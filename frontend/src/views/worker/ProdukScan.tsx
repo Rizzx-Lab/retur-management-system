@@ -1,11 +1,11 @@
 /**
  * ProdukScan Screen — Tahap 2: Barcode scanning products
- * Per design-system.md Section 9: no emoji, no exclamation points
+ * Redesigned based on Tailwind mockup design
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Lock, AlertCircle, ListChecks, ChevronLeft } from 'lucide-react';
+import { ArrowLeft, AlertCircle, ListChecks, Plus, Flashlight, Focus, Camera, ScanBarcode, Pencil, Trash2, X, Check } from 'lucide-react';
 import {
   lookupBarcode,
   tambahProduk,
@@ -18,7 +18,7 @@ import type {
   ProdukLine,
   BarcodeFoundResponse,
 } from '../../types';
-import { BarcodeInput, CameraBarcodeScan, LineList, QtyConfirmModal, ManualProdukEntry, WorkerStepHeader } from '../../components/shared';
+import { BarcodeInput, CameraBarcodeScan, QtyConfirmModal, ManualProdukEntry } from '../../components/shared';
 
 type ScanScreenState =
   | 'loading'
@@ -27,7 +27,6 @@ type ScanScreenState =
   | 'product-found'
   | 'product-not-found'
   | 'adding'
-  | 'tahap1-blocked'
   | 'not-found'
   | 'error';
 
@@ -42,12 +41,19 @@ export function ProdukScan() {
   const [errorMessage, setErrorMessage] = useState('');
   const [lines, setLines] = useState<ProdukLine[]>([]);
   const [locked, setLocked] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
 
   const [foundProduct, setFoundProduct] = useState<BarcodeFoundResponse | null>(null);
   const [showManual, setShowManual] = useState(false);
   const [lastBarcode, setLastBarcode] = useState('');
 
   const [addingError, setAddingError] = useState<string | null>(null);
+
+  // Edit state per product
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editQty, setEditQty] = useState<string>('');
+
+  isMountedRef: useRef<boolean>;
 
   const isMountedRef = useRef(true);
 
@@ -58,15 +64,21 @@ export function ProdukScan() {
     };
   }, []);
 
+  const formatRupiah = (n: number) =>
+    new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(n);
+
+  const totalKerugian = lines.reduce((sum, l) => sum + l.kerugian_per_baris, 0);
+
   const loadRingkasan = useCallback(async () => {
     if (!paketId) return;
     try {
       const data = await getRingkasan(paketId);
       if (!isMountedRef.current) return;
       setLines(data.lines);
-      // In correction mode the API's locked=true must not override the unlock.
-      // isCorrectionMode is stable (URL doesn't change during the component's lifetime),
-      // so reading it directly inside the async callback is safe.
       setLocked(isCorrectionMode ? false : data.locked);
       setState('ready');
     } catch (err: unknown) {
@@ -96,6 +108,7 @@ export function ProdukScan() {
       setFoundProduct(null);
       setShowManual(false);
       setAddingError(null);
+      setShowCamera(false);
 
       try {
         const result = await lookupBarcode(barcode);
@@ -207,6 +220,7 @@ export function ProdukScan() {
       try {
         await editProduk(paketId, dataProdukId, { qty, correction_mode: isCorrectionMode });
         await loadRingkasan();
+        setEditingId(null);
       } catch (err: unknown) {
         if (isConflictError(err)) {
           setLocked(true);
@@ -249,76 +263,297 @@ export function ProdukScan() {
     if (paketId) navigate(`/worker/produk/ringkasan/${paketId}`);
   }, [paketId, navigate]);
 
+  const handleTakePhoto = useCallback(() => {
+    setShowCamera(!showCamera);
+  }, [showCamera]);
+
+  const handleCloseCamera = useCallback(() => {
+    setShowCamera(false);
+  }, []);
+
+  const startEdit = useCallback((line: ProdukLine) => {
+    setEditingId(line.id);
+    setEditQty(String(line.qty));
+  }, []);
+
+  const cancelEdit = useCallback(() => {
+    setEditingId(null);
+    setEditQty('');
+  }, []);
+
+  const saveEdit = useCallback(async (lineId: number) => {
+    const newQty = parseInt(editQty, 10);
+    if (isNaN(newQty) || newQty < 1) {
+      return;
+    }
+    await handleEdit(lineId, newQty);
+  }, [editQty, handleEdit]);
+
   const isProcessing = state === 'lookup-loading' || state === 'adding';
 
   if (state === 'loading') {
     return (
-      <div className="produk-scan-screen">
-        <div className="loading-state">
-          <div className="loading-spinner" />
-          <p>Memuat data produk...</p>
-        </div>
+      <div className="ps-loading">
+        <div className="ps-loading-spinner" />
+        <p>Memuat data produk...</p>
       </div>
     );
   }
 
   if (state === 'not-found' || state === 'error') {
     return (
-      <div className="produk-scan-screen">
-        <div className="scan-error">
-          <h2 className="scan-error-title">Terjadi Kesalahan</h2>
-          <p className="scan-error-message">{errorMessage}</p>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => navigate('/worker/scan')}
-          >
-            <ChevronLeft size={16} strokeWidth={2} />
-            Kembali ke Scan Resi
-          </button>
-        </div>
+      <div className="ps-error-screen">
+        <h2 className="ps-error-title">Terjadi Kesalahan</h2>
+        <p className="ps-error-message">{errorMessage}</p>
+        <button type="button" className="ps-btn ps-btn-secondary" onClick={() => navigate('/worker/scan')}>
+          <ArrowLeft size={16} />
+          Kembali ke Scan Resi
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="produk-scan-screen">
-      {/* Shared step header — step 2 (Produk) active, step 1 (Resi) completed */}
-      <WorkerStepHeader title="Scan Produk" activeStep={2} onBack={handleBack} />
+    <div className="ps-screen">
+      {/* Header */}
+      <header className="ps-header">
+        <div className="ps-header-left">
+          <button className="ps-header-back" onClick={handleBack}>
+            <ArrowLeft size={24} />
+          </button>
+          <h1 className="ps-header-title">Scan Isi Paket</h1>
+        </div>
+        <div className="ps-header-avatar">
+          <div className="ps-avatar-placeholder">W</div>
+        </div>
+      </header>
 
-      {/* Paket info bar */}
-      <div className="produk-scan-info">
-        <span className="produk-scan-info__paket">Paket: {paketId?.slice(0, 8)}...</span>
-        {locked && (
-          <span className="locked-badge">
-            <Lock size={12} strokeWidth={2} />
-            Terkunci
-          </span>
+      {/* Stepper */}
+      <section className="ps-stepper">
+        <div className="ps-stepper-container">
+          {/* Step 1: Resi - Completed */}
+          <div className="ps-step completed">
+            <div className="ps-step-circle completed">
+              <Check size={14} strokeWidth={3} />
+            </div>
+            <span className="ps-step-label">Resi</span>
+          </div>
+
+          {/* Connector */}
+          <div className="ps-stepper-line active" />
+
+          {/* Step 2: Produk - Active */}
+          <div className="ps-step active">
+            <div className="ps-step-circle active">2</div>
+            <span className="ps-step-label">Produk</span>
+          </div>
+
+          {/* Connector */}
+          <div className="ps-stepper-line" />
+
+          {/* Step 3: Selesai */}
+          <div className="ps-step">
+            <div className="ps-step-circle">3</div>
+            <span className="ps-step-label">Selesai</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <main className="ps-main">
+        {/* Camera Section */}
+        {!locked && (
+          <section className="ps-camera-section">
+            <div className="ps-camera-viewport">
+              {/* Camera Overlay Grid */}
+              <div className="ps-camera-overlay" />
+
+              {/* Scan Line Animation */}
+              <div className="ps-scan-line" />
+
+              {/* Show Camera Scanner OR Placeholder */}
+              {showCamera ? (
+                <div className="ps-camera-scanning">
+                  <CameraBarcodeScan onScan={handleBarcode} />
+                  <button className="ps-camera-close-btn" onClick={handleCloseCamera}>
+                    <X size={20} />
+                  </button>
+                </div>
+              ) : (
+                <div className="ps-camera-placeholder" onClick={handleTakePhoto}>
+                  <ScanBarcode size={48} strokeWidth={1.5} />
+                  <p>Posisikan barcode produk di dalam bingkai</p>
+                </div>
+              )}
+
+              {/* Camera HUD Buttons */}
+              <div className="ps-camera-hud">
+                <button className="ps-camera-hud-btn">
+                  <Flashlight size={20} />
+                </button>
+                <button className="ps-camera-hud-btn">
+                  <Focus size={20} />
+                </button>
+              </div>
+
+              {/* Take Photo Button */}
+              <div className="ps-camera-action">
+                <button className="ps-take-photo-btn" onClick={handleTakePhoto}>
+                  <Camera size={20} />
+                  <span>{showCamera ? 'Tutup Kamera' : 'Ambil Foto Produk'}</span>
+                </button>
+              </div>
+            </div>
+          </section>
         )}
-      </div>
 
-      {!locked && (
-        <section className="camera-barcode-section">
-          <div className="camera-barcode-viewport">
-            <CameraBarcodeScan onScan={handleBarcode} />
+        {/* Product List Section */}
+        <section className="ps-product-section">
+          <div className="ps-product-header">
+            <h2 className="ps-product-title">Daftar Isi Paket</h2>
+            <span className="ps-resi-badge">Resi: #{paketId?.slice(0, 8) || '---'}</span>
+          </div>
+
+          {/* Info Banner */}
+          <div className="ps-info-banner">
+            <AlertCircle size={16} />
+            <p>Silakan masukkan detail produk secara manual di bawah ini.</p>
+          </div>
+
+          {/* Product Cards */}
+          <div className="ps-product-list">
+            {lines.map((line) => (
+              <div key={line.id} className="ps-product-card">
+                <div className="ps-product-card-info">
+                  <div className="ps-product-name">
+                    {line.nama_produk_snapshot}
+                    {line.is_manual_input && (
+                      <span className="ps-badge-manual">Manual</span>
+                    )}
+                  </div>
+                  {line.brand_snapshot && (
+                    <div className="ps-product-brand">{line.brand_snapshot}</div>
+                  )}
+                </div>
+
+                {/* Edit Mode */}
+                {editingId === line.id ? (
+                  <div className="ps-product-edit">
+                    <input
+                      type="number"
+                      className="ps-edit-qty-input"
+                      value={editQty}
+                      onChange={(e) => setEditQty(e.target.value)}
+                      min={1}
+                      autoFocus
+                    />
+                    <button className="ps-edit-btn ps-edit-save" onClick={() => saveEdit(line.id)}>
+                      <Check size={14} />
+                    </button>
+                    <button className="ps-edit-btn ps-edit-cancel" onClick={cancelEdit}>
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="ps-product-card-actions">
+                    <div className="ps-product-qty">{line.qty}x</div>
+                    {!locked && (
+                      <>
+                        <button
+                          className="ps-action-btn"
+                          onClick={() => startEdit(line)}
+                          title="Edit jumlah"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          className="ps-action-btn ps-action-delete"
+                          onClick={() => handleDelete(line.id)}
+                          title="Hapus produk"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* Manual Entry - New Product */}
+            {!locked && (
+              <div className="ps-add-product-card">
+                <div className="ps-add-product-row">
+                  <div className="ps-add-product-field">
+                    <label className="ps-field-label">Nama Produk</label>
+                    <input
+                      type="text"
+                      className="ps-text-input"
+                      placeholder="Contoh: Aero Running Shoes"
+                    />
+                  </div>
+                  <div className="ps-add-product-qty">
+                    <label className="ps-field-label">QTY</label>
+                    <div className="ps-qty-box">
+                      <input
+                        type="number"
+                        className="ps-qty-input-small"
+                        defaultValue={1}
+                        min={1}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Add More Button */}
+            {!locked && (
+              <button className="ps-add-more-btn">
+                <Plus size={20} />
+                <span>TAMBAH PRODUK</span>
+              </button>
+            )}
+
+            {/* Summary Total */}
+            {lines.length > 0 && (
+              <div className="ps-summary-total">
+                <span className="ps-total-label">Total Kerugian:</span>
+                <span className="ps-total-value">{formatRupiah(totalKerugian)}</span>
+              </div>
+            )}
+
+            {/* Selesaikan Button */}
+            {lines.length > 0 && !locked && (
+              <button className="ps-selesaikan-btn" onClick={handleShowSummary}>
+                <ListChecks size={18} />
+                <span>Lihat Ringkasan dan Selesaikan</span>
+              </button>
+            )}
           </div>
         </section>
-      )}
+      </main>
 
+      {/* Barcode Input Section */}
       {!locked && (
-        <BarcodeInput
-          onBarcode={handleBarcode}
-          disabled={isProcessing}
-        />
+        <div className="ps-barcode-section">
+          <BarcodeInput
+            onBarcode={handleBarcode}
+            disabled={isProcessing}
+            label="Scan Barcode"
+          />
+        </div>
       )}
 
+      {/* Loading State */}
       {state === 'lookup-loading' && (
-        <div className="produk-lookup-loading">
-          <div className="loading-spinner-sm" />
+        <div className="ps-lookup-loading">
+          <div className="ps-loading-spinner-sm" />
           <span>Mencari barcode...</span>
         </div>
       )}
 
+      {/* Product Found Modal */}
       {state === 'product-found' && foundProduct && (
         <QtyConfirmModal
           product={foundProduct}
@@ -330,6 +565,7 @@ export function ProdukScan() {
         />
       )}
 
+      {/* Manual Entry Modal */}
       {state === 'product-not-found' && showManual && (
         <ManualProdukEntry
           barcode={lastBarcode}
@@ -343,37 +579,12 @@ export function ProdukScan() {
         />
       )}
 
+      {/* Error Banner */}
       {addingError && (
-        <div className="produk-error-banner">
-          <span><AlertCircle size={14} strokeWidth={2} style={{ display: 'inline', marginRight: 4 }} />{addingError}</span>
-          <button
-            type="button"
-            className="produk-error-dismiss"
-            onClick={() => setAddingError(null)}
-          >
-            x
-          </button>
-        </div>
-      )}
-
-      <LineList
-        lines={lines}
-        locked={locked}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onShowSummary={handleShowSummary}
-      />
-
-      {lines.length > 0 && !locked && (
-        <div className="produk-summary-cta">
-          <button
-            type="button"
-            className="btn btn-primary btn-large"
-            onClick={handleShowSummary}
-          >
-            <ListChecks size={16} strokeWidth={2} />
-            Lihat Ringkasan dan Selesaikan
-          </button>
+        <div className="ps-error-banner">
+          <AlertCircle size={14} />
+          <span>{addingError}</span>
+          <button onClick={() => setAddingError(null)}>x</button>
         </div>
       )}
     </div>
