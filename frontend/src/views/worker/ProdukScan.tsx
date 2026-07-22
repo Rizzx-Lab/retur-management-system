@@ -64,7 +64,10 @@ export function ProdukScan() {
       const data = await getRingkasan(paketId);
       if (!isMountedRef.current) return;
       setLines(data.lines);
-      setLocked(data.locked);
+      // In correction mode the API's locked=true must not override the unlock.
+      // isCorrectionMode is stable (URL doesn't change during the component's lifetime),
+      // so reading it directly inside the async callback is safe.
+      setLocked(isCorrectionMode ? false : data.locked);
       setState('ready');
     } catch (err: unknown) {
       if (!isMountedRef.current) return;
@@ -84,14 +87,6 @@ export function ProdukScan() {
   useEffect(() => {
     void loadRingkasan();
   }, [loadRingkasan]);
-
-  // Override locked=false when entering via correction mode (tahap2_completed re-scan).
-  // In correction mode the backend will also bypass its lock guard via correction_mode param.
-  useEffect(() => {
-    if (isCorrectionMode) {
-      setLocked(false);
-    }
-  }, [isCorrectionMode]);
 
   const handleBarcode = useCallback(
     async (barcode: string) => {
