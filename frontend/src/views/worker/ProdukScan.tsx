@@ -328,7 +328,7 @@ export function ProdukScan() {
         </div>
       </header>
 
-      {/* Stepper */}
+      {/* Stepper - 2 steps only: Resi (completed) → Produk (active) */}
       <section className="ps-stepper">
         <div className="ps-stepper-container">
           {/* Step 1: Resi - Completed */}
@@ -346,15 +346,6 @@ export function ProdukScan() {
           <div className="ps-step active">
             <div className="ps-step-circle active">2</div>
             <span className="ps-step-label">Produk</span>
-          </div>
-
-          {/* Connector */}
-          <div className="ps-stepper-line" />
-
-          {/* Step 3: Selesai */}
-          <div className="ps-step">
-            <div className="ps-step-circle">3</div>
-            <span className="ps-step-label">Selesai</span>
           </div>
         </div>
       </section>
