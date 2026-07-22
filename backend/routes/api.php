@@ -134,6 +134,8 @@ Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
             ->name('sync-sheets');
         Route::get('/sync-status', [DashboardController::class, 'syncStatus'])
             ->name('sync-status');
+        Route::get('/platform/{id}/detail', [DashboardController::class, 'platformDetail'])
+            ->name('platform.detail');
     });
 
     // Enum CRUD (brand, platform, ekspedisi, jenis_shipping) -- dipakai Dashboard

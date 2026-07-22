@@ -103,3 +103,38 @@ export async function triggerSyncSheets() {
   });
   return handleResponse<import('../types').SyncReport>(res);
 }
+
+// Platform detail
+
+export interface PlatformDetailResponse {
+  success: boolean;
+  platform: {
+    id: number;
+    nama: string;
+    slug: string | null;
+    logo_url: string | null;
+  };
+  stats: {
+    total_paket: number;
+    total_kerugian: number;
+    avg_per_hari: number;
+    trend_percentage: number;
+    trend_direction: 'up' | 'down' | 'stable';
+  };
+  trend: Array<{
+    period_label: string;
+    count: number;
+    kerugian: number;
+  }>;
+}
+
+export async function getPlatformDetail(platformId: number, period?: 'daily' | 'weekly' | 'monthly') {
+  const qs = new URLSearchParams();
+  if (period) qs.set('period', period);
+
+  const url = `${API_BASE}/dashboard/platform/${platformId}/detail${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, {
+    headers: getHeaders(),
+  });
+  return handleResponse<PlatformDetailResponse>(res);
+}
