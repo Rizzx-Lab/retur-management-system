@@ -4,11 +4,12 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Plus, Search, Pencil, Trash2, Eye, Package, Tag, ShieldCheck, Sparkles, Filter,
   ChevronLeft, ChevronRight, X, Check, AlertTriangle, AlertCircle, RefreshCw,
   Network, Star, TrendingUp, TrendingDown, BarChart3, ExternalLink, SearchX,
-  Truck, CheckCircle, Minus
+  Truck, CheckCircle, Minus, BarChart
 } from 'lucide-react';
 import * as api from '../../services/masterDataApi';
 import type { EnumBrand } from '../../types';
@@ -573,6 +574,7 @@ function PlatformEmptyState({ onAdd }: { onAdd: () => void }) {
 }
 
 export function PlatformView() {
+  const navigate = useNavigate();
   const [platforms, setPlatforms] = useState<PlatformRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -814,6 +816,13 @@ export function PlatformView() {
 
               {/* Action buttons - show on hover or when selected */}
               <div className="platform-card__actions">
+                <button
+                  className="platform-action-btn platform-action-btn--edit"
+                  onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/platforms/${p.id}`); }}
+                  title="Detail"
+                >
+                  <BarChart size={16} />
+                </button>
                 <button
                   className="platform-action-btn platform-action-btn--edit"
                   onClick={(e) => { e.stopPropagation(); openEdit(p); }}

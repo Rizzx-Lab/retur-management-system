@@ -216,4 +216,38 @@ class DashboardController extends Controller
             ...$stats,
         ]);
     }
+
+    /**
+     * GET /api/dashboard/platform/{id}/detail
+     *
+     * Detailed stats for a single platform including:
+     *   - Platform info (nama, logo, etc.)
+     *   - Stats (total_paket, total_kerugian, avg_per_hari, trend)
+     *   - Trend data for chart (filterable by period)
+     *
+     * @param Request $request
+     * @param int $id Platform ID
+     * @return JsonResponse
+     */
+    public function platformDetail(Request $request, int $id): JsonResponse
+    {
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'monthly';
+        }
+
+        $result = $this->analyticsService->getPlatformDetail($id, $period);
+
+        if ($result['platform'] === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Platform tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
 }

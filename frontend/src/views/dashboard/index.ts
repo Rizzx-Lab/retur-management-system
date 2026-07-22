@@ -13,3 +13,4 @@ export { OngkirKotaView } from '../../components/dashboard/OngkirKotaView';
 export { TabelKodeView } from '../../components/dashboard/TabelKodeView';
 export { UserManagementView } from '../../components/dashboard/UserManagementView';
 export { PaketReturView } from '../../components/dashboard/PaketReturView';
+export { PlatformDetailView } from '../../components/dashboard/PlatformDetailView';
