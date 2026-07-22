@@ -22,6 +22,7 @@ import {
 import {
   getPaketDetail,
   correctResi,
+  completeTahap1,
   getJenisShippingOptions,
   getEkspedisiOptions,
   getPlatformOptions,
@@ -234,11 +235,11 @@ export function ResiReview() {
       } else if (paketStatus === 'tahap1_completed') {
         navigate(`/worker/produk/scan/${paketId}`);
       } else if (paketStatus === 'draft') {
-        // Draft paket: Tahap 1 was never confirmed. Reset to loading and
-        // re-fetch so the worker sees the same form fresh, ready to continue.
-        setReviewState('loading');
-        setErrorMessage('');
-        void loadData();
+        // Draft paket: OCR data already extracted. Confirm Tahap 1 and advance
+        // to produk scanning. Worker can still re-scan via the "Ambil Ulang Foto"
+        // flow (future: navigate to /worker/scan?resume=${paketId}).
+        await completeTahap1(paketId);
+        navigate(`/worker/produk/scan/${paketId}`);
       } else {
         // Unknown status — safe fallback to ProdukScan; backend will show
         // the "Tahap 1 belum dimulai" guard if truly draft
