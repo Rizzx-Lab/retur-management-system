@@ -117,39 +117,29 @@ export function BrandPerformanceReport() {
   };
 
   return (
-    <div className="dash-master brand-performance-page">
-      {/* Top Bar */}
-      <header className="brand-performance-topbar">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate('/dashboard/brand')}
-            className="brand-performance-back-btn"
-            aria-label="Kembali"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <h2 className="brand-performance-topbar-title">
-            Dashboard Overview / Performance Report
-          </h2>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col items-end mr-4">
-            <span className="brand-performance-user-name">Fariz Manager</span>
-            <span className="brand-performance-user-role">Operations Manager</span>
-          </div>
-          <div className="brand-performance-avatar">
-            <div className="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold overflow-hidden">
-              <span>F</span>
-            </div>
-          </div>
-          <button className="brand-performance-icon-btn" aria-label="Notifikasi">
-            <span className="material-symbols-outlined !text-[20px]">notifications</span>
-          </button>
-          <button className="brand-performance-icon-btn" aria-label="Settings">
-            <span className="material-symbols-outlined !text-[20px]">settings</span>
-          </button>
-        </div>
-      </header>
+    <div style={{ padding: '24px' }}>
+      {/* Breadcrumb */}
+      <div style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <button
+          onClick={() => navigate('/dashboard/brand')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            background: 'none',
+            border: 'none',
+            color: 'var(--color-ink-muted)',
+            cursor: 'pointer',
+            fontSize: '14px',
+            padding: '4px 0',
+          }}
+        >
+          <ArrowLeft size={18} />
+          Brand List
+        </button>
+        <span style={{ color: 'var(--color-ink-muted)' }}>/</span>
+        <span style={{ color: 'var(--color-primary)', fontWeight: 600, fontSize: '14px' }}>Performansi Brand</span>
+      </div>
 
       {/* Page Content */}
       <div className="brand-performance-content">
