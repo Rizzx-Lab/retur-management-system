@@ -64,6 +64,7 @@ import {
   UserManagementView,
   PaketReturView,
   PlatformDetailView,
+  BrandPerformanceReport,
 } from './views/dashboard';
 
 /**
@@ -224,6 +225,7 @@ function App() {
             >
               <Route index element={<DashboardOverview />} />
               <Route path="brand" element={<BrandView />} />
+              <Route path="brand/performance" element={<BrandPerformanceReport />} />
               <Route path="platform" element={<PlatformView />} />
               <Route path="platforms/:platformId" element={<PlatformDetailView />} />
               <Route path="ekspedisi" element={<EkspedisiView />} />

@@ -14,3 +14,4 @@ export { TabelKodeView } from '../../components/dashboard/TabelKodeView';
 export { UserManagementView } from '../../components/dashboard/UserManagementView';
 export { PaketReturView } from '../../components/dashboard/PaketReturView';
 export { PlatformDetailView } from '../../components/dashboard/PlatformDetailView';
+export { BrandPerformanceReport } from '../../components/dashboard/BrandPerformanceReport';
