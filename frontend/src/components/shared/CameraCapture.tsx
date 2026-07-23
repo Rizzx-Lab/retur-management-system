@@ -21,7 +21,7 @@ interface CameraCaptureProps {
   /** Class name for the container */
   className?: string;
 }
-
+  
 export function CameraCapture({
   onCapture,
   buttonLabel = 'Ambil Foto',

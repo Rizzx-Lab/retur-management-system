@@ -21,6 +21,7 @@ interface BrandStats {
 }
 
 export function BrandView() {
+  const navigate = useNavigate();
   const [brands, setBrands] = useState<EnumBrand[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -371,7 +372,10 @@ export function BrandView() {
           <p className="brand-analytics-card__desc">
             Pantau tingkat retur per brand untuk mengidentifikasi masalah kualitas produk atau ketidaksesuaian deskripsi secara real-time.
           </p>
-          <button className="brand-analytics-card__link">
+          <button
+            className="brand-analytics-card__link"
+            onClick={() => navigate('/dashboard/brand/performance')}
+          >
             Buka Analytics
             <ExternalLink size={14} />
           </button>
