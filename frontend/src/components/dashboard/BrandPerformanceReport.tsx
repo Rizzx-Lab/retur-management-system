@@ -741,18 +741,21 @@ export function BrandPerformanceReport() {
 
       {/* Bottom CTA */}
       <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: '32px' }}>
-        <button style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          color: 'var(--color-primary)',
-          fontSize: '14px',
-          fontWeight: 700,
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-        }}>
-          View Complete Historical Brand Comparison
+        <button
+          onClick={() => navigate('/dashboard/brand/performance/history')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            color: 'var(--color-primary)',
+            fontSize: '14px',
+            fontWeight: 700,
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+          }}
+        >
+          Lihat Perbandingan Brand Historis Lengkap
           <ArrowRight size={18} />
         </button>
       </div>

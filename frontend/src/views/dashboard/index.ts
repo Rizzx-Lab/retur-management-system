@@ -15,3 +15,4 @@ export { UserManagementView } from '../../components/dashboard/UserManagementVie
 export { PaketReturView } from '../../components/dashboard/PaketReturView';
 export { PlatformDetailView } from '../../components/dashboard/PlatformDetailView';
 export { BrandPerformanceReport } from '../../components/dashboard/BrandPerformanceReport';
+export { BrandHistoricalComparison } from '../../components/dashboard/BrandHistoricalComparison';
