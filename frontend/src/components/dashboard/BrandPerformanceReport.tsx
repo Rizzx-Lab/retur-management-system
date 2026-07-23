@@ -1,7 +1,7 @@
 /**
  * BrandPerformanceReport - Brand Performance Report Page
  * Accessed via "Buka Analytics" button in BrandView (not in sidebar)
- * Following Stitch design with metrics, charts, and detailed table
+ * Following PlatformDetailView structure for consistent full-width layout
  */
 
 import { useState } from 'react';
@@ -44,9 +44,9 @@ const MOCK_BRANDS: BrandPerformanceData[] = [
 ];
 
 const MOCK_REASONS = [
-  { name: 'Wrong Size', percentage: 42, color: 'bg-primary' },
-  { name: 'Defective', percentage: 38, color: 'bg-secondary' },
-  { name: 'Shipping Damage', percentage: 20, color: 'bg-error' },
+  { name: 'Wrong Size', percentage: 42, color: 'primary' },
+  { name: 'Defective', percentage: 38, color: 'secondary' },
+  { name: 'Shipping Damage', percentage: 20, color: 'danger' },
 ];
 
 const MOCK_TOP_BRANDS = [
@@ -56,6 +56,32 @@ const MOCK_TOP_BRANDS = [
   { name: 'Brand Delta', value: 45 },
   { name: 'Brand Epsilon', value: 30 },
 ];
+
+// Common styles
+const cardStyle: React.CSSProperties = {
+  background: 'white',
+  borderRadius: '12px',
+  border: '1px solid var(--color-border)',
+  padding: '20px',
+};
+
+const thStyle: React.CSSProperties = {
+  padding: '16px 20px',
+  textAlign: 'left',
+  fontSize: '12px',
+  fontWeight: 700,
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+  color: 'var(--color-ink-muted)',
+  borderBottom: '2px solid var(--color-border-strong)',
+};
+
+const tdStyle: React.CSSProperties = {
+  padding: '16px 20px',
+  fontSize: '14px',
+  color: 'var(--color-ink)',
+  verticalAlign: 'middle',
+};
 
 export function BrandPerformanceReport() {
   const navigate = useNavigate();
@@ -91,29 +117,10 @@ export function BrandPerformanceReport() {
     return `Rp ${num.toLocaleString('id-ID')}`;
   };
 
-  const getReasonBadgeClass = (reason: string) => {
-    switch (reason) {
-      case 'Wrong Size':
-        return 'bg-secondary-container text-on-secondary-container';
-      case 'Defective':
-        return 'bg-surface-container text-on-surface-variant';
-      case 'Shipping Damage':
-        return 'bg-error-container text-on-error-container';
-      default:
-        return 'bg-surface-container text-on-surface-variant';
-    }
-  };
-
   const getChangeIcon = (change: number) => {
     if (change > 0) return <ArrowUp size={14} />;
     if (change < 0) return <ArrowDown size={14} />;
     return <Minus size={14} />;
-  };
-
-  const getChangeClass = (change: number) => {
-    if (change > 0) return 'text-error flex items-center gap-1';
-    if (change < 0) return 'text-primary flex items-center gap-1';
-    return 'text-on-surface-variant flex items-center gap-1';
   };
 
   return (
@@ -141,258 +148,613 @@ export function BrandPerformanceReport() {
         <span style={{ color: 'var(--color-primary)', fontWeight: 600, fontSize: '14px' }}>Performansi Brand</span>
       </div>
 
-      {/* Page Content */}
-      <div className="brand-performance-content">
-        {/* Page Title & Actions */}
-        <div className="brand-performance-header">
-          <div>
-            <h1 className="brand-performance-title">Laporan Performansi Brand</h1>
-            <p className="brand-performance-subtitle">
-              Analisis data pengembalian produk untuk efisiensi operasional.
-            </p>
+      {/* Page Title & Actions */}
+      <div style={{
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: '24px',
+        flexWrap: 'wrap',
+        gap: '16px',
+      }}>
+        <div>
+          <h1 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '30px',
+            fontWeight: 700,
+            color: 'var(--color-ink)',
+            margin: '0 0 4px 0',
+          }}>Laporan Performansi Brand</h1>
+          <p style={{
+            fontSize: '14px',
+            color: 'var(--color-ink-muted)',
+            margin: 0,
+          }}>
+            Analisis data pengembalian produk untuk efisiensi operasional.
+          </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 16px',
+            background: 'white',
+            border: '1px solid var(--color-border)',
+            borderRadius: '12px',
+            fontSize: '12px',
+            fontWeight: 500,
+            color: 'var(--color-ink-muted)',
+          }}>
+            <Calendar size={18} />
+            <span>{dateRange}</span>
           </div>
-          <div className="brand-performance-header-actions">
-            <div className="brand-performance-date-picker">
-              <Calendar size={18} />
-              <span>{dateRange}</span>
+          <button style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '10px 20px',
+            background: 'var(--color-primary)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '12px',
+            fontSize: '12px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
+          }}>
+            <Download size={18} />
+            <span>Export Detailed Report</span>
+          </button>
+        </div>
+      </div>
+
+      {/* High-level Metrics Bento */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, 1fr)',
+        gap: '20px',
+        marginBottom: '24px',
+      }}>
+        {/* Return Rate */}
+        <div style={{ ...cardStyle }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '12px',
+              background: 'rgba(186, 26, 26, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--color-danger)',
+            }}>
+              <RefreshCw size={20} />
             </div>
-            <button className="brand-performance-export-btn">
-              <Download size={18} />
-              <span>Export Detailed Report</span>
+            <span style={{
+              fontSize: '12px',
+              fontWeight: 600,
+              color: 'var(--color-danger)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '2px',
+            }}>
+              <TrendingUp size={14} />
+              2.4%
+            </span>
+          </div>
+          <p style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)', margin: '0 0 4px 0' }}>Return Rate (%)</p>
+          <h3 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '30px',
+            fontWeight: 700,
+            color: 'var(--color-ink)',
+            margin: 0,
+          }}>{avgReturnRate.toFixed(1)}%</h3>
+        </div>
+
+        {/* Most Returned Category */}
+        <div style={{ ...cardStyle }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '12px',
+              background: 'rgba(0, 53, 39, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--color-primary)',
+            }}>
+              <Layers size={20} />
+            </div>
+          </div>
+          <p style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)', margin: '0 0 4px 0' }}>Top Return Category</p>
+          <h3 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '30px',
+            fontWeight: 700,
+            color: 'var(--color-ink)',
+            margin: 0,
+          }}>{topCategory}</h3>
+        </div>
+
+        {/* Processing Time */}
+        <div style={{ ...cardStyle }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '12px',
+              background: 'rgba(0, 53, 39, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--color-primary)',
+            }}>
+              <Clock size={20} />
+            </div>
+            <span style={{
+              fontSize: '12px',
+              fontWeight: 600,
+              color: 'var(--color-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '2px',
+            }}>
+              <TrendingDown size={14} />
+              15m
+            </span>
+          </div>
+          <p style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)', margin: '0 0 4px 0' }}>Avg. Processing Time</p>
+          <h3 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '30px',
+            fontWeight: 700,
+            color: 'var(--color-ink)',
+            margin: 0,
+          }}>{avgProcessingTime}m</h3>
+        </div>
+
+        {/* ROI / Loss Prevention */}
+        <div style={{ ...cardStyle }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '12px',
+              background: 'rgba(0, 53, 39, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--color-primary)',
+            }}>
+              <PiggyBank size={20} />
+            </div>
+          </div>
+          <p style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)', margin: '0 0 4px 0' }}>Loss Prevention (ROI)</p>
+          <h3 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '30px',
+            fontWeight: 700,
+            color: 'var(--color-ink)',
+            margin: 0,
+          }}>{formatRupiah(lossPrevention)}</h3>
+        </div>
+      </div>
+
+      {/* Visualizations Row */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 1fr)',
+        gap: '20px',
+        marginBottom: '24px',
+      }}>
+        {/* Bar Chart: Top 5 Brands */}
+        <div style={{
+          gridColumn: 'span 2',
+          background: 'white',
+          borderRadius: '12px',
+          border: '1px solid var(--color-border)',
+          padding: '24px',
+        }}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '24px',
+          }}>
+            <h4 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: '18px',
+              fontWeight: 600,
+              color: 'var(--color-ink)',
+              margin: 0,
+            }}>Top 5 Brands by Return Volume</h4>
+            <button style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '32px',
+              height: '32px',
+              border: 'none',
+              background: 'transparent',
+              borderRadius: '8px',
+              color: 'var(--color-ink-muted)',
+              cursor: 'pointer',
+            }}>
+              <span className="material-symbols-outlined">more_vert</span>
+            </button>
+          </div>
+          <div style={{
+            position: 'relative',
+            height: '256px',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: '16px',
+            padding: '0 16px',
+          }}>
+            {MOCK_TOP_BRANDS.map((brand, index) => (
+              <div key={brand.name} style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '12px',
+                flex: 1,
+                maxWidth: '80px',
+              }}>
+                <div style={{
+                  width: '100%',
+                  background: 'var(--color-primary)',
+                  borderRadius: '4px 4px 0 0',
+                  height: `${brand.value}%`,
+                  opacity: 1 - (index * 0.15),
+                  minHeight: '4px',
+                }} />
+                <span style={{
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  color: 'var(--color-ink-muted)',
+                  textAlign: 'center',
+                }}>{brand.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Donut Chart: Reasons */}
+        <div style={{ ...cardStyle }}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '24px',
+          }}>
+            <h4 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: '18px',
+              fontWeight: 600,
+              color: 'var(--color-ink)',
+              margin: 0,
+            }}>Primary Reasons for Returns</h4>
+          </div>
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '24px',
+          }}>
+            <div style={{
+              position: 'relative',
+              width: '192px',
+              height: '192px',
+            }}>
+              <div style={{
+                width: '100%',
+                height: '100%',
+                borderRadius: '50%',
+                background: `conic-gradient(
+                  var(--color-primary) 0deg ${MOCK_REASONS[0].percentage * 3.6}deg,
+                  var(--color-secondary) ${MOCK_REASONS[0].percentage * 3.6}deg ${(MOCK_REASONS[0].percentage + MOCK_REASONS[1].percentage) * 3.6}deg,
+                  var(--color-danger) ${(MOCK_REASONS[0].percentage + MOCK_REASONS[1].percentage) * 3.6}deg 360deg
+                )`,
+              }} />
+              <div style={{
+                position: 'absolute',
+                inset: '18px',
+                background: 'white',
+                borderRadius: '50%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+                <span style={{
+                  fontFamily: 'var(--font-heading)',
+                  fontSize: '24px',
+                  fontWeight: 700,
+                  color: 'var(--color-primary)',
+                }}>1.4k</span>
+                <span style={{
+                  fontSize: '12px',
+                  color: 'var(--color-ink-muted)',
+                }}>Total</span>
+              </div>
+            </div>
+            <div style={{
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}>
+              {MOCK_REASONS.map((reason) => (
+                <div key={reason.name} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{
+                      width: '12px',
+                      height: '12px',
+                      borderRadius: '50%',
+                      background: reason.color === 'primary' ? 'var(--color-primary)' :
+                                 reason.color === 'secondary' ? 'var(--color-secondary)' : 'var(--color-danger)',
+                    }} />
+                    <span style={{ fontSize: '14px', color: 'var(--color-ink)' }}>{reason.name}</span>
+                  </div>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-ink)' }}>{reason.percentage}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Detailed Performance Table */}
+      <div style={{
+        background: 'white',
+        borderRadius: '12px',
+        border: '1px solid var(--color-border)',
+        overflow: 'hidden',
+        marginBottom: '24px',
+      }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '20px',
+          borderBottom: '1px solid var(--color-border)',
+          flexWrap: 'wrap',
+          gap: '16px',
+        }}>
+          <h4 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '18px',
+            fontWeight: 600,
+            color: 'var(--color-ink)',
+            margin: 0,
+          }}>Detailed Brand Performance</h4>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <Search size={18} style={{ position: 'absolute', left: '12px', color: 'var(--color-ink-muted)' }} />
+            <input
+              type="text"
+              placeholder="Search brand..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{
+                padding: '8px 12px 8px 40px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                width: '256px',
+                outline: 'none',
+              }}
+            />
+          </div>
+        </div>
+
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{
+            width: '100%',
+            borderCollapse: 'collapse',
+          }}>
+            <thead>
+              <tr style={{ background: 'var(--color-surface-sunken)' }}>
+                <th style={thStyle}>Brand Name</th>
+                <th style={thStyle}>Total Returns</th>
+                <th style={thStyle}>Return Rate (%)</th>
+                <th style={thStyle}>Top Return Reason</th>
+                <th style={thStyle}>Change (vs Last Month)</th>
+                <th style={{ ...thStyle, textAlign: 'right' }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedBrands.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
+                    <BarChart2 size={48} style={{ margin: '0 auto 16px', opacity: 0.5 }} />
+                    <p>Tidak ada brand yang cocok dengan pencarian.</p>
+                  </td>
+                </tr>
+              ) : (
+                paginatedBrands.map((brand) => (
+                  <tr key={brand.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                    <td style={tdStyle}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '8px',
+                          background: 'var(--color-surface-sunken)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '14px',
+                          fontWeight: 700,
+                          color: 'var(--color-primary)',
+                        }}>
+                          {brand.nama.charAt(0)}
+                        </div>
+                        <span style={{ fontWeight: 500 }}>{brand.nama}</span>
+                      </div>
+                    </td>
+                    <td style={tdStyle}>{brand.totalReturns}</td>
+                    <td style={tdStyle}>{brand.returnRate}%</td>
+                    <td style={tdStyle}>
+                      <span style={{
+                        display: 'inline-flex',
+                        padding: '4px 12px',
+                        borderRadius: '999px',
+                        fontSize: '12px',
+                        fontWeight: 500,
+                        background: brand.topReason === 'Wrong Size' ? 'var(--color-secondary-container)' :
+                                   brand.topReason === 'Defective' ? 'var(--color-surface-container)' :
+                                   'var(--color-error-container)',
+                        color: brand.topReason === 'Wrong Size' ? 'var(--color-on-secondary-container)' :
+                               brand.topReason === 'Defective' ? 'var(--color-on-surface-variant)' :
+                               'var(--color-on-error-container)',
+                      }}>
+                        {brand.topReason}
+                      </span>
+                    </td>
+                    <td style={tdStyle}>
+                      <span style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        color: brand.changePercent > 0 ? 'var(--color-danger)' :
+                               brand.changePercent < 0 ? 'var(--color-primary)' : 'var(--color-on-surface-variant)',
+                      }}>
+                        {getChangeIcon(brand.changePercent)}
+                        {brand.changePercent > 0 ? '+' : ''}{brand.changePercent.toFixed(1)}%
+                      </span>
+                    </td>
+                    <td style={{ ...tdStyle, textAlign: 'right' }}>
+                      <button style={{
+                        color: 'var(--color-primary)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                      }}>
+                        Details
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '16px 20px',
+          borderTop: '1px solid var(--color-border)',
+          background: 'var(--color-surface-sunken)',
+          flexWrap: 'wrap',
+          gap: '16px',
+        }}>
+          <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: 0 }}>
+            Showing {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, filteredBrands.length)} of {filteredBrands.length} brands
+          </p>
+          <div style={{ display: 'flex', gap: '4px' }}>
+            <button
+              onClick={() => setCurrentPage(p => p - 1)}
+              disabled={currentPage === 1}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: '32px',
+                height: '32px',
+                padding: '0 8px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                background: 'transparent',
+                fontSize: '14px',
+                fontWeight: 500,
+                color: 'var(--color-ink)',
+                cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
+                opacity: currentPage === 1 ? 0.5 : 1,
+              }}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: '32px',
+                  height: '32px',
+                  padding: '0 8px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  background: currentPage === page ? 'var(--color-primary)' : 'transparent',
+                  color: currentPage === page ? 'white' : 'var(--color-ink)',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => setCurrentPage(p => p + 1)}
+              disabled={currentPage === totalPages}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: '32px',
+                height: '32px',
+                padding: '0 8px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                background: 'transparent',
+                fontSize: '14px',
+                fontWeight: 500,
+                color: 'var(--color-ink)',
+                cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
+                opacity: currentPage === totalPages ? 0.5 : 1,
+              }}
+            >
+              <ChevronRight size={16} />
             </button>
           </div>
         </div>
+      </div>
 
-        {/* High-level Metrics Bento */}
-        <div className="brand-performance-metrics">
-          {/* Return Rate */}
-          <div className="brand-performance-metric-card">
-            <div className="brand-performance-metric-header">
-              <div className="brand-performance-metric-icon brand-performance-metric-icon--error">
-                <RefreshCw size={20} />
-              </div>
-              <span className="brand-performance-metric-trend brand-performance-metric-trend--up">
-                <TrendingUp size={14} />
-                2.4%
-              </span>
-            </div>
-            <p className="brand-performance-metric-label">Return Rate (%)</p>
-            <h3 className="brand-performance-metric-value">{avgReturnRate.toFixed(1)}%</h3>
-          </div>
-
-          {/* Most Returned Category */}
-          <div className="brand-performance-metric-card">
-            <div className="brand-performance-metric-header">
-              <div className="brand-performance-metric-icon brand-performance-metric-icon--primary">
-                <Layers size={20} />
-              </div>
-            </div>
-            <p className="brand-performance-metric-label">Top Return Category</p>
-            <h3 className="brand-performance-metric-value">{topCategory}</h3>
-          </div>
-
-          {/* Processing Time */}
-          <div className="brand-performance-metric-card">
-            <div className="brand-performance-metric-header">
-              <div className="brand-performance-metric-icon brand-performance-metric-icon--primary">
-                <Clock size={20} />
-              </div>
-              <span className="brand-performance-metric-trend brand-performance-metric-trend--down">
-                <TrendingDown size={14} />
-                15m
-              </span>
-            </div>
-            <p className="brand-performance-metric-label">Avg. Processing Time</p>
-            <h3 className="brand-performance-metric-value">{avgProcessingTime}m</h3>
-          </div>
-
-          {/* ROI / Loss Prevention */}
-          <div className="brand-performance-metric-card">
-            <div className="brand-performance-metric-header">
-              <div className="brand-performance-metric-icon brand-performance-metric-icon--success">
-                <PiggyBank size={20} />
-              </div>
-            </div>
-            <p className="brand-performance-metric-label">Loss Prevention (ROI)</p>
-            <h3 className="brand-performance-metric-value">{formatRupiah(lossPrevention)}</h3>
-          </div>
-        </div>
-
-        {/* Visualizations Row */}
-        <div className="brand-performance-charts">
-          {/* Bar Chart: Top 5 Brands */}
-          <div className="brand-performance-chart-card brand-performance-chart-card--wide">
-            <div className="brand-performance-chart-header">
-              <h4 className="brand-performance-chart-title">Top 5 Brands by Return Volume</h4>
-              <button className="brand-performance-chart-menu">
-                <span className="material-symbols-outlined !text-[20px]">more_vert</span>
-              </button>
-            </div>
-            <div className="brand-performance-bar-chart">
-              {MOCK_TOP_BRANDS.map((brand, index) => (
-                <div key={brand.name} className="brand-performance-bar-item">
-                  <div
-                    className="brand-performance-bar"
-                    style={{
-                      height: `${brand.value}%`,
-                      opacity: 1 - (index * 0.15),
-                    }}
-                  />
-                  <span className="brand-performance-bar-label">{brand.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Donut Chart: Reasons */}
-          <div className="brand-performance-chart-card">
-            <div className="brand-performance-chart-header">
-              <h4 className="brand-performance-chart-title">Primary Reasons for Returns</h4>
-            </div>
-            <div className="brand-performance-donut-container">
-              <div className="brand-performance-donut">
-                {/* Simplified donut using conic-gradient */}
-                <div
-                  className="brand-performance-donut-ring"
-                  style={{
-                    background: `conic-gradient(
-                      #003527 0deg ${MOCK_REASONS[0].percentage * 3.6}deg,
-                      #505f76 ${MOCK_REASONS[0].percentage * 3.6}deg ${(MOCK_REASONS[0].percentage + MOCK_REASONS[1].percentage) * 3.6}deg,
-                      #ba1a1a ${(MOCK_REASONS[0].percentage + MOCK_REASONS[1].percentage) * 3.6}deg 360deg
-                    )`,
-                  }}
-                />
-                <div className="brand-performance-donut-center">
-                  <span className="brand-performance-donut-value">1.4k</span>
-                  <span className="brand-performance-donut-label">Total</span>
-                </div>
-              </div>
-              <div className="brand-performance-donut-legend">
-                {MOCK_REASONS.map((reason) => (
-                  <div key={reason.name} className="brand-performance-legend-item">
-                    <div className={`brand-performance-legend-dot ${reason.color}`} />
-                    <span className="brand-performance-legend-name">{reason.name}</span>
-                    <span className="brand-performance-legend-percent">{reason.percentage}%</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Detailed Performance Table */}
-        <div className="brand-performance-table-card">
-          <div className="brand-performance-table-header">
-            <h4 className="brand-performance-table-title">Detailed Brand Performance</h4>
-            <div className="brand-performance-table-search">
-              <Search size={18} />
-              <input
-                type="text"
-                placeholder="Search brand..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setCurrentPage(1);
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="brand-performance-table-wrapper">
-            <table className="brand-performance-table">
-              <thead>
-                <tr>
-                  <th className="brand-performance-table-th">Brand Name</th>
-                  <th className="brand-performance-table-th">Total Returns</th>
-                  <th className="brand-performance-table-th">Return Rate (%)</th>
-                  <th className="brand-performance-table-th">Top Return Reason</th>
-                  <th className="brand-performance-table-th">Change (vs Last Month)</th>
-                  <th className="brand-performance-table-th brand-performance-table-th--right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedBrands.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="brand-performance-table-empty">
-                      <BarChart2 size={48} />
-                      <p>Tidak ada brand yang cocok dengan pencarian.</p>
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedBrands.map((brand) => (
-                    <tr key={brand.id} className="brand-performance-table-row">
-                      <td className="brand-performance-table-td">
-                        <div className="brand-performance-brand-cell">
-                          <div className="brand-performance-brand-avatar">
-                            {brand.nama.charAt(0)}
-                          </div>
-                          <span className="brand-performance-brand-name">{brand.nama}</span>
-                        </div>
-                      </td>
-                      <td className="brand-performance-table-td">{brand.totalReturns}</td>
-                      <td className="brand-performance-table-td">{brand.returnRate}%</td>
-                      <td className="brand-performance-table-td">
-                        <span className={`brand-performance-reason-badge ${getReasonBadgeClass(brand.topReason)}`}>
-                          {brand.topReason}
-                        </span>
-                      </td>
-                      <td className="brand-performance-table-td">
-                        <span className={getChangeClass(brand.changePercent)}>
-                          {getChangeIcon(brand.changePercent)}
-                          {brand.changePercent > 0 ? '+' : ''}{brand.changePercent.toFixed(1)}%
-                        </span>
-                      </td>
-                      <td className="brand-performance-table-td brand-performance-table-td--right">
-                        <button className="brand-performance-details-btn">
-                          Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="brand-performance-table-footer">
-            <p className="brand-performance-table-info">
-              Showing {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, filteredBrands.length)} of {filteredBrands.length} brands
-            </p>
-            <div className="brand-performance-pagination">
-              <button
-                className="brand-performance-pagination-btn"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(p => p - 1)}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  className={`brand-performance-pagination-btn ${currentPage === page ? 'brand-performance-pagination-btn--active' : ''}`}
-                  onClick={() => setCurrentPage(page)}
-                >
-                  {page}
-                </button>
-              ))}
-              <button
-                className="brand-performance-pagination-btn"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(p => p + 1)}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom CTA */}
-        <div className="brand-performance-cta">
-          <button className="brand-performance-cta-btn">
-            View Complete Historical Brand Comparison
-            <ArrowRight size={18} />
-          </button>
-        </div>
+      {/* Bottom CTA */}
+      <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: '32px' }}>
+        <button style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          color: 'var(--color-primary)',
+          fontSize: '14px',
+          fontWeight: 700,
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+        }}>
+          View Complete Historical Brand Comparison
+          <ArrowRight size={18} />
+        </button>
       </div>
     </div>
   );
