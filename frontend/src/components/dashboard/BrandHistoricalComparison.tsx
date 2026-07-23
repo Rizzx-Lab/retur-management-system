@@ -4,7 +4,7 @@
  * Full-width layout with bento grid design
  */
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,7 +14,18 @@ import {
   ArrowUp,
   ArrowDown,
   TrendingDown,
+  BarChart3,
 } from 'lucide-react';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts';
 
 // Mock data for the comparison page
 interface HistoricalData {
@@ -27,25 +38,34 @@ interface HistoricalData {
   returnVolume: number;
   estimatedLoss: number;
   improvement: number;
+  returnRate: number;
 }
 
 const MOCK_BRANDS = [
-  { name: 'Brand Alpha', color: '#064e3b' },
-  { name: 'Brand Beta', color: '#505f76' },
-  { name: 'Brand Gamma', color: '#95d3ba' },
+  { name: 'Brand Alpha', key: 'alpha', color: '#064e3b' },
+  { name: 'Brand Beta', key: 'beta', color: '#505f76' },
+  { name: 'Brand Gamma', key: 'gamma', color: '#95d3ba' },
 ];
 
 const MOCK_HISTORICAL_DATA: HistoricalData[] = [
-  { id: 1, period: 'Q3 2023 / Sept', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 45200, returnVolume: 1890, estimatedLoss: 124500, improvement: 12.4 },
-  { id: 2, period: 'Q3 2023 / Sept', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 32150, returnVolume: 2440, estimatedLoss: 168200, improvement: -2.1 },
-  { id: 3, period: 'Q3 2023 / Sept', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 18900, returnVolume: 760, estimatedLoss: 42300, improvement: 5.8 },
-  { id: 4, period: 'Q3 2023 / Agt', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 41800, returnVolume: 2105, estimatedLoss: 138900, improvement: 8.2 },
-  { id: 5, period: 'Q3 2023 / Agt', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 29800, returnVolume: 1980, estimatedLoss: 142000, improvement: 3.5 },
-  { id: 6, period: 'Q3 2023 / Agt', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 17500, returnVolume: 680, estimatedLoss: 38900, improvement: 4.2 },
-  { id: 7, period: 'Q2 2023 / Jul', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 38500, returnVolume: 1850, estimatedLoss: 121000, improvement: 6.8 },
-  { id: 8, period: 'Q2 2023 / Jul', quarter: 'Q2', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 27500, returnVolume: 2100, estimatedLoss: 145000, improvement: -1.2 },
-  { id: 9, period: 'Q2 2023 / Jul', quarter: 'Q2', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 15200, returnVolume: 580, estimatedLoss: 32500, improvement: 3.8 },
-  { id: 10, period: 'Q2 2023 / Jun', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 36200, returnVolume: 1920, estimatedLoss: 126500, improvement: 7.5 },
+  { id: 1, period: 'Sep 2023', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 45200, returnVolume: 1890, estimatedLoss: 124500, improvement: 12.4, returnRate: 4.2 },
+  { id: 2, period: 'Sep 2023', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 32150, returnVolume: 2440, estimatedLoss: 168200, improvement: -2.1, returnRate: 7.6 },
+  { id: 3, period: 'Sep 2023', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 18900, returnVolume: 760, estimatedLoss: 42300, improvement: 5.8, returnRate: 4.0 },
+  { id: 4, period: 'Agt 2023', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 41800, returnVolume: 2105, estimatedLoss: 138900, improvement: 8.2, returnRate: 5.0 },
+  { id: 5, period: 'Agt 2023', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 29800, returnVolume: 1980, estimatedLoss: 142000, improvement: 3.5, returnRate: 6.6 },
+  { id: 6, period: 'Agt 2023', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 17500, returnVolume: 680, estimatedLoss: 38900, improvement: 4.2, returnRate: 3.9 },
+  { id: 7, period: 'Jul 2023', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 38500, returnVolume: 1850, estimatedLoss: 121000, improvement: 6.8, returnRate: 4.8 },
+  { id: 8, period: 'Jul 2023', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 27500, returnVolume: 2100, estimatedLoss: 145000, improvement: -1.2, returnRate: 7.6 },
+  { id: 9, period: 'Jul 2023', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 15200, returnVolume: 580, estimatedLoss: 32500, improvement: 3.8, returnRate: 3.8 },
+  { id: 10, period: 'Jun 2023', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 36200, returnVolume: 1920, estimatedLoss: 126500, improvement: 7.5, returnRate: 5.3 },
+  { id: 11, period: 'Jun 2023', quarter: 'Q2', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 25200, returnVolume: 2050, estimatedLoss: 138000, improvement: 2.1, returnRate: 8.1 },
+  { id: 12, period: 'Jun 2023', quarter: 'Q2', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 14200, returnVolume: 520, estimatedLoss: 29500, improvement: 4.5, returnRate: 3.7 },
+  { id: 13, period: 'Mei 2023', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 34800, returnVolume: 1780, estimatedLoss: 116800, improvement: 9.2, returnRate: 5.1 },
+  { id: 14, period: 'Mei 2023', quarter: 'Q2', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 26800, returnVolume: 2180, estimatedLoss: 145600, improvement: -0.8, returnRate: 8.1 },
+  { id: 15, period: 'Mei 2023', quarter: 'Q2', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 13800, returnVolume: 480, estimatedLoss: 27800, improvement: 5.1, returnRate: 3.5 },
+  { id: 16, period: 'Apr 2023', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 33200, returnVolume: 1650, estimatedLoss: 108300, improvement: 10.5, returnRate: 5.0 },
+  { id: 17, period: 'Apr 2023', quarter: 'Q2', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 24500, returnVolume: 1950, estimatedLoss: 130500, improvement: 1.5, returnRate: 8.0 },
+  { id: 18, period: 'Apr 2023', quarter: 'Q2', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 12800, returnVolume: 450, estimatedLoss: 26200, improvement: 6.2, returnRate: 3.5 },
 ];
 
 type ViewMode = 'monthly' | 'quarterly';
@@ -54,17 +74,78 @@ export function BrandHistoricalComparison() {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>('monthly');
   const [selectedDateRange] = useState('12 Bulan Terakhir');
-  const [selectedBrand] = useState('Semua Brand');
+  const [selectedBrand, setSelectedBrand] = useState('Semua Brand');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  // Filter data based on search/selection
+  // Process chart data from MOCK_HISTORICAL_DATA
+  const chartData = useMemo(() => {
+    // Get unique periods and sort them
+    const periods = [...new Set(MOCK_HISTORICAL_DATA.map(d => d.period))].sort((a, b) => {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+      const [monthA, yearA] = a.split(' ');
+      const [monthB, yearB] = b.split(' ');
+      const yearDiff = parseInt(yearA) - parseInt(yearB);
+      if (yearDiff !== 0) return yearDiff;
+      return months.indexOf(monthA) - months.indexOf(monthB);
+    });
+
+    // Group data by period and brand
+    return periods.map(period => {
+      const periodData: Record<string, number | string> = { period };
+
+      MOCK_BRANDS.forEach(brand => {
+        const dataPoint = MOCK_HISTORICAL_DATA.find(
+          d => d.period === period && d.brand === `Brand ${brand.name.split(' ')[1] ? brand.name.split(' ')[1].charAt(0).toUpperCase() + brand.name.split(' ')[1].slice(1) : brand.name}`
+        ) || MOCK_HISTORICAL_DATA.find(
+          d => d.period === period && d.brand.toLowerCase().includes(brand.key)
+        );
+
+        if (dataPoint) {
+          periodData[brand.key] = dataPoint.returnRate;
+        } else {
+          periodData[brand.key] = 0;
+        }
+      });
+
+      return periodData;
+    });
+  }, []);
+
+  // Filter data for selected brand
   const filteredData = MOCK_HISTORICAL_DATA.filter(item => {
     if (selectedBrand !== 'Semua Brand' && item.brand !== selectedBrand) {
       return false;
     }
     return true;
   });
+
+  // Filter chart data based on selected brand
+  const filteredChartData = useMemo(() => {
+    if (selectedBrand === 'Semua Brand') {
+      return chartData;
+    }
+    // For single brand, still show all data points but only that brand's line
+    return chartData;
+  }, [chartData, selectedBrand]);
+
+  // Calculate summary metrics from data
+  const summaryMetrics = useMemo(() => {
+    const avgReturnRate = filteredData.length > 0
+      ? filteredData.reduce((sum, d) => sum + d.returnRate, 0) / filteredData.length
+      : 0;
+
+    const totalReturns = filteredData.reduce((sum, d) => sum + d.returnVolume, 0);
+    const totalLoss = filteredData.reduce((sum, d) => sum + d.estimatedLoss, 0);
+
+    return {
+      avgReturnRate: avgReturnRate.toFixed(1),
+      avgMonthlyReturns: Math.round(totalReturns / Math.max(1, new Set(filteredData.map(d => d.period)).size)),
+      totalLoss,
+      yoyChange: -14.2, // Mock YoY
+      savings: 2400000, // $2.4M
+    };
+  }, [filteredData]);
 
   // Pagination
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
@@ -78,7 +159,39 @@ export function BrandHistoricalComparison() {
   };
 
   const formatCurrency = (num: number) => {
+    if (num >= 1000000) {
+      return `$${(num / 1000000).toFixed(1)}M`;
+    }
     return `$${num.toLocaleString('id-ID')}`;
+  };
+
+  // Check if chart has data
+  const hasChartData = chartData.some(d =>
+    MOCK_BRANDS.some(b => d[b.key] !== undefined && d[b.key] !== 0)
+  );
+
+  // Custom tooltip for chart
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div style={{
+          background: '#003527',
+          color: 'white',
+          padding: '12px',
+          borderRadius: '8px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          fontSize: '12px',
+        }}>
+          <p style={{ fontWeight: 700, marginBottom: '8px' }}>{label}</p>
+          {payload.map((entry: any, index: number) => (
+            <p key={index} style={{ margin: '4px 0', opacity: 0.9 }}>
+              {entry.name}: {entry.value !== 0 ? `${entry.value.toFixed(1)}%` : 'N/A'}
+            </p>
+          ))}
+        </div>
+      );
+    }
+    return null;
   };
 
   return (
@@ -294,86 +407,107 @@ export function BrandHistoricalComparison() {
             </div>
           </div>
 
-          {/* SVG Chart - Fixed dimensions */}
+          {/* Recharts Line Chart */}
           <div style={{
             height: '240px',
             width: '100%',
-            position: 'relative',
           }}>
-            <svg width="100%" height="240" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet">
-              {/* Grid Lines */}
-              <line x1="0" y1="0" x2="800" y2="0" stroke="#f0f2ef" strokeWidth="1" />
-              <line x1="0" y1="50" x2="800" y2="50" stroke="#f0f2ef" strokeWidth="1" />
-              <line x1="0" y1="100" x2="800" y2="100" stroke="#f0f2ef" strokeWidth="1" />
-              <line x1="0" y1="150" x2="800" y2="150" stroke="#f0f2ef" strokeWidth="1" />
-              <line x1="0" y1="200" x2="800" y2="200" stroke="#e1e3e0" strokeWidth="1" />
-
-              {/* Brand Alpha Line */}
-              <path
-                d="M0,150 Q100,120 200,140 T400,80 T600,110 T800,60"
-                fill="none"
-                stroke="#064e3b"
-                strokeLinecap="round"
-                strokeWidth="3"
-              />
-
-              {/* Brand Beta Line (dashed) */}
-              <path
-                d="M0,180 Q100,160 200,170 T400,150 T600,165 T800,130"
-                fill="none"
-                stroke="#505f76"
-                strokeDasharray="8 4"
-                strokeLinecap="round"
-                strokeWidth="3"
-              />
-
-              {/* Brand Gamma Line */}
-              <path
-                d="M0,100 Q100,130 200,90 T400,120 T600,80 T800,110"
-                fill="none"
-                stroke="#95d3ba"
-                strokeLinecap="round"
-                strokeWidth="3"
-              />
-            </svg>
-
-            {/* Tooltip */}
-            <div style={{
-              position: 'absolute',
-              left: '50%',
-              top: '10px',
-              transform: 'translateX(-50%)',
-              background: '#064e3b',
-              color: 'white',
-              padding: '12px',
-              borderRadius: '8px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-              pointerEvents: 'none',
-              fontSize: '10px',
-              zIndex: 10,
-            }}>
-              <p style={{ fontWeight: 700, marginBottom: '4px' }}>Oktober 2023</p>
-              <p style={{ opacity: 0.9 }}>Alpha: 4.2% <span style={{ color: '#95d3ba' }}>↓ 0.8%</span></p>
-              <p style={{ opacity: 0.9 }}>Beta: 6.1% <span style={{ color: '#ffb4ab' }}>↑ 0.2%</span></p>
-            </div>
-          </div>
-
-          {/* X-axis labels */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            marginTop: '12px',
-            fontSize: '12px',
-            fontWeight: 500,
-            color: 'var(--color-ink-muted)',
-          }}>
-            <span>Nov 22</span>
-            <span>Jan 23</span>
-            <span>Mar 23</span>
-            <span>Mei 23</span>
-            <span>Jul 23</span>
-            <span>Sep 23</span>
-            <span>Nov 23</span>
+            {hasChartData ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={filteredChartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f2ef" />
+                  <XAxis
+                    dataKey="period"
+                    tick={{ fontSize: 12, fill: '#5C6D67' }}
+                    axisLine={{ stroke: '#DCE6E2' }}
+                    tickLine={{ stroke: '#DCE6E2' }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: '#5C6D67' }}
+                    axisLine={{ stroke: '#DCE6E2' }}
+                    tickLine={{ stroke: '#DCE6E2' }}
+                    tickFormatter={(value) => `${value}%`}
+                    domain={[0, 'auto']}
+                  />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend
+                    verticalAlign="top"
+                    height={36}
+                    formatter={(value) => {
+                      const brand = MOCK_BRANDS.find(b => b.key === value);
+                      return <span style={{ color: '#5C6D67', fontSize: '12px' }}>{brand?.name || value}</span>;
+                    }}
+                  />
+                  {selectedBrand === 'Semua Brand' ? (
+                    <>
+                      <Line
+                        type="monotone"
+                        dataKey="alpha"
+                        stroke="#064e3b"
+                        strokeWidth={2}
+                        dot={{ fill: '#064e3b', r: 4 }}
+                        activeDot={{ r: 6 }}
+                        name="alpha"
+                        connectNulls
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="beta"
+                        stroke="#505f76"
+                        strokeWidth={2}
+                        strokeDasharray="5 5"
+                        dot={{ fill: '#505f76', r: 4 }}
+                        activeDot={{ r: 6 }}
+                        name="beta"
+                        connectNulls
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="gamma"
+                        stroke="#95d3ba"
+                        strokeWidth={2}
+                        dot={{ fill: '#95d3ba', r: 4 }}
+                        activeDot={{ r: 6 }}
+                        name="gamma"
+                        connectNulls
+                      />
+                    </>
+                  ) : (
+                    MOCK_BRANDS
+                      .filter(b => b.name === selectedBrand)
+                      .map(brand => (
+                        <Line
+                          key={brand.key}
+                          type="monotone"
+                          dataKey={brand.key}
+                          stroke={brand.color}
+                          strokeWidth={2}
+                          dot={{ fill: brand.color, r: 4 }}
+                          activeDot={{ r: 6 }}
+                          name={brand.key}
+                          connectNulls
+                        />
+                      ))
+                  )}
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '100%',
+                background: 'var(--color-surface-sunken)',
+                borderRadius: '8px',
+                padding: '24px',
+              }}>
+                <BarChart3 size={48} style={{ color: 'var(--color-ink-faint)', marginBottom: '12px' }} />
+                <p style={{ color: 'var(--color-ink-muted)', fontSize: '14px', textAlign: 'center', margin: 0 }}>
+                  Tidak ada data untuk periode ini
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -417,7 +551,7 @@ export function BrandHistoricalComparison() {
               fontSize: '36px',
               fontWeight: 700,
               margin: '0 0 8px 0',
-            }}>-14.2%</h3>
+            }}>{summaryMetrics.yoyChange}%</h3>
             <p style={{
               fontSize: '13px',
               opacity: 0.85,
@@ -435,7 +569,7 @@ export function BrandHistoricalComparison() {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <span style={{ fontSize: '12px', opacity: 0.7 }}>Total Penghematan</span>
-              <span style={{ fontWeight: 700, color: '#95d3ba', fontSize: '16px' }}>$2.4M</span>
+              <span style={{ fontWeight: 700, color: '#95d3ba', fontSize: '16px' }}>{formatCurrency(summaryMetrics.savings)}</span>
             </div>
             <div style={{
               width: '100%',
@@ -446,7 +580,7 @@ export function BrandHistoricalComparison() {
             }}>
               <div style={{
                 height: '100%',
-                width: '82%',
+                width: `${Math.min(100, Math.abs(summaryMetrics.yoyChange) * 5.5)}%`,
                 background: '#95d3ba',
                 borderRadius: '999px',
               }} />
@@ -507,7 +641,7 @@ export function BrandHistoricalComparison() {
               fontWeight: 700,
               color: 'var(--color-ink)',
               margin: 0,
-            }}>1,284</h4>
+            }}>{formatNumber(summaryMetrics.avgMonthlyReturns)}</h4>
             <span style={{
               fontSize: '10px',
               color: 'var(--color-primary)',
@@ -515,7 +649,7 @@ export function BrandHistoricalComparison() {
               padding: '2px 6px',
               borderRadius: '999px',
               fontWeight: 700,
-            }}>-3.2%</span>
+            }}>{summaryMetrics.yoyChange > 0 ? '+' : ''}{summaryMetrics.yoyChange}%</span>
           </div>
         </div>
 
