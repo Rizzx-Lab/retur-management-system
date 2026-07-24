@@ -252,7 +252,60 @@ Duration: 13.03s
 ---
 
 *Dokumen ini di-generate pada 2026-07-23*
-*Updated: 2026-07-23 (breadcrumb fix + modal detail)*
+*Updated: 2026-07-24 (timezone fix + PaketDetailModal + route fix)*
+
+---
+
+## Update 2026-07-24 (Timezone Fix — Asia/Jakarta + PaketDetailModal + Route Fix)
+
+### Masalah
+
+Semua halaman admin dan worker menampilkan tanggal/waktu berdasarkan timezone browser user. Kalau browser user tidak diset ke WIB, tanggal yang tampil bisa berbeda dari tanggal sebenarnya. Misalnya kalau browser user pakai UTC, tanggal akan tampil mundur 7 jam.
+
+### Solusi
+
+Buat utility central `frontend/src/utils/dateUtils.ts` yang **selalu pakai `timeZone: 'Asia/Jakarta'`** untuk semua formatter tanggal. Semua halaman (worker + admin) import dari utility ini.
+
+### File Baru
+
+| File | Deskripsi |
+|------|-----------|
+| `frontend/src/utils/dateUtils.ts` | Utility central date formatting — semua pakai `timeZone: 'Asia/Jakarta'` |
+| `frontend/src/components/dashboard/PaketDetailModal.tsx` | Modal popup detail paket retur |
+
+### File Diubah
+
+| File | Perubahan |
+|------|-----------|
+| `frontend/src/views/worker/DateTab.tsx` | Local `formatDate` / `formatDateShort` → import dari `dateUtils` |
+| `frontend/src/views/worker/EntryDetailSheet.tsx` | Local `formatDateTime` → import dari `dateUtils` |
+| `frontend/src/components/dashboard/PaketDetailModal.tsx` | Local `formatDatetime` → import dari `dateUtils` |
+| `frontend/src/components/dashboard/DashboardOverview.tsx` | Inline `toLocaleString` → `formatDatetime` dari `dateUtils` |
+| `frontend/src/components/dashboard/PaketReturView.tsx` | Local `formatDatetime` / `formatDate` + inline `toLocaleTimeString` → import dari `dateUtils` |
+| `frontend/src/components/dashboard/PlatformDetailView.tsx` | Local `formatDate` → import dari `dateUtils`; tombol "Lihat Detail" buka `PaketDetailModal` (fix route bug) |
+| `frontend/src/components/dashboard/BrandPerformanceReport.tsx` | Local inline date formatter → `formatDateFromDate` dari `dateUtils` |
+| `frontend/src/views/dashboard/index.ts` | Export `PaketDetailModal` |
+
+
+### Bug Fix: Route Action → Worker
+
+**Sebelum:** Klik "Lihat Detail" di tabel Associated Packages (halaman Platform Detail) → `navigate('/dashboard/paket/${p.id}')` → route tidak ada → redirect ke `/worker` ❌
+
+**Sesudah:** Klik "Lihat Detail" → `setSelectedPaketId(p.id)` → muncul `PaketDetailModal` ✅
+
+Modal menampilkan:
+- Informasi Paket (ID, tanggal, status, kode toko, worker Tahap 1 & 2)
+- Timeline (Tahap 1 selesai, Tahap 2 selesai, Synced)
+- Ringkasan Kerugian (Produk / Ongkir / Total)
+- Data Resi (nomor resi, brand, platform, ekspedisi, kota, foto isi paket)
+- Daftar Produk (barcode, qty, harga, kerugian)
+
+### Build Status
+
+```
+✓ 2471 modules transformed.
+✓ built in 3.73s
+```
 
 ---
 
