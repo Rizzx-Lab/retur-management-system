@@ -345,8 +345,12 @@ export interface KerugianTrendResponse {
 export interface PlatformDistributionItem {
   platform_id: number;
   platform_nama: string;
+  platform_slug: string | null;
+  platform_logo_url: string | null;
   paket_count: number;
   total_kerugian: number;
+  trend_percentage: number;
+  trend_direction: 'up' | 'down' | 'stable';
 }
 
 export interface PlatformDistributionResponse {
@@ -540,3 +544,51 @@ export interface SyncStatus {
 // Re-export PaketRetur types for convenience
 export type { PaketListRow, PaketListResponse } from '../services/paketApi';
 export type { PaketDetailDataResi, PaketDetailDataProduk, PaketDetail } from '../services/paketApi';
+
+// =============================================================================
+// Brand Performance Types
+// Per PLAN-2026-07-23-BRAND-PERFORMANCE.md
+// =============================================================================
+
+export interface BrandPerformanceSummary {
+  total_paket: number;
+  total_kerugian: number;
+  avg_kerugian_per_paket: number;
+  paket_bulan_ini: number;
+  paket_bulan_lalu: number;
+  trend_paket_percent: number;
+}
+
+export interface TopBrandChartItem {
+  id: number;
+  nama: string;
+  paket_count: number;
+}
+
+export interface EkspedisiBreakdownItem {
+  id: number;
+  nama: string;
+  paket_count: number;
+  percentage: number;
+}
+
+export interface BrandPerformanceItem {
+  id: number;
+  nama: string;
+  kategori: string;
+  total_paket: number;
+  total_kerugian: number;
+  avg_kerugian: number;
+  top_platform: string | null;
+  top_ekspedisi: string | null;
+  trend_paket_percent: number;
+  trend_kerugian_percent: number;
+}
+
+export interface BrandPerformanceResponse {
+  success: boolean;
+  summary: BrandPerformanceSummary;
+  top_brand_chart: TopBrandChartItem[];
+  ekspedisi_breakdown: EkspedisiBreakdownItem[];
+  brands: BrandPerformanceItem[];
+}

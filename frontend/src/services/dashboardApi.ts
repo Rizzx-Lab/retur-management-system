@@ -138,3 +138,22 @@ export async function getPlatformDetail(platformId: number, period?: 'daily' | '
   });
   return handleResponse<PlatformDetailResponse>(res);
 }
+
+// Brand Performance
+
+export async function getBrandPerformance(params?: {
+  period?: 'daily' | 'weekly' | 'monthly';
+  from?: string;
+  to?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.period) qs.set('period', params.period);
+  if (params?.from) qs.set('from', params.from);
+  if (params?.to) qs.set('to', params.to);
+
+  const url = `${API_BASE}/dashboard/brand-performance${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, {
+    headers: getHeaders(),
+  });
+  return handleResponse<import('../types').BrandPerformanceResponse>(res);
+}
