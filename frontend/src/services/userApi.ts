@@ -63,6 +63,7 @@ export async function createUser(data: {
   name: string;
   email: string;
   password: string;
+  password_confirmation: string;
   role: import('../types').UserRole;
   phone?: string;
   is_active?: boolean;
