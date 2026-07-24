@@ -40,9 +40,9 @@ const cardStyle: React.CSSProperties = {
 };
 
 const thStyle: React.CSSProperties = {
-  padding: '16px 20px',
+  padding: '12px 24px',
   textAlign: 'left',
-  fontSize: '12px',
+  fontSize: '11px',
   fontWeight: 700,
   textTransform: 'uppercase' as const,
   letterSpacing: '0.05em',
@@ -51,7 +51,7 @@ const thStyle: React.CSSProperties = {
 };
 
 const tdStyle: React.CSSProperties = {
-  padding: '16px 20px',
+  padding: '12px 24px',
   fontSize: '14px',
   color: 'var(--color-ink)',
   verticalAlign: 'middle' as const,

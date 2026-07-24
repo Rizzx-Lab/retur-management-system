@@ -332,7 +332,7 @@ Both share every token above. What differs is *restraint level*, not the palette
 
 *Turunan visual dari logo RON. Update file ini setiap kali ada keputusan warna/tipografi/komponen baru — jangan biarkan keputusan hidup hanya di chat.*
 
-*Last Updated: 2026-07-18*
+*Last Updated: 2026-07-24*
 
 ---
 
@@ -627,8 +627,8 @@ This section consolidates concrete specifications for all dashboard UI component
 
 .table__th {
   text-align: left;
-  padding: var(--space-4) var(--space-5); /* 16px 20px */
-  font-size: 12px;
+  padding: var(--space-3) var(--space-6); /* 12px 24px */
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -649,11 +649,23 @@ This section consolidates concrete specifications for all dashboard UI component
 }
 
 .table__td {
-  padding: var(--space-3) var(--space-5); /* 12px 20px */
+  padding: var(--space-3) var(--space-6); /* 12px 24px */
   vertical-align: middle;
   color: var(--color-ink);
 }
 ```
+
+**Table Cell Spacing Standard (Updated 2026-07-24)**
+
+All dashboard tables must use consistent cell padding:
+
+| Element | Vertical Padding | Horizontal Padding | Total |
+|---------|-----------------|-------------------|-------|
+| `<th>` (header) | 12px (`--space-3`) | 24px (`--space-6`) | `12px 24px` |
+| `<td>` (data) | 12px (`--space-3`) | 24px (`--space-6`) | `12px 24px` |
+| Table header font-size | 11px | — | — |
+
+**Rationale**: Compact row height (36-40px) allows more data visible per screen. Consistent 24px horizontal padding maintains breathing room for content while keeping rows tight. 11px font-size for headers keeps them readable without dominating visual hierarchy.
 
 **Rules:**
 - Always use `border-collapse: collapse`.
@@ -661,6 +673,7 @@ This section consolidates concrete specifications for all dashboard UI component
 - Row hover must use `var(--color-primary-tint)`, not `var(--color-surface-sunken)` or `transparent`.
 - Tables should have `<caption>` elements for screen reader accessibility.
 - `<th>` elements should have `scope="col"` attributes.
+- Font-size for table headers: 11px uppercase, table data: 14px.
 
 ---
 
@@ -886,5 +899,5 @@ All dashboard components must use **BEM CSS class names** for component-specific
 
 ---
 
-*Last Updated: 2026-07-18 (Section 14 added from STYLE_AUDIT_REPORT.md — concrete specs for buttons, modals, inputs, badges, tables, cards, pagination, typography, spacing, icons, and CSS class conventions)*
+*Last Updated: 2026-07-24 (Section 14.5 - Table cell spacing standard updated: 12px 24px for th/td)*
 

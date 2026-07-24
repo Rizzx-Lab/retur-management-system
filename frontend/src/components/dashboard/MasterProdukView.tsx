@@ -402,12 +402,12 @@ export function MasterProdukView() {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
-                  <tr style={{ background: 'var(--color-surface-sunken)', color: 'var(--color-ink-muted)', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    <th style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)' }}>Barcode</th>
-                    <th style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)' }}>Nama Produk</th>
-                    <th style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)' }}>Harga</th>
-                    <th style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)' }}>Status</th>
-                    <th style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)', textAlign: 'right' }}>Aksi</th>
+                  <tr style={{ background: 'var(--color-surface-sunken)', color: 'var(--color-ink-muted)', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <th style={{ padding: '12px 24px', borderBottom: '1px solid var(--color-border)' }}>Barcode</th>
+                    <th style={{ padding: '12px 24px', borderBottom: '1px solid var(--color-border)' }}>Nama Produk</th>
+                    <th style={{ padding: '12px 24px', borderBottom: '1px solid var(--color-border)' }}>Harga</th>
+                    <th style={{ padding: '12px 24px', borderBottom: '1px solid var(--color-border)' }}>Status</th>
+                    <th style={{ padding: '12px 24px', borderBottom: '1px solid var(--color-border)', textAlign: 'right' }}>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
