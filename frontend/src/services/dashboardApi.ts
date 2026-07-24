@@ -59,10 +59,11 @@ export async function getKerugianTrend(params?: {
 
 // Platform distribution
 
-export async function getPlatformDistribution() {
-  const res = await fetch(`${API_BASE}/dashboard/platform-distribution`, {
-    headers: getHeaders(),
-  });
+export async function getPlatformDistribution(period?: 'daily' | 'weekly' | 'monthly') {
+  const qs = new URLSearchParams();
+  if (period) qs.set('period', period);
+  const url = `${API_BASE}/dashboard/platform-distribution${qs.size > 0 ? '?' + qs.toString() : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
   return handleResponse<import('../types').PlatformDistributionResponse>(res);
 }
 
