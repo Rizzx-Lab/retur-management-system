@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  Plus, Search, Pencil, Trash2, Filter, Download, AlertCircle, SearchX,
+  Plus, Search, Pencil, Trash2, Download, AlertCircle, SearchX,
   ChevronLeft, ChevronRight, X, Check, RefreshCw, AlertTriangle, CheckCircle, XCircle, Building2
 } from 'lucide-react';
 import type { MasterHargaOngkir } from '../../types';
@@ -80,6 +80,8 @@ export function OngkirKotaView() {
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [zonaFilter, setZonaFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(blankForm);
   const [saving, setSaving] = useState(false);
@@ -116,6 +118,28 @@ export function OngkirKotaView() {
   }
 
   useEffect(() => { load(); }, []);
+
+  // Reload when filter changes
+  useEffect(() => {
+    load();
+  }, [zonaFilter, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Client-side filtered rows
+  const filteredRows = rows.filter((row) => {
+    const matchesSearch = !search ||
+      row.kota.toLowerCase().includes(search.toLowerCase());
+    const matchesZona = !zonaFilter || row.zona === zonaFilter;
+    const isActive = row.is_active !== false;
+    const matchesStatus = !statusFilter ||
+      (statusFilter === 'active' && isActive) ||
+      (statusFilter === 'inactive' && !isActive);
+    return matchesSearch && matchesZona && matchesStatus;
+  });
+
+  // Unique zonas for dropdown
+  const uniqueZonas = Array.from(
+    new Set(rows.map((r) => r.zona).filter(Boolean) as string[])
+  ).sort();
 
   function handleSearch(val: string) {
     setSearch(val);
@@ -239,12 +263,50 @@ export function OngkirKotaView() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <button className="ongkir-btn-icon" title="Filter">
-              <Filter size={18} />
-            </button>
             <button className="ongkir-btn-icon" title="Export">
               <Download size={18} />
             </button>
+            {/* Zona Filter */}
+            <select
+              value={zonaFilter}
+              onChange={(e) => setZonaFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '140px',
+              }}
+            >
+              <option value="">Semua Zona</option>
+              {uniqueZonas.map((z) => (
+                <option key={z} value={z}>{z}</option>
+              ))}
+            </select>
+
+            {/* Status Filter */}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '140px',
+              }}
+            >
+              <option value="">Semua Status</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
               <input
@@ -278,10 +340,10 @@ export function OngkirKotaView() {
           </div>
         ) : rows.length === 0 && !search ? (
           <OngkirEmptyState onAdd={openCreate} />
-        ) : rows.length === 0 ? (
+        ) : filteredRows.length === 0 ? (
           <div className="ongkir-no-results">
             <SearchX size={48} />
-            <p>Tidak ada kota yang cocok dengan "{search}"</p>
+            <p>Tidak ada kota yang cocok dengan filter.</p>
           </div>
         ) : (
           <>
@@ -298,7 +360,7 @@ export function OngkirKotaView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {filteredRows.map((row) => (
                     <tr key={row.id} className="ongkir-table__row">
                       <td className="ongkir-table__td ongkir-table__td--muted">{row.id}</td>
                       <td className="ongkir-table__td ongkir-table__td--name">{row.kota}</td>
@@ -345,7 +407,7 @@ export function OngkirKotaView() {
             {/* Pagination */}
             <div className="ongkir-pagination">
               <p className="ongkir-pagination__info">
-                Menampilkan <span className="ongkir-pagination__current">{rows.length}</span> dari <span className="ongkir-pagination__total">{total || rows.length}</span> kota
+                Menampilkan <span className="ongkir-pagination__current">{filteredRows.length}</span> dari <span className="ongkir-pagination__total">{filteredRows.length}</span> kota
               </p>
               <div className="ongkir-pagination__controls">
                 <button
