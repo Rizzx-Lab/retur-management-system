@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Search, Filter, Plus, Pencil, Trash2, Package, CircleCheck, Shapes, ChevronLeft, ChevronRight, X, RefreshCw } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, Package, CircleCheck, Shapes, ChevronLeft, ChevronRight, X, RefreshCw } from 'lucide-react';
 import type { MasterProduk, EnumBrand } from '../../types';
 import * as api from '../../services/masterDataApi';
 
@@ -46,6 +46,7 @@ export function MasterProdukView() {
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [kategoriFilter, setKategoriFilter] = useState<string>('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(blankForm);
   const [saving, setSaving] = useState(false);
@@ -97,6 +98,23 @@ export function MasterProdukView() {
     api.listBrands({ include_inactive: true }).then((r) => setBrands(r.data)).catch(() => {});
     load();
   }, []);
+
+  // Reload when kategori filter changes
+  useEffect(() => {
+    load();
+  }, [kategoriFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Client-side filtered rows
+  const filteredRows = rows.filter((row) => {
+    const matchesSearch = !search ||
+      row.nama_produk.toLowerCase().includes(search.toLowerCase()) ||
+      (row.barcode && row.barcode.toLowerCase().includes(search.toLowerCase()));
+    const matchesKategori = !kategoriFilter || row.brand?.nama === kategoriFilter;
+    return matchesSearch && matchesKategori;
+  });
+
+  // Unique brand names for dropdown
+  const uniqueBrands = Array.from(new Set(rows.map((r) => r.brand?.nama).filter(Boolean) as string[])).sort();
 
   function handleSearch(val: string) {
     setSearch(val);
@@ -307,14 +325,31 @@ export function MasterProdukView() {
               fontSize: '12px',
               fontWeight: 700,
             }}>
-              {total} Total
+              {filteredRows.length} Total
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <button className="masterproduk-btn masterproduk-btn--secondary">
-              <Filter size={18} />
-              Kategori
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Kategori Filter */}
+            <select
+              value={kategoriFilter}
+              onChange={(e) => setKategoriFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '160px',
+              }}
+            >
+              <option value="">Semua Kategori</option>
+              {uniqueBrands.map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
               <input
@@ -358,6 +393,10 @@ export function MasterProdukView() {
           <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
             <p style={{ fontSize: '16px', margin: 0 }}>Belum ada data produk.</p>
           </div>
+        ) : filteredRows.length === 0 ? (
+          <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
+            <p style={{ fontSize: '16px', margin: 0 }}>Tidak ada produk yang cocok dengan filter.</p>
+          </div>
         ) : (
           <>
             <div style={{ overflowX: 'auto' }}>
@@ -372,7 +411,7 @@ export function MasterProdukView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => {
+                  {filteredRows.map((row) => {
                     const brandName = row.brand?.nama || '—';
                     const isActive = row.is_active !== false;
 
