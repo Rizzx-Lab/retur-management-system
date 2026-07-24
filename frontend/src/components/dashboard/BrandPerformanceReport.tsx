@@ -74,6 +74,7 @@ export function BrandPerformanceReport() {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<BrandPerformanceResponse | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<BrandPerformanceItem | null>(null);
+  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
 
   const itemsPerPage = 10;
 
@@ -83,7 +84,7 @@ export function BrandPerformanceReport() {
       setLoading(true);
       setError(null);
       try {
-        const result = await getBrandPerformance();
+        const result = await getBrandPerformance({ period });
         setData(result);
       } catch (err) {
         console.error('Failed to fetch brand performance data:', err);
@@ -93,7 +94,7 @@ export function BrandPerformanceReport() {
       }
     }
     fetchData();
-  }, []);
+  }, [period]);
 
   // Filter brands based on search
   const filteredBrands = (data?.brands ?? []).filter(brand =>
@@ -672,25 +673,51 @@ export function BrandPerformanceReport() {
             color: 'var(--color-ink)',
             margin: 0,
           }}>Detail Performa Brand</h4>
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search size={18} style={{ position: 'absolute', left: '12px', color: 'var(--color-ink-muted)' }} />
-            <input
-              type="text"
-              placeholder="Cari brand..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setCurrentPage(1);
-              }}
-              style={{
-                padding: '8px 12px 8px 40px',
-                border: '1px solid var(--color-border)',
-                borderRadius: '8px',
-                fontSize: '14px',
-                width: '256px',
-                outline: 'none',
-              }}
-            />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {/* Period Filter */}
+            <div style={{ display: 'flex', gap: '4px' }}>
+              {(['daily', 'weekly', 'monthly'] as const).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => { setPeriod(p); setCurrentPage(1); }}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid',
+                    borderColor: period === p ? 'var(--color-primary)' : 'var(--color-border)',
+                    background: period === p ? 'var(--color-primary)' : 'white',
+                    color: period === p ? 'white' : 'var(--color-ink-muted)',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  {p === 'daily' ? 'Harian' : p === 'weekly' ? 'Mingguan' : 'Bulanan'}
+                </button>
+              ))}
+            </div>
+            {/* Search */}
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <Search size={18} style={{ position: 'absolute', left: '12px', color: 'var(--color-ink-muted)' }} />
+              <input
+                type="text"
+                placeholder="Cari brand..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
+                style={{
+                  padding: '8px 12px 8px 40px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  width: '200px',
+                  outline: 'none',
+                }}
+              />
+            </div>
           </div>
         </div>
 

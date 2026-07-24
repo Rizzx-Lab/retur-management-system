@@ -103,6 +103,8 @@ export function UserManagementView() {
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(blankForm);
   const [saving, setSaving] = useState(false);
@@ -112,6 +114,20 @@ export function UserManagementView() {
   // Calculate stats
   const adminCount = users.filter(u => u.role === 'admin' || u.role === 'atasan').length;
   const workerCount = users.filter(u => u.role === 'worker').length;
+
+  // Filter users client-side
+  const filteredUsers = users.filter(u => {
+    const matchesSearch = !search ||
+      u.name.toLowerCase().includes(search.toLowerCase()) ||
+      u.email.toLowerCase().includes(search.toLowerCase());
+    const matchesRole = !roleFilter || u.role === roleFilter;
+    const matchesStatus = !statusFilter ||
+      (statusFilter === 'active' && u.is_active) ||
+      (statusFilter === 'inactive' && !u.is_active);
+    return matchesSearch && matchesRole && matchesStatus;
+  });
+
+  const totalFiltered = filteredUsers.length;
 
   function load(_p = 1) {
     setLoading(true);
@@ -340,10 +356,51 @@ export function UserManagementView() {
               fontSize: '12px',
               fontWeight: 700,
             }}>
-              {users.length} Total
+              {totalFiltered} Total
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Role Filter */}
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '120px',
+              }}
+            >
+              <option value="">Semua Role</option>
+              <option value="worker">Worker</option>
+              <option value="atasan">Atasan</option>
+            </select>
+
+            {/* Status Filter */}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '120px',
+              }}
+            >
+              <option value="">Semua Status</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+
+            {/* Search */}
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
               <input
@@ -353,7 +410,7 @@ export function UserManagementView() {
                   border: '1px solid var(--color-border)',
                   borderRadius: '8px',
                   fontSize: '14px',
-                  width: '256px',
+                  width: '200px',
                   outline: 'none',
                   background: 'white',
                 }}
@@ -384,6 +441,11 @@ export function UserManagementView() {
           </div>
         ) : users.length === 0 ? (
           <UserEmptyState onAdd={openCreate} />
+        ) : filteredUsers.length === 0 ? (
+          <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
+            <Users size={48} style={{ marginBottom: '12px', opacity: 0.5 }} />
+            <p style={{ fontSize: '16px' }}>Tidak ada user yang cocok dengan filter.</p>
+          </div>
         ) : (
           <>
             <div className="user-table-wrapper">
@@ -400,7 +462,7 @@ export function UserManagementView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((u) => (
+                  {filteredUsers.map((u) => (
                     <tr key={u.id} className="user-table__row">
                       <td className="user-table__td user-table__td--muted">#{String(u.id).padStart(3, '0')}</td>
                       <td className="user-table__td">
@@ -446,7 +508,7 @@ export function UserManagementView() {
             {/* Pagination */}
             <div className="user-pagination">
               <p className="user-pagination__info">
-                Menampilkan <span className="user-pagination__current">{users.length}</span> dari <span className="user-pagination__total">{total}</span> User
+                Menampilkan <span className="user-pagination__current">{filteredUsers.length}</span> dari <span className="user-pagination__total">{totalFiltered}</span> User
               </p>
               <div className="user-pagination__controls">
                 <button

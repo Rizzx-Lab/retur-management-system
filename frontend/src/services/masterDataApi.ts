@@ -254,6 +254,7 @@ export async function listTabelKode(params?: {
   search?: string;
   brand_id?: number;
   platform_id?: number;
+  ekspedisi_id?: number;
   include_inactive?: boolean;
   per_page?: number;
 }) {
@@ -262,6 +263,7 @@ export async function listTabelKode(params?: {
   if (params?.search) qs.set('search', params.search);
   if (params?.brand_id) qs.set('brand_id', String(params.brand_id));
   if (params?.platform_id) qs.set('platform_id', String(params.platform_id));
+  if (params?.ekspedisi_id) qs.set('ekspedisi_id', String(params.ekspedisi_id));
   if (params?.include_inactive) qs.set('include_inactive', '1');
   if (params?.per_page) qs.set('per_page', String(params.per_page));
   const res = await apiFetch(`${API_BASE}/master/tabel-kode?${qs}`);
