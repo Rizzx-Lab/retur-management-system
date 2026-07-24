@@ -100,21 +100,76 @@ class DashboardAnalyticsService
      */
     public function getPlatformDistribution(): array
     {
-        $data = DB::table('data_resi')
+        $now = Carbon::now('Asia/Jakarta');
+        $startOfThisMonth = $now->copy()->startOfMonth();
+        $startOfLastMonth = $now->copy()->subMonth()->startOfMonth();
+        $endOfLastMonth = $now->copy()->subMonth()->endOfMonth();
+
+        // Get this month data per platform
+        $thisMonthData = DB::table('data_resi')
             ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
             ->join('enum_platform', 'data_resi.platform_id', '=', 'enum_platform.id')
             ->whereIn('paket_retur.status', [
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
             ])
+            ->whereBetween('paket_retur.tanggal', [$startOfThisMonth, $now])
             ->selectRaw('enum_platform.id as platform_id')
             ->selectRaw('enum_platform.nama as platform_nama')
+            ->selectRaw('enum_platform.slug as platform_slug')
+            ->selectRaw('enum_platform.logo_url as platform_logo_url')
             ->selectRaw('COUNT(DISTINCT paket_retur.id) as paket_count')
             ->selectRaw('COALESCE(SUM(paket_retur.total_kerugian), 0) as total_kerugian')
-            ->groupBy('enum_platform.id', 'enum_platform.nama')
-            ->orderByDesc('paket_count')
+            ->groupBy('enum_platform.id', 'enum_platform.nama', 'enum_platform.slug', 'enum_platform.logo_url')
             ->get()
+            ->keyBy('platform_id')
             ->toArray();
+
+        // Get last month data per platform
+        $lastMonthData = DB::table('data_resi')
+            ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
+            ->whereIn('paket_retur.status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->whereBetween('paket_retur.tanggal', [$startOfLastMonth, $endOfLastMonth])
+            ->selectRaw('data_resi.platform_id')
+            ->selectRaw('COUNT(DISTINCT paket_retur.id) as paket_count')
+            ->groupBy('data_resi.platform_id')
+            ->get()
+            ->keyBy('platform_id')
+            ->toArray();
+
+        // Combine and calculate trends
+        $data = [];
+        foreach ($thisMonthData as $platformId => $row) {
+            $lastMonthCount = (int) ($lastMonthData[$platformId]->paket_count ?? 0);
+            $thisMonthCount = (int) $row->paket_count;
+
+            // Calculate trend percentage
+            $trendPercentage = 0.0;
+            $trendDirection = 'stable';
+            if ($lastMonthCount > 0) {
+                $trendPercentage = round((($thisMonthCount - $lastMonthCount) / $lastMonthCount) * 100, 1);
+                $trendDirection = $trendPercentage > 0 ? 'up' : ($trendPercentage < 0 ? 'down' : 'stable');
+            } elseif ($thisMonthCount > 0) {
+                $trendDirection = 'up';
+            }
+
+            $data[] = [
+                'platform_id' => (int) $platformId,
+                'platform_nama' => $row->platform_nama,
+                'platform_slug' => $row->platform_slug,
+                'platform_logo_url' => $row->platform_logo_url,
+                'paket_count' => $thisMonthCount,
+                'total_kerugian' => (float) $row->total_kerugian,
+                'trend_percentage' => abs($trendPercentage),
+                'trend_direction' => $trendDirection,
+            ];
+        }
+
+        // Sort by paket_count descending
+        usort($data, fn($a, $b) => $b['paket_count'] <=> $a['paket_count']);
 
         $totalPaket = (int) array_sum(array_column($data, 'paket_count'));
         $totalKerugian = (float) array_sum(array_column($data, 'total_kerugian'));

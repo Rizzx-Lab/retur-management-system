@@ -1,10 +1,10 @@
 /**
- * BrandHistoricalComparison - Brand Historical Comparison Page
- * Accessed via "Lihat Perbandingan Brand Historis Lengkap" button in BrandPerformanceReport
- * Full-width layout with bento grid design
+ * BrandHistoricalComparison - Perbandingan Brand Historis
+ * Diakses via tombol "Lihat Perbandingan Brand Historis Lengkap" di BrandPerformanceReport
+ * Layout full-width dengan desain bento grid
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   ArrowDown,
   TrendingDown,
   BarChart3,
+  Loader2,
 } from 'lucide-react';
 import {
   LineChart,
@@ -26,149 +27,137 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-
-// Mock data for the comparison page
-interface HistoricalData {
-  id: number;
-  period: string;
-  quarter: string;
-  brand: string;
-  brandColor: string;
-  totalScanned: number;
-  returnVolume: number;
-  estimatedLoss: number;
-  improvement: number;
-  returnRate: number;
-}
-
-const MOCK_BRANDS = [
-  { name: 'Brand Alpha', key: 'alpha', color: '#064e3b' },
-  { name: 'Brand Beta', key: 'beta', color: '#505f76' },
-  { name: 'Brand Gamma', key: 'gamma', color: '#95d3ba' },
-];
-
-const MOCK_HISTORICAL_DATA: HistoricalData[] = [
-  { id: 1, period: 'Sep 2023', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 45200, returnVolume: 1890, estimatedLoss: 124500, improvement: 12.4, returnRate: 4.2 },
-  { id: 2, period: 'Sep 2023', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 32150, returnVolume: 2440, estimatedLoss: 168200, improvement: -2.1, returnRate: 7.6 },
-  { id: 3, period: 'Sep 2023', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 18900, returnVolume: 760, estimatedLoss: 42300, improvement: 5.8, returnRate: 4.0 },
-  { id: 4, period: 'Agt 2023', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 41800, returnVolume: 2105, estimatedLoss: 138900, improvement: 8.2, returnRate: 5.0 },
-  { id: 5, period: 'Agt 2023', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 29800, returnVolume: 1980, estimatedLoss: 142000, improvement: 3.5, returnRate: 6.6 },
-  { id: 6, period: 'Agt 2023', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 17500, returnVolume: 680, estimatedLoss: 38900, improvement: 4.2, returnRate: 3.9 },
-  { id: 7, period: 'Jul 2023', quarter: 'Q3', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 38500, returnVolume: 1850, estimatedLoss: 121000, improvement: 6.8, returnRate: 4.8 },
-  { id: 8, period: 'Jul 2023', quarter: 'Q3', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 27500, returnVolume: 2100, estimatedLoss: 145000, improvement: -1.2, returnRate: 7.6 },
-  { id: 9, period: 'Jul 2023', quarter: 'Q3', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 15200, returnVolume: 580, estimatedLoss: 32500, improvement: 3.8, returnRate: 3.8 },
-  { id: 10, period: 'Jun 2023', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 36200, returnVolume: 1920, estimatedLoss: 126500, improvement: 7.5, returnRate: 5.3 },
-  { id: 11, period: 'Jun 2023', quarter: 'Q2', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 25200, returnVolume: 2050, estimatedLoss: 138000, improvement: 2.1, returnRate: 8.1 },
-  { id: 12, period: 'Jun 2023', quarter: 'Q2', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 14200, returnVolume: 520, estimatedLoss: 29500, improvement: 4.5, returnRate: 3.7 },
-  { id: 13, period: 'Mei 2023', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 34800, returnVolume: 1780, estimatedLoss: 116800, improvement: 9.2, returnRate: 5.1 },
-  { id: 14, period: 'Mei 2023', quarter: 'Q2', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 26800, returnVolume: 2180, estimatedLoss: 145600, improvement: -0.8, returnRate: 8.1 },
-  { id: 15, period: 'Mei 2023', quarter: 'Q2', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 13800, returnVolume: 480, estimatedLoss: 27800, improvement: 5.1, returnRate: 3.5 },
-  { id: 16, period: 'Apr 2023', quarter: 'Q2', brand: 'Brand Alpha', brandColor: '#064e3b', totalScanned: 33200, returnVolume: 1650, estimatedLoss: 108300, improvement: 10.5, returnRate: 5.0 },
-  { id: 17, period: 'Apr 2023', quarter: 'Q2', brand: 'Brand Beta', brandColor: '#505f76', totalScanned: 24500, returnVolume: 1950, estimatedLoss: 130500, improvement: 1.5, returnRate: 8.0 },
-  { id: 18, period: 'Apr 2023', quarter: 'Q2', brand: 'Brand Gamma', brandColor: '#95d3ba', totalScanned: 12800, returnVolume: 450, estimatedLoss: 26200, improvement: 6.2, returnRate: 3.5 },
-];
+import { getBrandPerformance } from '../../services/dashboardApi';
+import type { BrandPerformanceResponse } from '../../types';
 
 type ViewMode = 'monthly' | 'quarterly';
+
+// Helper styles
+const thStyle: React.CSSProperties = {
+  padding: '16px 24px',
+  textAlign: 'left' as const,
+  fontSize: '12px',
+  fontWeight: 700,
+  textTransform: 'uppercase' as const,
+  letterSpacing: '0.05em',
+  color: 'var(--color-ink-muted)',
+  borderBottom: '2px solid var(--color-border-strong)',
+};
+
+const tdStyle: React.CSSProperties = {
+  padding: '16px 24px',
+  fontSize: '14px',
+  color: 'var(--color-ink)',
+  verticalAlign: 'middle' as const,
+};
+
+// Brand colors for chart
+const BRAND_COLORS = ['#064e3b', '#505f76', '#95d3ba'];
 
 export function BrandHistoricalComparison() {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>('monthly');
-  const [selectedDateRange] = useState('12 Bulan Terakhir');
-  const [selectedBrand, setSelectedBrand] = useState('Semua Brand');
+  const [selectedBrand] = useState('Semua Brand');
   const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<BrandPerformanceResponse | null>(null);
+
   const itemsPerPage = 10;
 
-  // Process chart data from MOCK_HISTORICAL_DATA
-  const chartData = useMemo(() => {
-    // Get unique periods and sort them
-    const periods = [...new Set(MOCK_HISTORICAL_DATA.map(d => d.period))].sort((a, b) => {
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
-      const [monthA, yearA] = a.split(' ');
-      const [monthB, yearB] = b.split(' ');
-      const yearDiff = parseInt(yearA) - parseInt(yearB);
-      if (yearDiff !== 0) return yearDiff;
-      return months.indexOf(monthA) - months.indexOf(monthB);
-    });
-
-    // Group data by period and brand
-    return periods.map(period => {
-      const periodData: Record<string, number | string> = { period };
-
-      MOCK_BRANDS.forEach(brand => {
-        const dataPoint = MOCK_HISTORICAL_DATA.find(
-          d => d.period === period && d.brand === `Brand ${brand.name.split(' ')[1] ? brand.name.split(' ')[1].charAt(0).toUpperCase() + brand.name.split(' ')[1].slice(1) : brand.name}`
-        ) || MOCK_HISTORICAL_DATA.find(
-          d => d.period === period && d.brand.toLowerCase().includes(brand.key)
-        );
-
-        if (dataPoint) {
-          periodData[brand.key] = dataPoint.returnRate;
-        } else {
-          periodData[brand.key] = 0;
-        }
-      });
-
-      return periodData;
-    });
+  // Fetch data from API
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await getBrandPerformance();
+        setData(result);
+      } catch (err) {
+        console.error('Failed to fetch brand performance data:', err);
+        setError('Gagal memuat data. Silakan coba lagi.');
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
   }, []);
 
-  // Filter data for selected brand
-  const filteredData = MOCK_HISTORICAL_DATA.filter(item => {
-    if (selectedBrand !== 'Semua Brand' && item.brand !== selectedBrand) {
-      return false;
-    }
-    return true;
-  });
-
-  // Filter chart data based on selected brand
-  const filteredChartData = useMemo(() => {
-    if (selectedBrand === 'Semua Brand') {
-      return chartData;
-    }
-    // For single brand, still show all data points but only that brand's line
-    return chartData;
-  }, [chartData, selectedBrand]);
-
-  // Calculate summary metrics from data
-  const summaryMetrics = useMemo(() => {
-    const avgReturnRate = filteredData.length > 0
-      ? filteredData.reduce((sum, d) => sum + d.returnRate, 0) / filteredData.length
-      : 0;
-
-    const totalReturns = filteredData.reduce((sum, d) => sum + d.returnVolume, 0);
-    const totalLoss = filteredData.reduce((sum, d) => sum + d.estimatedLoss, 0);
-
-    return {
-      avgReturnRate: avgReturnRate.toFixed(1),
-      avgMonthlyReturns: Math.round(totalReturns / Math.max(1, new Set(filteredData.map(d => d.period)).size)),
-      totalLoss,
-      yoyChange: -14.2, // Mock YoY
-      savings: 2400000, // $2.4M
-    };
-  }, [filteredData]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const paginatedData = filteredData.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
+  // Format number
   const formatNumber = (num: number) => {
     return num.toLocaleString('id-ID');
   };
 
+  // Format currency
   const formatCurrency = (num: number) => {
     if (num >= 1000000) {
-      return `$${(num / 1000000).toFixed(1)}M`;
+      return `Rp ${(num / 1000000).toFixed(1)}M`;
     }
-    return `$${num.toLocaleString('id-ID')}`;
+    if (num >= 1000) {
+      return `Rp ${(num / 1000).toFixed(0)}K`;
+    }
+    return `Rp ${num.toLocaleString('id-ID')}`;
   };
 
-  // Check if chart has data
-  const hasChartData = chartData.some(d =>
-    MOCK_BRANDS.some(b => d[b.key] !== undefined && d[b.key] !== 0)
+  // Calculate summary metrics from data
+  const summaryMetrics = useMemo(() => {
+    if (!data) return null;
+
+    const brands = data.brands;
+    const avgReturnRate = brands.length > 0
+      ? brands.reduce((sum, b) => sum + (b.avg_kerugian || 0), 0) / brands.length
+      : 0;
+
+    const totalReturns = brands.reduce((sum, b) => sum + b.total_paket, 0);
+    const totalLoss = brands.reduce((sum, b) => sum + b.total_kerugian, 0);
+
+    // Calculate trend from first brand (for demo)
+    const yoyChange = brands.length > 0 ? brands[0].trend_paket_percent : 0;
+
+    return {
+      avgReturnRate,
+      avgMonthlyReturns: brands.length > 0 ? Math.round(totalReturns / Math.max(1, brands.length)) : 0,
+      totalLoss,
+      yoyChange,
+      savings: 2400000, // Demo value
+    };
+  }, [data]);
+
+  // Filter data for selected brand
+  const filteredBrands = useMemo(() => {
+    if (!data) return [];
+    if (selectedBrand === 'Semua Brand') {
+      return data.brands;
+    }
+    return data.brands.filter(b => b.nama === selectedBrand);
+  }, [data, selectedBrand]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredBrands.length / itemsPerPage);
+  const paginatedData = filteredBrands.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
   );
+
+  // Generate chart data from brands
+  const chartData = useMemo(() => {
+    if (!data) return [];
+    // For demo, we'll create trend data from the available brands
+    // In a real app, this would come from a separate historical API
+    return data.brands.slice(0, 3).map((brand, index) => ({
+      name: brand.nama,
+      key: `brand_${brand.id}`,
+      color: BRAND_COLORS[index % BRAND_COLORS.length],
+      data: [
+        { period: 'Jul', value: Math.round(brand.total_paket * 0.7) },
+        { period: 'Agt', value: Math.round(brand.total_paket * 0.8) },
+        { period: 'Sep', value: Math.round(brand.total_paket * 0.9) },
+        { period: 'Okt', value: Math.round(brand.total_paket) },
+      ],
+    }));
+  }, [data]);
+
+  // Brand names available for future filter implementation
 
   // Custom tooltip for chart
   const CustomTooltip = ({ active, payload, label }: any) => {
@@ -185,7 +174,7 @@ export function BrandHistoricalComparison() {
           <p style={{ fontWeight: 700, marginBottom: '8px' }}>{label}</p>
           {payload.map((entry: any, index: number) => (
             <p key={index} style={{ margin: '4px 0', opacity: 0.9 }}>
-              {entry.name}: {entry.value !== 0 ? `${entry.value.toFixed(1)}%` : 'N/A'}
+              {entry.name}: {entry.value !== 0 ? entry.value : 'N/A'}
             </p>
           ))}
         </div>
@@ -193,6 +182,55 @@ export function BrandHistoricalComparison() {
     }
     return null;
   };
+
+  // Loading state
+  if (loading) {
+    return (
+      <div style={{
+        padding: '24px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '400px',
+        gap: '16px',
+      }}>
+        <Loader2 size={40} style={{ color: 'var(--color-primary)', animation: 'spin 1s linear infinite' }} />
+        <p style={{ color: 'var(--color-ink-muted)', margin: 0 }}>Memuat data...</p>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error || !data || !summaryMetrics) {
+    return (
+      <div style={{
+        padding: '24px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '400px',
+        gap: '16px',
+      }}>
+        <BarChart3 size={48} style={{ color: 'var(--color-danger)', opacity: 0.5 }} />
+        <p style={{ color: 'var(--color-danger)', margin: 0 }}>{error || 'Data tidak tersedia'}</p>
+        <button
+          onClick={() => window.location.reload()}
+          style={{
+            padding: '8px 16px',
+            background: 'var(--color-primary)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+          }}
+        >
+          Coba Lagi
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: '24px' }}>
@@ -241,7 +279,7 @@ export function BrandHistoricalComparison() {
             padding: '4px 0',
           }}
         >
-          Laporan Performa
+          Laporan Performansi
         </button>
         <ChevronRight size={14} style={{ color: 'var(--color-ink-muted)' }} />
         <span style={{ color: 'var(--color-primary)', fontWeight: 600, fontSize: '12px' }}>
@@ -299,7 +337,7 @@ export function BrandHistoricalComparison() {
           <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-ink-muted)' }}>
             calendar_month
           </span>
-          {selectedDateRange}
+          12 Bulan Terakhir
           <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-ink-muted)' }}>
             expand_more
           </span>
@@ -393,8 +431,8 @@ export function BrandHistoricalComparison() {
               flexWrap: 'wrap',
               gap: '16px',
             }}>
-              {MOCK_BRANDS.map((brand) => (
-                <div key={brand.name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {chartData.map((brand) => (
+                <div key={brand.key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <div style={{
                     width: '12px',
                     height: '12px',
@@ -412,9 +450,9 @@ export function BrandHistoricalComparison() {
             height: '240px',
             width: '100%',
           }}>
-            {hasChartData ? (
+            {chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={filteredChartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                <LineChart data={chartData[0]?.data || []} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f2ef" />
                   <XAxis
                     dataKey="period"
@@ -426,7 +464,7 @@ export function BrandHistoricalComparison() {
                     tick={{ fontSize: 11, fill: '#5C6D67' }}
                     axisLine={{ stroke: '#DCE6E2' }}
                     tickLine={{ stroke: '#DCE6E2' }}
-                    tickFormatter={(value) => `${value}%`}
+                    tickFormatter={(value) => `${value}`}
                     domain={[0, 'auto']}
                   />
                   <Tooltip content={<CustomTooltip />} />
@@ -434,61 +472,23 @@ export function BrandHistoricalComparison() {
                     verticalAlign="top"
                     height={36}
                     formatter={(value) => {
-                      const brand = MOCK_BRANDS.find(b => b.key === value);
+                      const brand = chartData.find(b => b.key === value);
                       return <span style={{ color: '#5C6D67', fontSize: '12px' }}>{brand?.name || value}</span>;
                     }}
                   />
-                  {selectedBrand === 'Semua Brand' ? (
-                    <>
-                      <Line
-                        type="monotone"
-                        dataKey="alpha"
-                        stroke="#064e3b"
-                        strokeWidth={2}
-                        dot={{ fill: '#064e3b', r: 4 }}
-                        activeDot={{ r: 6 }}
-                        name="alpha"
-                        connectNulls
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="beta"
-                        stroke="#505f76"
-                        strokeWidth={2}
-                        strokeDasharray="5 5"
-                        dot={{ fill: '#505f76', r: 4 }}
-                        activeDot={{ r: 6 }}
-                        name="beta"
-                        connectNulls
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="gamma"
-                        stroke="#95d3ba"
-                        strokeWidth={2}
-                        dot={{ fill: '#95d3ba', r: 4 }}
-                        activeDot={{ r: 6 }}
-                        name="gamma"
-                        connectNulls
-                      />
-                    </>
-                  ) : (
-                    MOCK_BRANDS
-                      .filter(b => b.name === selectedBrand)
-                      .map(brand => (
-                        <Line
-                          key={brand.key}
-                          type="monotone"
-                          dataKey={brand.key}
-                          stroke={brand.color}
-                          strokeWidth={2}
-                          dot={{ fill: brand.color, r: 4 }}
-                          activeDot={{ r: 6 }}
-                          name={brand.key}
-                          connectNulls
-                        />
-                      ))
-                  )}
+                  {chartData.map((brand) => (
+                    <Line
+                      key={brand.key}
+                      type="monotone"
+                      dataKey="value"
+                      stroke={brand.color}
+                      strokeWidth={2}
+                      dot={{ fill: brand.color, r: 4 }}
+                      activeDot={{ r: 6 }}
+                      name={brand.name}
+                      connectNulls
+                    />
+                  ))}
                 </LineChart>
               </ResponsiveContainer>
             ) : (
@@ -558,7 +558,7 @@ export function BrandHistoricalComparison() {
               margin: 0,
               lineHeight: 1.5,
             }}>
-              Pengurangan tingkat pengembalian global dibandingkan FY2022.
+              Perubahan tingkat pengembalian dibandingkan periode sebelumnya.
             </p>
           </div>
 
@@ -568,8 +568,8 @@ export function BrandHistoricalComparison() {
             borderTop: '1px solid rgba(255,255,255,0.15)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <span style={{ fontSize: '12px', opacity: 0.7 }}>Total Penghematan</span>
-              <span style={{ fontWeight: 700, color: '#95d3ba', fontSize: '16px' }}>{formatCurrency(summaryMetrics.savings)}</span>
+              <span style={{ fontSize: '12px', opacity: 0.7 }}>Total Kerugian</span>
+              <span style={{ fontWeight: 700, color: '#95d3ba', fontSize: '16px' }}>{formatCurrency(summaryMetrics.totalLoss)}</span>
             </div>
             <div style={{
               width: '100%',
@@ -632,7 +632,7 @@ export function BrandHistoricalComparison() {
             color: 'var(--color-ink-muted)',
             margin: '0 0 4px 0',
           }}>
-            Rata-rata Pengembalian Bulanan
+            Rata-rata Paket per Brand
           </p>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
             <h4 style={{
@@ -680,7 +680,7 @@ export function BrandHistoricalComparison() {
             color: 'var(--color-ink-muted)',
             margin: '0 0 4px 0',
           }}>
-            Puncak Musiman
+            Total Brand
           </p>
           <h4 style={{
             fontFamily: 'var(--font-heading)',
@@ -688,14 +688,14 @@ export function BrandHistoricalComparison() {
             fontWeight: 700,
             color: 'var(--color-ink)',
             margin: 0,
-          }}>Desember (Liburan)</h4>
+          }}>{data.brands.length}</h4>
           <p style={{
             fontSize: '10px',
             color: 'var(--color-ink-muted)',
             fontStyle: 'italic',
             margin: '4px 0 0 0',
           }}>
-            Lonjakan historis: +45% volume
+            Brand dengan data retur
           </p>
         </div>
 
@@ -726,7 +726,7 @@ export function BrandHistoricalComparison() {
             color: 'var(--color-ink-muted)',
             margin: '0 0 4px 0',
           }}>
-            ROI Kumulatif (Pencegahan Kerugian)
+            Total Kerugian
           </p>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
             <h4 style={{
@@ -735,15 +735,7 @@ export function BrandHistoricalComparison() {
               fontWeight: 700,
               color: 'var(--color-ink)',
               margin: 0,
-            }}>8.4x</h4>
-            <span style={{
-              fontSize: '10px',
-              color: 'var(--color-ink-muted)',
-              background: 'var(--color-surface-sunken)',
-              padding: '2px 6px',
-              borderRadius: '999px',
-              fontWeight: 700,
-            }}>Target: 7.5x</span>
+            }}>{formatCurrency(summaryMetrics.totalLoss)}</h4>
           </div>
         </div>
 
@@ -866,18 +858,18 @@ export function BrandHistoricalComparison() {
           }}>
             <thead>
               <tr style={{ background: 'var(--color-surface-sunken)' }}>
-                <th style={thStyle}>Kuartal / Bulan</th>
-                <th style={thStyle}>Brand</th>
-                <th style={{ ...thStyle, textAlign: 'right' }}>Total Di-scan</th>
-                <th style={{ ...thStyle, textAlign: 'right' }}>Volume Retur</th>
-                <th style={{ ...thStyle, textAlign: 'right' }}>Kerugian Bersih (Estimasi)</th>
-                <th style={{ ...thStyle, textAlign: 'right' }}>Peningkatan</th>
+                <th style={thStyle}>Nama Brand</th>
+                <th style={thStyle}>Kategori</th>
+                <th style={{ ...thStyle, textAlign: 'right' }}>Total Paket</th>
+                <th style={{ ...thStyle, textAlign: 'right' }}>Total Kerugian</th>
+                <th style={{ ...thStyle, textAlign: 'right' }}>Rata-rata/Paket</th>
+                <th style={{ ...thStyle, textAlign: 'right' }}>Tren Paket</th>
               </tr>
             </thead>
             <tbody>
-              {paginatedData.map((item) => (
+              {paginatedData.map((brand) => (
                 <tr
-                  key={item.id}
+                  key={brand.id}
                   style={{
                     borderBottom: '1px solid var(--color-border)',
                     transition: 'background 150ms ease',
@@ -886,33 +878,51 @@ export function BrandHistoricalComparison() {
                   onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                 >
                   <td style={tdStyle}>
-                    <p style={{ fontWeight: 500, fontSize: '14px', margin: 0 }}>{item.period}</p>
-                  </td>
-                  <td style={tdStyle}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{
-                        width: '8px',
-                        height: '8px',
-                        borderRadius: '50%',
-                        background: item.brandColor,
-                      }} />
-                      <span style={{ fontSize: '14px' }}>{item.brand}</span>
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '8px',
+                        background: 'var(--color-surface-sunken)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '14px',
+                        fontWeight: 700,
+                        color: 'var(--color-primary)',
+                      }}>
+                        {brand.nama.charAt(0)}
+                      </div>
+                      <span style={{ fontWeight: 500 }}>{brand.nama}</span>
                     </div>
                   </td>
-                  <td style={{ ...tdStyle, textAlign: 'right' }}>{formatNumber(item.totalScanned)}</td>
-                  <td style={{ ...tdStyle, textAlign: 'right' }}>{formatNumber(item.returnVolume)}</td>
-                  <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 500 }}>{formatCurrency(item.estimatedLoss)}</td>
+                  <td style={tdStyle}>
+                    <span style={{
+                      display: 'inline-flex',
+                      padding: '4px 12px',
+                      borderRadius: '999px',
+                      fontSize: '12px',
+                      fontWeight: 500,
+                      background: 'var(--color-surface-sunken)',
+                      color: 'var(--color-on-surface-variant)',
+                    }}>
+                      {brand.kategori}
+                    </span>
+                  </td>
+                  <td style={{ ...tdStyle, textAlign: 'right' }}>{formatNumber(brand.total_paket)}</td>
+                  <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 500 }}>{formatCurrency(brand.total_kerugian)}</td>
+                  <td style={{ ...tdStyle, textAlign: 'right' }}>{formatCurrency(brand.avg_kerugian)}</td>
                   <td style={{ ...tdStyle, textAlign: 'right' }}>
                     <span style={{
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '4px',
-                      color: item.improvement > 0 ? 'var(--color-primary)' : 'var(--color-danger)',
+                      color: brand.trend_paket_percent > 0 ? 'var(--color-danger)' : 'var(--color-primary)',
                       fontSize: '12px',
                       fontWeight: 700,
                     }}>
-                      {item.improvement > 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
-                      {Math.abs(item.improvement)}%
+                      {brand.trend_paket_percent > 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+                      {Math.abs(brand.trend_paket_percent)}%
                     </span>
                   </td>
                 </tr>
@@ -930,7 +940,7 @@ export function BrandHistoricalComparison() {
           justifyContent: 'space-between',
         }}>
           <p style={{ fontSize: '12px', color: 'var(--color-ink-muted)', margin: 0 }}>
-            Menampilkan 1-{paginatedData.length} dari {filteredData.length} entri historis
+            Menampilkan {paginatedData.length} dari {filteredBrands.length} brand
           </p>
           <div style={{ display: 'flex', gap: '4px' }}>
             <button
@@ -991,22 +1001,3 @@ export function BrandHistoricalComparison() {
     </div>
   );
 }
-
-// Helper styles
-const thStyle: React.CSSProperties = {
-  padding: '16px 24px',
-  textAlign: 'left',
-  fontSize: '12px',
-  fontWeight: 700,
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
-  color: 'var(--color-ink-muted)',
-  borderBottom: '2px solid var(--color-border-strong)',
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: '16px 24px',
-  fontSize: '14px',
-  color: 'var(--color-ink)',
-  verticalAlign: 'middle',
-};

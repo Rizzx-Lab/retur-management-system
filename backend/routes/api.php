@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Dashboard\BrandPerformanceController;
 use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\EnumController;
 use App\Http\Controllers\Api\Master\MasterHargaOngkirController;
@@ -136,6 +137,8 @@ Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
             ->name('sync-status');
         Route::get('/platform/{id}/detail', [DashboardController::class, 'platformDetail'])
             ->name('platform.detail');
+        Route::get('/brand-performance', [BrandPerformanceController::class, 'index'])
+            ->name('brand-performance');
     });
 
     // Enum CRUD (brand, platform, ekspedisi, jenis_shipping) -- dipakai Dashboard

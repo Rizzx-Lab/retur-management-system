@@ -12,7 +12,9 @@ import {
   Truck, CheckCircle, Minus, BarChart
 } from 'lucide-react';
 import * as api from '../../services/masterDataApi';
+import { getPlatformDistribution } from '../../services/dashboardApi';
 import type { EnumBrand } from '../../types';
+import type { PlatformDistributionItem } from '../../types';
 
 interface BrandStats {
   total: number;
@@ -590,6 +592,7 @@ export function PlatformView() {
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformRow | null>(null);
+  const [platformStats, setPlatformStats] = useState<Record<number, PlatformDistributionItem>>({});
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Calculate stats from platforms data
@@ -602,8 +605,18 @@ export function PlatformView() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.listPlatforms({ search: q || undefined, include_inactive: true });
-      setPlatforms(res.data);
+      const [platformsRes, distributionRes] = await Promise.all([
+        api.listPlatforms({ search: q || undefined, include_inactive: true }),
+        getPlatformDistribution(),
+      ]);
+      setPlatforms(platformsRes.data);
+
+      // Map platform distribution stats by platform_id for quick lookup
+      const statsMap: Record<number, PlatformDistributionItem> = {};
+      for (const item of distributionRes.data) {
+        statsMap[item.platform_id] = item;
+      }
+      setPlatformStats(statsMap);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Gagal memuat data platform.');
     } finally {
@@ -807,13 +820,21 @@ export function PlatformView() {
               <div className="platform-card__stats">
                 <div className="platform-card__stat">
                   <span className="platform-card__stat-label">Total Retur</span>
-                  <span className="platform-card__stat-value">{Math.floor(Math.random() * 1500 + 100)}</span>
+                  <span className="platform-card__stat-value">
+                    {platformStats[p.id]?.paket_count?.toLocaleString('id-ID') ?? '-'}
+                  </span>
                 </div>
                 <div className="platform-card__stat">
                   <span className="platform-card__stat-label">Trend</span>
-                  <span className={`platform-card__trend platform-card__trend--${Math.random() > 0.5 ? 'up' : 'down'}`}>
-                    {Math.random() > 0.5 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-                    {(Math.random() * 15).toFixed(1)}%
+                  <span className={`platform-card__trend platform-card__trend--${platformStats[p.id]?.trend_direction ?? 'stable'}`}>
+                    {platformStats[p.id]?.trend_direction === 'up' ? (
+                      <TrendingUp size={14} />
+                    ) : platformStats[p.id]?.trend_direction === 'down' ? (
+                      <TrendingDown size={14} />
+                    ) : (
+                      <Minus size={14} />
+                    )}
+                    {platformStats[p.id]?.trend_percentage?.toFixed(1) ?? '0.0'}%
                   </span>
                 </div>
               </div>
