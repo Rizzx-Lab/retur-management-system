@@ -63,6 +63,7 @@ export function TabelKodeView() {
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [ekspedisiFilter, setEkspedisiFilter] = useState<string>('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(blankForm);
   const [saving, setSaving] = useState(false);
@@ -83,6 +84,7 @@ export function TabelKodeView() {
     setError(null);
     const params: Record<string, string | number | boolean> = { page: p, per_page: 10, include_inactive: true };
     if (q) params.search = q;
+    if (ekspedisiFilter) params.ekspedisi_id = Number(ekspedisiFilter);
     api.listTabelKode(params as Parameters<typeof api.listTabelKode>[0])
       .then((res) => {
         const data = Array.isArray(res) ? res : (res as unknown as { data: TabelKode[]; current_page: number; last_page: number; total: number }).data ?? [];
@@ -146,6 +148,11 @@ export function TabelKodeView() {
     ]).catch(() => {});
     load();
   }, []);
+
+  // Reload when ekspedisi filter changes
+  useEffect(() => {
+    load(1);
+  }, [ekspedisiFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleSearch(val: string) {
     setSearch(val);
@@ -376,7 +383,29 @@ export function TabelKodeView() {
               {rows.length} Total
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Ekspedisi Filter */}
+            <select
+              value={ekspedisiFilter}
+              onChange={(e) => setEkspedisiFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '160px',
+              }}
+            >
+              <option value="">Semua Ekspedisi</option>
+              {ekspedisis.map((e) => (
+                <option key={e.id} value={e.id}>{e.nama}</option>
+              ))}
+            </select>
+
+            {/* Search */}
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
               <input

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Plus, Search, Pencil, Trash2, Eye, Package, Tag, ShieldCheck, Sparkles, Filter,
+  Plus, Search, Pencil, Trash2, Eye, Package, Tag, ShieldCheck, Sparkles,
   ChevronLeft, ChevronRight, X, Check, AlertTriangle, AlertCircle, RefreshCw,
   Network, Star, TrendingUp, TrendingDown, BarChart3, ExternalLink, SearchX,
   Truck, CheckCircle, Minus, BarChart
@@ -29,6 +29,7 @@ export function BrandView() {
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<BrandStats>({ total: 0, active: 0, newThisMonth: 0 });
   const [search, setSearch] = useState('');
+  const [kategoriFilter, setKategoriFilter] = useState<string>('');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formData, setFormData] = useState({ nama: '', slug: '', kategori: '', is_active: true });
@@ -61,6 +62,25 @@ export function BrandView() {
   }
 
   useEffect(() => { load(); }, []);
+
+  // Reload when kategori filter changes
+  useEffect(() => {
+    load();
+  }, [kategoriFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Client-side filtered brands
+  const filteredBrands = brands.filter((b) => {
+    const matchesSearch = !search ||
+      b.nama.toLowerCase().includes(search.toLowerCase()) ||
+      (b.slug && b.slug.toLowerCase().includes(search.toLowerCase()));
+    const matchesKategori = !kategoriFilter || b.kategori === kategoriFilter;
+    return matchesSearch && matchesKategori;
+  });
+
+  // Extract unique categories for dropdown
+  const uniqueKategori = Array.from(
+    new Set(brands.map((b) => b.kategori).filter(Boolean) as string[])
+  ).sort();
 
   function handleSearch(val: string) {
     setSearch(val);
@@ -217,13 +237,31 @@ export function BrandView() {
               fontSize: '12px',
               fontWeight: 700,
             }}>
-              {brands.length} Total
+              {filteredBrands.length} Total
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <button className="brand-btn-icon" title="Filter">
-              <Filter size={18} />
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Kategori Filter */}
+            <select
+              value={kategoriFilter}
+              onChange={(e) => setKategoriFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '140px',
+              }}
+            >
+              <option value="">Semua Kategori</option>
+              {uniqueKategori.map((k) => (
+                <option key={k} value={k}>{k}</option>
+              ))}
+            </select>
+
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
               <input
@@ -233,7 +271,7 @@ export function BrandView() {
                   border: '1px solid var(--color-border)',
                   borderRadius: '8px',
                   fontSize: '14px',
-                  width: '256px',
+                  width: '200px',
                   outline: 'none',
                   background: 'white',
                 }}
@@ -281,8 +319,15 @@ export function BrandView() {
                   <p>Belum ada brand. Tambahkan brand pertama Anda.</p>
                 </td>
               </tr>
+            ) : filteredBrands.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
+                  <Package size={48} style={{ marginBottom: '12px', opacity: 0.5 }} />
+                  <p>Tidak ada brand yang cocok dengan filter.</p>
+                </td>
+              </tr>
             ) : (
-              brands.map((brand) => (
+              filteredBrands.map((brand) => (
                 <tr key={brand.id} className="brand-table__row">
                   <td className="brand-table__td">
                     <div className="brand-brand-cell">
@@ -1532,6 +1577,7 @@ export function JenisShippingView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const [showForm, setShowForm] = useState(false);
   const [editingRow, setEditingRow] = useState<JenisShippingRow | null>(null);
   const [formData, setFormData] = useState({ nama: '', kode: '', deskripsi: '', is_active: true });
@@ -1561,6 +1607,23 @@ export function JenisShippingView() {
   }
 
   useEffect(() => { load(); }, []);
+
+  // Reload when status filter changes
+  useEffect(() => {
+    load();
+  }, [statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Client-side filtered shippings
+  const filteredShippings = shippings.filter((s) => {
+    const matchesSearch = !search ||
+      s.nama.toLowerCase().includes(search.toLowerCase()) ||
+      (s.kode && s.kode.toLowerCase().includes(search.toLowerCase()));
+    const isActive = s.is_active !== false;
+    const matchesStatus = !statusFilter ||
+      (statusFilter === 'active' && isActive) ||
+      (statusFilter === 'inactive' && !isActive);
+    return matchesSearch && matchesStatus;
+  });
 
   function handleSearch(val: string) {
     setSearch(val);
@@ -1688,13 +1751,30 @@ export function JenisShippingView() {
               fontSize: '12px',
               fontWeight: 700,
             }}>
-              {shippings.length} Total
+              {filteredShippings.length} Total
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <button className="shipping-btn-icon" title="Filter">
-              <Filter size={18} />
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Status Filter */}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{
+                padding: '8px 12px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                background: 'white',
+                cursor: 'pointer',
+                minWidth: '140px',
+              }}
+            >
+              <option value="">Semua Status</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
               <input
@@ -1735,10 +1815,10 @@ export function JenisShippingView() {
           </div>
         ) : shippings.length === 0 && !search ? (
           <ShippingEmptyState onAdd={openCreate} />
-        ) : shippings.length === 0 ? (
+        ) : filteredShippings.length === 0 ? (
           <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
             <SearchX size={48} />
-            <p>Tidak ada layanan yang cocok dengan "{search}"</p>
+            <p>Tidak ada layanan yang cocok dengan filter.</p>
           </div>
         ) : (
           <>
@@ -1754,7 +1834,7 @@ export function JenisShippingView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shippings.map((s) => (
+                  {filteredShippings.map((s) => (
                     <tr key={s.id} className="shipping-table__row">
                       <td className="shipping-table__td shipping-table__td--muted">{s.id}</td>
                       <td className="shipping-table__td">
@@ -1793,7 +1873,7 @@ export function JenisShippingView() {
             {/* Pagination */}
             <div className="shipping-pagination">
               <p className="shipping-pagination__info">
-                Menampilkan {shippings.length} dari {shippings.length} layanan
+                Menampilkan {filteredShippings.length} dari {filteredShippings.length} layanan
               </p>
               <div className="shipping-pagination__controls">
                 <button className="shipping-pagination__btn" disabled>
