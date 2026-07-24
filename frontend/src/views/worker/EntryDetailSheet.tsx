@@ -6,6 +6,7 @@
 
 import { X, Pencil } from 'lucide-react';
 import type { RecentEntry } from '../../services/resiApi';
+import { formatDatetime } from '../../utils/dateUtils';
 
 interface EntryDetailSheetProps {
   entry: RecentEntry;
@@ -16,14 +17,7 @@ interface EntryDetailSheetProps {
 
 function formatDateTime(isoString: string): string {
   try {
-    const d = new Date(isoString);
-    return d.toLocaleString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDatetime(isoString);
   } catch {
     return isoString;
   }

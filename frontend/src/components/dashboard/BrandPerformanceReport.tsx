@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { getBrandPerformance } from '../../services/dashboardApi';
 import type { BrandPerformanceResponse, BrandPerformanceItem } from '../../types';
+import { formatDateFromDate } from '../../utils/dateUtils';
 
 // Common styles
 const cardStyle: React.CSSProperties = {
@@ -109,10 +110,7 @@ export function BrandPerformanceReport() {
   // Calculate date range string
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('id-ID', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
-  const dateRange = `${formatDate(firstDay)} - ${formatDate(now)}`;
+  const dateRange = `${formatDateFromDate(firstDay)} - ${formatDateFromDate(now)}`;
 
   const formatRupiah = (num: number) => {
     if (num >= 1000000) {
