@@ -7,20 +7,10 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDailyStats, type HourlyBucket, type RecentEntry } from '../../services/resiApi';
 import { EntryDetailSheet } from './EntryDetailSheet';
+import { formatDateWithWeekdayFromDate, formatDateShort } from '../../utils/dateUtils';
 
 function formatDate(date: Date): string {
-  return date.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-}
-
-function formatDateShort(date: Date): string {
-  return date.toLocaleDateString('id-ID', {
-    weekday: 'short',
-  });
+  return formatDateWithWeekdayFromDate(date);
 }
 
 function formatDateParam(date: Date): string {

@@ -79,11 +79,20 @@ class DashboardController extends Controller
      * Breakdown of retur volume and kerugian by platform.
      * Returns platform_id, platform_nama, paket_count, total_kerugian.
      *
+     * Query params:
+     *   - period: 'daily'|'weekly'|'monthly' (default: 'monthly')
+     *
      * @return JsonResponse
      */
-    public function platformDistribution(): JsonResponse
+    public function platformDistribution(Request $request): JsonResponse
     {
-        $result = $this->analyticsService->getPlatformDistribution();
+        $period = $request->query('period', 'monthly');
+        $validPeriods = ['daily', 'weekly', 'monthly'];
+        if (!in_array($period, $validPeriods, true)) {
+            $period = 'monthly';
+        }
+
+        $result = $this->analyticsService->getPlatformDistribution($period);
 
         return response()->json([
             'success' => true,

@@ -96,24 +96,44 @@ class DashboardAnalyticsService
      * Does NOT sum data_produk.kerugian_per_baris directly, to avoid row-multiplication
      * from the join and to stay consistent with the single source of truth per paket.
      *
+     * @param  string  $period  'daily'|'weekly'|'monthly' — affects date range
      * @return array{data: array, total_paket: int, total_kerugian: float}
      */
-    public function getPlatformDistribution(): array
+    public function getPlatformDistribution(string $period = 'monthly'): array
     {
         $now = Carbon::now('Asia/Jakarta');
-        $startOfThisMonth = $now->copy()->startOfMonth();
-        $startOfLastMonth = $now->copy()->subMonth()->startOfMonth();
-        $endOfLastMonth = $now->copy()->subMonth()->endOfMonth();
 
-        // Get this month data per platform
-        $thisMonthData = DB::table('data_resi')
+        // Determine date ranges based on period
+        [$currentStart, $currentEnd, $prevStart, $prevEnd] = match ($period) {
+            'daily' => [
+                $now->copy()->subDays(6)->startOfDay(),
+                $now->copy()->endOfDay(),
+                $now->copy()->subDays(13)->startOfDay(),
+                $now->copy()->subDays(7)->endOfDay(),
+            ],
+            'weekly' => [
+                $now->copy()->subWeeks(3)->startOfWeek(),
+                $now->copy()->endOfWeek(),
+                $now->copy()->subWeeks(7)->startOfWeek(),
+                $now->copy()->subWeeks(4)->endOfWeek(),
+            ],
+            default => [   // monthly
+                $now->copy()->startOfMonth(),
+                $now->copy()->endOfMonth(),
+                $now->copy()->subMonth()->startOfMonth(),
+                $now->copy()->subMonth()->endOfMonth(),
+            ],
+        };
+
+        // Get current period data per platform
+        $currentData = DB::table('data_resi')
             ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
             ->join('enum_platform', 'data_resi.platform_id', '=', 'enum_platform.id')
             ->whereIn('paket_retur.status', [
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
             ])
-            ->whereBetween('paket_retur.tanggal', [$startOfThisMonth, $now])
+            ->whereBetween('paket_retur.tanggal', [$currentStart, $currentEnd])
             ->selectRaw('enum_platform.id as platform_id')
             ->selectRaw('enum_platform.nama as platform_nama')
             ->selectRaw('enum_platform.slug as platform_slug')
@@ -125,14 +145,14 @@ class DashboardAnalyticsService
             ->keyBy('platform_id')
             ->toArray();
 
-        // Get last month data per platform
-        $lastMonthData = DB::table('data_resi')
+        // Get previous period data per platform
+        $previousData = DB::table('data_resi')
             ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
             ->whereIn('paket_retur.status', [
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
             ])
-            ->whereBetween('paket_retur.tanggal', [$startOfLastMonth, $endOfLastMonth])
+            ->whereBetween('paket_retur.tanggal', [$prevStart, $prevEnd])
             ->selectRaw('data_resi.platform_id')
             ->selectRaw('COUNT(DISTINCT paket_retur.id) as paket_count')
             ->groupBy('data_resi.platform_id')
@@ -142,17 +162,17 @@ class DashboardAnalyticsService
 
         // Combine and calculate trends
         $data = [];
-        foreach ($thisMonthData as $platformId => $row) {
-            $lastMonthCount = (int) ($lastMonthData[$platformId]->paket_count ?? 0);
-            $thisMonthCount = (int) $row->paket_count;
+        foreach ($currentData as $platformId => $row) {
+            $prevCount = (int) ($previousData[$platformId]->paket_count ?? 0);
+            $currentCount = (int) $row->paket_count;
 
             // Calculate trend percentage
             $trendPercentage = 0.0;
             $trendDirection = 'stable';
-            if ($lastMonthCount > 0) {
-                $trendPercentage = round((($thisMonthCount - $lastMonthCount) / $lastMonthCount) * 100, 1);
+            if ($prevCount > 0) {
+                $trendPercentage = round((($currentCount - $prevCount) / $prevCount) * 100, 1);
                 $trendDirection = $trendPercentage > 0 ? 'up' : ($trendPercentage < 0 ? 'down' : 'stable');
-            } elseif ($thisMonthCount > 0) {
+            } elseif ($currentCount > 0) {
                 $trendDirection = 'up';
             }
 
@@ -161,7 +181,7 @@ class DashboardAnalyticsService
                 'platform_nama' => $row->platform_nama,
                 'platform_slug' => $row->platform_slug,
                 'platform_logo_url' => $row->platform_logo_url,
-                'paket_count' => $thisMonthCount,
+                'paket_count' => $currentCount,
                 'total_kerugian' => (float) $row->total_kerugian,
                 'trend_percentage' => abs($trendPercentage),
                 'trend_direction' => $trendDirection,

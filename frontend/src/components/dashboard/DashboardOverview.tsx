@@ -29,6 +29,7 @@ import type {
   SyncStatus,
   SyncReport,
 } from '../../types';
+import { formatDatetime } from '../../utils/dateUtils';
 
 function formatRupiah(n: number) {
   if (n === 0) return 'Rp 0';
@@ -61,7 +62,7 @@ export function DashboardOverview() {
     setError(null);
     Promise.all([
       getDashboardSummary(),
-      getPlatformDistribution(),
+      getPlatformDistribution(period),
       getTopCustomers(10),
       getSyncStatus().catch(() => null),
     ])
@@ -84,6 +85,19 @@ export function DashboardOverview() {
       .catch(() => setTrend(null))
       .finally(() => setChartLoading(false));
   }, [period, loading]);
+
+  // ── RELOAD PLATFORM DISTRIBUTION + TOP CUSTOMERS SAAT PERIOD BERUBAH ──
+  useEffect(() => {
+    if (loading) return;
+    // Skip first mount (already loaded in Promise.all above)
+    Promise.all([
+      getPlatformDistribution(period),
+      getTopCustomers(10),
+    ]).then(([p, c]) => {
+      setPlatform(p);
+      setTopCustomers(c);
+    }).catch(() => {});
+  }, [period]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePeriodChange = (newPeriod: Period) => {
     if (newPeriod === period) return;
@@ -369,7 +383,7 @@ export function DashboardOverview() {
               </p>
               <p style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', fontWeight: 600, color: syncStatus?.last_synced_at ? 'var(--color-ink)' : 'var(--color-ink-muted)', margin: '4px 0 0', opacity: syncStatus?.last_synced_at ? 1 : 0.6 }}>
                 {syncStatus?.last_synced_at
-                  ? new Date(syncStatus.last_synced_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                  ? formatDatetime(syncStatus.last_synced_at)
                   : 'Belum pernah'}
               </p>
             </div>
@@ -493,12 +507,12 @@ export function DashboardOverview() {
 
           {platform?.data && platform.data.length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={platform.data} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis type="number" tick={{ fontSize: 11 }} />
-                <YAxis dataKey="platform_nama" type="category" width={90} tick={{ fontSize: 12 }} />
+              <BarChart data={platform.data}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                <XAxis dataKey="platform_nama" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(v: unknown) => [String(v), 'Jumlah Paket']} />
-                <Bar dataKey="paket_count" fill="var(--chart-2)" name="Jumlah Paket" />
+                <Bar dataKey="paket_count" fill="var(--chart-2)" name="Jumlah Paket" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (

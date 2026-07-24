@@ -37,6 +37,8 @@ import {
   listPaket,
   type PaketListRow,
 } from '../../services/paketApi';
+import { PaketDetailModal } from './PaketDetailModal';
+import { formatDate } from '../../utils/dateUtils';
 
 type Period = 'daily' | 'weekly' | 'monthly';
 
@@ -45,14 +47,6 @@ function formatRupiah(n: number): string {
   if (n >= 1_000_000) return `Rp ${(n / 1_000_000).toFixed(1)}jt`;
   if (n >= 1_000) return `Rp ${(n / 1_000).toFixed(0)}rb`;
   return `Rp ${n.toLocaleString('id-ID')}`;
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
 }
 
 // Status badge component
@@ -103,6 +97,9 @@ export function PlatformDetailView() {
   const [paketLastPage, setPaketLastPage] = useState(1);
   const [paketTotal, setPaketTotal] = useState(0);
   const [paketSearch, setPaketSearch] = useState('');
+
+  // Paket detail modal
+  const [selectedPaketId, setSelectedPaketId] = useState<string | null>(null);
 
   // Load platform info + stats (once on mount)
   useEffect(() => {
@@ -527,7 +524,7 @@ export function PlatformDetailView() {
                       <button
                         className="dashboard-btn-icon"
                         title="Lihat detail"
-                        onClick={() => navigate(`/dashboard/paket/${p.id}`)}
+                        onClick={() => setSelectedPaketId(String(p.id))}
                       >
                         <Eye size={18} />
                       </button>
@@ -571,6 +568,14 @@ export function PlatformDetailView() {
             </button>
           </div>
         </div>
+
+        {/* Detail Paket Modal */}
+        {selectedPaketId && (
+          <PaketDetailModal
+            paketId={selectedPaketId}
+            onClose={() => setSelectedPaketId(null)}
+          />
+        )}
       </div>
     </div>
   );

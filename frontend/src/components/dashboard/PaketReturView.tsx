@@ -16,6 +16,7 @@ import type {
   PaketDetailResponse,
 } from '../../services/paketApi';
 import type { EnumBrand, EnumPlatform, EnumEkspedisi } from '../../types';
+import { formatDatetime, formatDate, formatTime } from '../../utils/dateUtils';
 
 // ─── Status badge ───────────────────────────────────────────────────────────────
 
@@ -114,25 +115,6 @@ function formatRupiah(value: number | null | undefined): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(value);
-}
-
-function formatDatetime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
 }
 
 function getInitials(name: string): string {
@@ -836,7 +818,7 @@ export function PaketReturView() {
                   {rows.map((row) => {
                     const brandInitials = row.brand ? getInitials(row.brand) : '?';
                     const brandColor = row.brand ? getColorFromString(row.brand) : '#2F9179';
-                    const timeStr = row.tanggal ? new Date(row.tanggal).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+                    const timeStr = row.tanggal ? formatTime(row.tanggal) : '';
 
                     return (
                       <tr key={row.id} style={{ transition: 'background 0.15s' }} onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-surface-sunken)'} onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
