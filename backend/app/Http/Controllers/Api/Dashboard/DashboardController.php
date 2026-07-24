@@ -259,4 +259,38 @@ class DashboardController extends Controller
             ...$result,
         ]);
     }
+
+    /**
+     * GET /api/dashboard/ekspedisi/{id}/detail
+     *
+     * Detailed stats for a single ekspedisi including:
+     *   - Ekspedisi info (nama, slug)
+     *   - Stats (total_paket, total_kerugian, avg_per_hari, trend)
+     *   - Trend data for chart (filterable by period)
+     *
+     * @param Request $request
+     * @param int $id Ekspedisi ID
+     * @return JsonResponse
+     */
+    public function ekspedisiDetail(Request $request, int $id): JsonResponse
+    {
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'monthly';
+        }
+
+        $result = $this->analyticsService->getEkspedisiDetail($id, $period);
+
+        if ($result['ekspedisi'] === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ekspedisi tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
 }

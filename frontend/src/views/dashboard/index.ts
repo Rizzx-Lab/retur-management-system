@@ -15,5 +15,6 @@ export { UserManagementView } from '../../components/dashboard/UserManagementVie
 export { PaketReturView } from '../../components/dashboard/PaketReturView';
 export { PaketDetailModal } from '../../components/dashboard/PaketDetailModal';
 export { PlatformDetailView } from '../../components/dashboard/PlatformDetailView';
+export { EkspedisiDetailView } from '../../components/dashboard/EkspedisiDetailView';
 export { BrandPerformanceReport } from '../../components/dashboard/BrandPerformanceReport';
 export { BrandHistoricalComparison } from '../../components/dashboard/BrandHistoricalComparison';
