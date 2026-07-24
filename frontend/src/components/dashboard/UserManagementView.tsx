@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import axios from 'axios';
 import {
   Users, Shield, Wrench, Search, Pencil, Trash2, ChevronLeft, ChevronRight,
   X, Check, RefreshCw, AlertTriangle, AlertCircle, Plus, CheckCircle, XCircle
@@ -22,6 +23,7 @@ interface FormState {
   name: string;
   email: string;
   password: string;
+  password_confirmation: string;
   role: UserRole;
   phone: string;
   is_active: boolean;
@@ -32,6 +34,7 @@ const blankForm: FormState = {
   name: '',
   email: '',
   password: '',
+  password_confirmation: '',
   role: 'worker',
   phone: '',
   is_active: true,
@@ -110,6 +113,7 @@ export function UserManagementView() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Calculate stats
   const adminCount = users.filter(u => u.role === 'admin' || u.role === 'atasan').length;
@@ -157,6 +161,7 @@ export function UserManagementView() {
       name: user.name,
       email: user.email,
       password: '',
+      password_confirmation: '',
       role: user.role,
       phone: user.phone ?? '',
       is_active: user.is_active,
@@ -176,18 +181,30 @@ export function UserManagementView() {
         return;
       }
       if (form.id !== null) {
-        await api.updateUser(form.id, {
+        // Update existing user - only send password if provided
+        const updateData: Record<string, unknown> = {
           name: form.name,
           email: form.email,
           role: form.role,
-          phone: form.phone || undefined,
           is_active: form.is_active,
-        } as Parameters<typeof api.updateUser>[1]);
+        };
+        // Only include phone if it's not empty
+        if (form.phone.trim()) {
+          updateData.phone = form.phone;
+        }
+        // Only include password if provided
+        if (form.password) {
+          updateData.password = form.password;
+          updateData.password_confirmation = form.password_confirmation;
+        }
+        await api.updateUser(form.id, updateData as Parameters<typeof api.updateUser>[1]);
       } else {
+        // Create new user - include password_confirmation
         await api.createUser({
           name: form.name,
           email: form.email,
           password: form.password,
+          password_confirmation: form.password_confirmation,
           role: form.role,
           phone: form.phone || undefined,
           is_active: form.is_active,
@@ -203,13 +220,20 @@ export function UserManagementView() {
   }
 
   async function handleDeactivate(id: number) {
+    setDeleteError(null);
     try {
       await api.deactivateUser(id);
       setDeleteId(null);
       load();
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : 'Gagal menonaktifkan.');
-      setDeleteId(null);
+      // Show the specific error message from backend
+      let errorMessage = 'Gagal menonaktifkan user.';
+      if (axios.isAxiosError(e) && e.response?.data?.message) {
+        errorMessage = e.response.data.message;
+      } else if (e instanceof Error) {
+        errorMessage = e.message;
+      }
+      setDeleteError(errorMessage);
     }
   }
 
@@ -592,8 +616,25 @@ export function UserManagementView() {
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   required={!form.id}
                   placeholder={form.id ? '••••••••' : 'Minimal 8 karakter'}
+                  autoComplete={form.id ? 'new-password' : 'new-password'}
                 />
               </div>
+              {!form.id && (
+                <div className="user-form__field">
+                  <label className="user-form__label">
+                    Konfirmasi Password<span className="user-form__required">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    className="user-form__input"
+                    value={form.password_confirmation}
+                    onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })}
+                    required
+                    placeholder="Ulangi password"
+                    autoComplete="new-password"
+                  />
+                </div>
+              )}
               <div className="user-form__field">
                 <label className="user-form__label">
                   Role<span className="user-form__required">*</span>
@@ -650,23 +691,32 @@ export function UserManagementView() {
 
       {/* Deactivate Confirmation Modal */}
       {deleteId !== null && (
-        <div className="user-modal-overlay" onClick={() => setDeleteId(null)}>
+        <div className="user-modal-overlay" onClick={() => { setDeleteId(null); setDeleteError(null); }}>
           <div className="user-modal user-modal--confirm">
             <div className="user-modal__icon user-modal__icon--warning">
               <AlertTriangle size={32} />
             </div>
             <h2 className="user-modal__title">Nonaktifkan User</h2>
-            <p className="user-modal__desc">
-              User akan dinonaktifkan dan tidak bisa login lagi. Data tidak dihapus.
-            </p>
+            {deleteError ? (
+              <div style={{ color: 'var(--color-danger)', fontSize: '14px', marginBottom: '16px', textAlign: 'center' }}>
+                <AlertCircle size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
+                {deleteError}
+              </div>
+            ) : (
+              <p className="user-modal__desc">
+                User akan dinonaktifkan dan tidak bisa login lagi. Data tidak dihapus.
+              </p>
+            )}
             <div className="user-form__actions user-form__actions--center">
-              <button className="user-btn user-btn--secondary" onClick={() => setDeleteId(null)}>
-                Batal
+              <button className="user-btn user-btn--secondary" onClick={() => { setDeleteId(null); setDeleteError(null); }}>
+                Tutup
               </button>
-              <button className="user-btn user-btn--danger" onClick={() => handleDeactivate(deleteId)}>
-                <Check size={16} />
-                Ya, Nonaktifkan
-              </button>
+              {!deleteError && (
+                <button className="user-btn user-btn--danger" onClick={() => handleDeactivate(deleteId)}>
+                  <Check size={16} />
+                  Ya, Nonaktifkan
+                </button>
+              )}
             </div>
           </div>
         </div>
