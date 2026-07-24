@@ -356,3 +356,24 @@ Frontend `EnumMasterView.tsx` sekarang fetch dari API dan tampilkan data real.
 ✓ 2469 modules transformed.
 ✓ built in 2.66s
 ```
+
+---
+
+## Update 2026-07-24 (Filter Controls — MasterProduk + OngkirKota)
+
+### MasterProdukView
+
+- Dead "Kategori" filter button dihapus, ganti **dropdown Kategori** (nama brand)
+- Filter client-side — reload table saat kategori berubah
+
+### OngkirKotaView
+
+- Dead "Filter" button dihapus, ganti **dropdown Zona** (dinamik dari data) + **dropdown Status** (Aktif/Nonaktif)
+- Filter client-side — reload table saat filter berubah
+
+### Build Status
+
+```
+✓ 2471 modules transformed.
+✓ built in 2.38s
+```
