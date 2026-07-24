@@ -803,15 +803,15 @@ export function PaketReturView() {
               }}>
                 <thead>
                   <tr style={{ background: 'var(--color-surface-sunken)', borderBottom: '1px solid rgba(191, 201, 195, 0.3)' }}>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Scan Date</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>No Resi</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Store/Brand</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Platform</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Expedition</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Status</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Phase 1 &amp; 2</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', textAlign: 'right' }}>Total Loss</th>
-                    <th style={{ padding: '16px 24px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', textAlign: 'center' }}>Action</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Scan Date</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>No Resi</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Store/Brand</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Platform</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Expedition</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Status</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)' }}>Phase 1 &amp; 2</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', textAlign: 'right' }}>Total Loss</th>
+                    <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', textAlign: 'center' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -822,7 +822,7 @@ export function PaketReturView() {
 
                     return (
                       <tr key={row.id} style={{ transition: 'background 0.15s' }} onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-surface-sunken)'} onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle' }}>
                           <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-ink)', margin: 0 }}>
                             {formatDate(row.tanggal)}
                           </p>
@@ -832,7 +832,7 @@ export function PaketReturView() {
                             </p>
                           )}
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle' }}>
                           <span style={{
                             fontSize: '12px',
                             fontWeight: 500,
@@ -845,7 +845,7 @@ export function PaketReturView() {
                             {row.nomor_resi ?? '—'}
                           </span>
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <div style={{
                               width: '32px',
@@ -872,7 +872,7 @@ export function PaketReturView() {
                             </div>
                           </div>
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span style={{
                               width: '20px',
@@ -893,10 +893,10 @@ export function PaketReturView() {
                             </span>
                           </div>
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle', fontSize: '14px', color: 'var(--color-ink)' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle', fontSize: '14px', color: 'var(--color-ink)' }}>
                           {row.ekspedisi ?? '—'}
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle' }}>
                           <StatusBadge status={row.status} />
                           {row.has_low_confidence && (
                             <span style={{ marginLeft: '4px', display: 'inline-flex', alignItems: 'center', color: '#92400e' }} title="Low confidence — perlu review">
@@ -904,7 +904,7 @@ export function PaketReturView() {
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle' }}>
                           <div style={{ display: 'flex', gap: '4px' }}>
                             {/* Worker avatars - simplified */}
                             {row.worker_tahap1 && (
@@ -961,10 +961,10 @@ export function PaketReturView() {
                             )}
                           </div>
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle', textAlign: 'right', fontSize: '14px', fontWeight: 700, color: 'var(--color-danger)' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle', textAlign: 'right', fontSize: '14px', fontWeight: 700, color: 'var(--color-danger)' }}>
                           {formatRupiah(row.total_kerugian)}
                         </td>
-                        <td style={{ padding: '16px 24px', verticalAlign: 'middle', textAlign: 'center' }}>
+                        <td style={{ padding: '12px 24px', verticalAlign: 'middle', textAlign: 'center' }}>
                           <button
                             className="paket-btn-icon"
                             onClick={() => setDetailId(row.id)}
