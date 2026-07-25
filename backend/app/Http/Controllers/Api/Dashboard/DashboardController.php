@@ -437,8 +437,6 @@ class DashboardController extends Controller
             ...$result,
         ]);
     }
-}
-
 
     /**
      * GET /api/dashboard/unresolved-ongkir-kota
@@ -458,4 +456,4 @@ class DashboardController extends Controller
             ...$result,
         ]);
     }
-
+}
