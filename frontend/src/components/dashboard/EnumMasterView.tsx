@@ -6,13 +6,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Plus, Search, Pencil, Trash2, Eye, Package, Tag, ShieldCheck, Sparkles,
+  Plus, Search, Pencil, Trash2, Package, Tag, ShieldCheck, Sparkles,
   ChevronLeft, ChevronRight, X, Check, AlertTriangle, AlertCircle, RefreshCw,
   Network, Star, TrendingUp, TrendingDown, BarChart3, ExternalLink, SearchX,
   Truck, CheckCircle, Minus, BarChart
 } from 'lucide-react';
 import * as api from '../../services/masterDataApi';
-import { getPlatformDistribution } from '../../services/dashboardApi';
+import { getPlatformDistribution, getEkspedisiDistribution } from '../../services/dashboardApi';
 import type { EnumBrand } from '../../types';
 import type { PlatformDistributionItem } from '../../types';
 
@@ -1025,7 +1025,7 @@ export function PlatformView() {
 
 // ─── Ekspedisi View ───────────────────────────────────────────────────────────
 
-// Ekspedisi row type
+// Ekspedisi row type — includes live retur stats merged from distribution query
 interface EkspedisiRow {
   id: number;
   nama: string;
@@ -1033,6 +1033,10 @@ interface EkspedisiRow {
   logo_url?: string;
   tipe_format?: string;
   catatan_ocr?: string;
+  // Live stats from getEkspedisiDistribution()
+  paket_count?: number;
+  trend_percentage?: number;
+  trend_direction?: 'up' | 'down' | 'stable';
 }
 
 // Logo component with fallback
@@ -1141,8 +1145,29 @@ export function EkspedisiView() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.listEkspedisi({ search: q || undefined });
-      setEkspedisis(res.data);
+      const [ekspedisiRes, distributionRes] = await Promise.all([
+        api.listEkspedisi({ search: q || undefined }),
+        getEkspedisiDistribution().catch(() => ({ data: [], total_paket: 0, total_kerugian: 0 })),
+      ]);
+      const ekspedisiData = ekspedisiRes.data;
+
+      // Map distribution stats by ekspedisi_id for quick lookup
+      const statsMap: Record<number, { paket_count: number; trend_percentage: number; trend_direction: 'up' | 'down' | 'stable' }> = {};
+      for (const item of distributionRes.data) {
+        statsMap[item.ekspedisi_id] = {
+          paket_count: item.paket_count,
+          trend_percentage: item.trend_percentage,
+          trend_direction: item.trend_direction,
+        };
+      }
+
+      // Merge stats into ekspedisi rows
+      const merged = ekspedisiData.map((e: EkspedisiRow) => {
+        const stats = statsMap[e.id] ?? { paket_count: 0, trend_percentage: 0, trend_direction: 'stable' as const };
+        return { ...e, ...stats };
+      });
+
+      setEkspedisis(merged);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Gagal memuat data ekspedisi.');
     } finally {
@@ -1352,30 +1377,30 @@ export function EkspedisiView() {
                 <div className="ekspedisi-card__stats">
                   <div className="ekspedisi-card__stat">
                     <span className="ekspedisi-card__stat-label">Total Retur</span>
-                    <span className="ekspedisi-card__stat-value">{Math.floor(Math.random() * 1500 + 100)}</span>
+                    <span className="ekspedisi-card__stat-value">{e.paket_count?.toLocaleString('id-ID') ?? '-'}</span>
                   </div>
                   <div className="ekspedisi-card__stat">
                     <span className="ekspedisi-card__stat-label">Trend</span>
-                    <span className={`ekspedisi-card__trend ekspedisi-card__trend--${Math.random() > 0.5 ? 'up' : 'down'}`}>
-                      {Math.random() > 0.5 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-                      {(Math.random() * 10).toFixed(1)}%
+                    <span className={`ekspedisi-card__trend ekspedisi-card__trend--${e.trend_direction ?? 'stable'}`}>
+                      {e.trend_direction === 'up' ? <TrendingUp size={14} /> : e.trend_direction === 'down' ? <TrendingDown size={14} /> : <Minus size={14} />}
+                      {(e.trend_percentage ?? 0).toFixed(1)}%
                     </span>
                   </div>
                 </div>
                 <div className="ekspedisi-card__actions">
                   <button
                     className="ekspedisi-action-btn ekspedisi-action-btn--edit"
+                    onClick={(ev) => { ev.stopPropagation(); navigate(`/dashboard/ekspedisi/${e.id}`); }}
+                    title="Analytics"
+                  >
+                    <BarChart size={16} />
+                  </button>
+                  <button
+                    className="ekspedisi-action-btn ekspedisi-action-btn--edit"
                     onClick={() => openEdit(e)}
                     title="Edit"
                   >
                     <Pencil size={16} />
-                  </button>
-                  <button
-                    className="ekspedisi-action-btn ekspedisi-action-btn--detail"
-                    title="Detail"
-                    onClick={() => navigate(`/dashboard/ekspedisi/${e.id}`)}
-                  >
-                    <Eye size={16} />
                   </button>
                   <button
                     className="ekspedisi-action-btn ekspedisi-action-btn--delete"

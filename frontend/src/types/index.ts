@@ -374,23 +374,19 @@ export interface TopCustomersResponse {
   total_distinct_customers: number;
 }
 
-// Dashboard summary
+// Dashboard summary — period-scoped (replaces all-time + bulan-ini split)
 
 export interface DashboardSummary {
   total_paket: number;
   total_kerugian: number;
   avg_kerugian_per_paket: number;
-  bulan_ini_paket: number;
-  bulan_ini_kerugian: number;
+  scope_start: string | null;   // YYYY-MM-DD
+  scope_end: string | null;     // YYYY-MM-DD
+  scope_label: string;          // e.g. "Bulan ini — Juli 2026"
 }
 
-export interface DashboardSummaryResponse {
+export interface DashboardSummaryResponse extends DashboardSummary {
   success: true;
-  total_paket: number;
-  total_kerugian: number;
-  avg_kerugian_per_paket: number;
-  bulan_ini_paket: number;
-  bulan_ini_kerugian: number;
 }
 
 // Master data types

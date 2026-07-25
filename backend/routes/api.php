@@ -127,6 +127,8 @@ Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
             ->name('kerugian-trend');
         Route::get('/platform-distribution', [DashboardController::class, 'platformDistribution'])
             ->name('platform-distribution');
+        Route::get('/ekspedisi-distribution', [DashboardController::class, 'ekspedisiDistribution'])
+            ->name('ekspedisi-distribution');
         Route::get('/top-customers', [DashboardController::class, 'topCustomers'])
             ->name('top-customers');
         Route::get('/summary', [DashboardController::class, 'summary'])

@@ -38,10 +38,13 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+// Shared period type — used by summary, trend, and distribution queries
+export type SummaryPeriod = 'daily' | 'weekly' | 'monthly' | 'custom';
+
 // Kerugian trend
 
 export async function getKerugianTrend(params?: {
-  period?: 'daily' | 'weekly' | 'monthly';
+  period?: SummaryPeriod;
   from?: string;
   to?: string;
 }) {
@@ -59,12 +62,40 @@ export async function getKerugianTrend(params?: {
 
 // Platform distribution
 
-export async function getPlatformDistribution(period?: 'daily' | 'weekly' | 'monthly') {
+export async function getPlatformDistribution(period?: SummaryPeriod) {
   const qs = new URLSearchParams();
   if (period) qs.set('period', period);
   const url = `${API_BASE}/dashboard/platform-distribution${qs.size > 0 ? '?' + qs.toString() : ''}`;
   const res = await fetch(url, { headers: getHeaders() });
   return handleResponse<import('../types').PlatformDistributionResponse>(res);
+}
+
+// Ekspedisi distribution — mirrors platform-distribution but scoped by ekspedisi
+
+export interface EkspedisiDistributionItem {
+  ekspedisi_id: number;
+  ekspedisi_nama: string;
+  ekspedisi_slug: string | null;
+  ekspedisi_logo_url: string | null;
+  paket_count: number;
+  total_kerugian: number;
+  trend_percentage: number;
+  trend_direction: 'up' | 'down' | 'stable';
+}
+
+export interface EkspedisiDistributionResponse {
+  success: true;
+  data: EkspedisiDistributionItem[];
+  total_paket: number;
+  total_kerugian: number;
+}
+
+export async function getEkspedisiDistribution(period?: SummaryPeriod) {
+  const qs = new URLSearchParams();
+  if (period) qs.set('period', period);
+  const url = `${API_BASE}/dashboard/ekspedisi-distribution${qs.size > 0 ? '?' + qs.toString() : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
+  return handleResponse<EkspedisiDistributionResponse>(res);
 }
 
 // Top customers
@@ -76,12 +107,20 @@ export async function getTopCustomers(limit = 10) {
   return handleResponse<import('../types').TopCustomersResponse>(res);
 }
 
-// Dashboard summary
+// Dashboard summary — accepts period to scope totals to a date range
 
-export async function getDashboardSummary() {
-  const res = await fetch(`${API_BASE}/dashboard/summary`, {
-    headers: getHeaders(),
-  });
+export async function getDashboardSummary(params?: {
+  period?: SummaryPeriod;
+  from?: string;  // YYYY-MM-DD — required when period=custom
+  to?: string;    // YYYY-MM-DD — required when period=custom
+}) {
+  const qs = new URLSearchParams();
+  if (params?.period) qs.set('period', params.period);
+  if (params?.from) qs.set('from', params.from);
+  if (params?.to) qs.set('to', params.to);
+
+  const url = `${API_BASE}/dashboard/summary${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
   return handleResponse<import('../types').DashboardSummaryResponse>(res);
 }
 
