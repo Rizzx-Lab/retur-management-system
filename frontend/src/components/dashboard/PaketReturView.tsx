@@ -739,6 +739,7 @@ export function PaketReturView() {
             )}
           </div>
         </div>
+      </section>
 
       {/* ── Table (Brand-density compact) ── */}
       <div style={{

@@ -101,6 +101,32 @@ class DashboardController extends Controller
     }
 
     /**
+     * GET /api/dashboard/ekspedisi-distribution
+     *
+     * Breakdown of retur volume and trend by ekspedisi.
+     * Mirrors platformDistribution() but scoped by ekspedisi_id.
+     *
+     * Query params:
+     *   - period: 'daily'|'weekly'|'monthly' (default: 'monthly')
+     *
+     * @return JsonResponse
+     */
+    public function ekspedisiDistribution(Request $request): JsonResponse
+    {
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'monthly';
+        }
+
+        $result = $this->analyticsService->getEkspedisiDistribution($period);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
+    /**
      * GET /api/dashboard/top-customers
      *
      * Top N returning customers by nama_pelanggan.
