@@ -14,6 +14,7 @@ class EnumEkspedisi extends Model
 
     protected $fillable = [
         'nama',
+        'slug',
         'logo_url',
         'tipe_format',
         'catatan_ocr',
