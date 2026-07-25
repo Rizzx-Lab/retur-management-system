@@ -86,6 +86,7 @@ export function ResiScan() {
   const [namaPenerima, setNamaPenerima] = useState('');
   const [kotaPenerima, setKotaPenerima] = useState('');
   const [kotaPelanggan, setKotaPelanggan] = useState<string | null>(null);
+  const [namaPelanggan, setNamaPelanggan] = useState<string | null>(null);
   const [confidenceScores, setConfidenceScores] = useState<Record<string, number>>({});
   const [kodeToko, setKodeToko] = useState<string | null>(null);
   const [ocrTextRaw, setOcrTextRaw] = useState<string | null>(null);
@@ -195,6 +196,7 @@ export function ResiScan() {
       setNamaPenerima(data.data?.nama_penerima ?? '');
       setKotaPenerima(data.data?.kota_penerima ?? '');
       setKotaPelanggan(data.data?.kota_pelanggan ?? null);
+      setNamaPelanggan(data.data?.nama_pelanggan_resolved ?? null);
       setLegacyNamaPelanggan(data.data?.nama_pelanggan ?? '');
       setLegacyAlamatKota(data.data?.alamat_kota ?? '');
       setConfidenceScores({ ...data.confidence_scores });
@@ -384,6 +386,7 @@ export function ResiScan() {
     if (namaPenerima) changes.nama_penerima = namaPenerima;
     if (kotaPenerima) changes.kota_penerima = kotaPenerima;
     if (kotaPelanggan !== null) changes.kota_pelanggan = kotaPelanggan;
+    if (namaPelanggan !== null) changes.nama_pelanggan = namaPelanggan;
 
     try {
       const correctionResp = await correctResi(paketId, changes);
@@ -420,7 +423,7 @@ export function ResiScan() {
       setErrorMessage(msg);
     }
   }, [paketId, jenisShipping, kodeTransit, nomorResi, brand, platform, ekspedisi,
-      namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan,
+      namaPengirim, kotaPengirim, namaPenerima, kotaPenerima, kotaPelanggan, namaPelanggan,
       navigate]);
 
   const isReviewing = scanState === 'reviewing';
@@ -634,6 +637,15 @@ export function ResiScan() {
                     placeholder="Contoh: Jakarta Selatan"
                     helpText={kotaPelangganNeedsInput ? 'Tidak dapat otomatis — isi manual' : 'Kota pelanggan sudah otomatis ditentukan'}
                     required
+                  />
+
+                  <FieldInput
+                    label="Nama Pelanggan"
+                    value={namaPelanggan ?? ''}
+                    onChange={(v) => setNamaPelanggan(v || null)}
+                    confidence={namaPelanggan !== null ? 1.0 : 0.0}
+                    placeholder="Contoh: Ahmad Wijaya"
+                    helpText={namaPelanggan === null ? 'Tidak dapat otomatis — isi manual' : 'Nama pelanggan sudah otomatis ditentukan'}
                   />
 
                   <div className="correction-form__row">

@@ -27,6 +27,8 @@ class DataResi extends Model
         'kota_penerima',
         // Resolved customer city (downstream read target)
         'kota_pelanggan',
+        // Resolved customer name (the non-store side of the label)
+        'nama_pelanggan_resolved',
         // Other fields
         'ocr_text_raw',
         'foto_isi_paket_path',

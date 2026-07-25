@@ -229,17 +229,21 @@ class ResiScanService
                 $dataResi->confidence_scores = $corrections['confidence_scores'];
             }
 
-            // Recompute kota_pelanggan if any sender/recipient field changed,
-            // OR if worker explicitly overrode kota_pelanggan directly.
-            if ($ekstraFieldsChanged || array_key_exists('kota_pelanggan', $corrections)) {
+            // Recompute kota_pelanggan and nama_pelanggan_resolved if any sender/recipient field changed,
+            // OR if worker explicitly overrode either field directly.
+            if ($ekstraFieldsChanged
+                || array_key_exists('kota_pelanggan', $corrections)
+                || array_key_exists('nama_pelanggan', $corrections)) {
                 $kotaPelangganResult = $this->resolveKotaPelanggan(
                     $dataResi->nama_pengirim,
                     $dataResi->kota_pengirim,
                     $dataResi->nama_penerima,
                     $dataResi->kota_penerima,
-                    $corrections['kota_pelanggan'] ?? null
+                    $corrections['kota_pelanggan'] ?? null,
+                    $corrections['nama_pelanggan'] ?? null  // Worker override for customer name
                 );
                 $dataResi->kota_pelanggan = $kotaPelangganResult['kota_pelanggan'];
+                $dataResi->nama_pelanggan_resolved = $kotaPelangganResult['nama_pelanggan_resolved'];
 
                 // If brand was resolved from sender/recipient name, set brand_id
                 // and recompute kode_toko using the already-resolved ekspedisi/platform
@@ -379,15 +383,17 @@ class ResiScanService
                 }
             }
 
-            // Resolve kota_pelanggan from sender/recipient names + cities
+            // Resolve kota_pelanggan and nama_pelanggan_resolved from sender/recipient names + cities
             $kotaPelangganResult = $this->resolveKotaPelanggan(
                 $namaPengirim,
                 $kotaPengirim,
                 $namaPenerima,
                 $kotaPenerima,
-                $data['kota_pelanggan'] ?? null  // worker may override directly
+                $data['kota_pelanggan'] ?? null,  // worker may override kota directly
+                $data['nama_pelanggan'] ?? null   // worker may override customer name directly
             );
             $kotaPelanggan = $kotaPelangganResult['kota_pelanggan'];
+            $namaPelangganResolved = $kotaPelangganResult['nama_pelanggan_resolved'];
 
             // If brand wasn't captured from the form but was resolved via
             // sender/recipient name matching, use that instead.
@@ -403,18 +409,22 @@ class ResiScanService
 
             // Resolve ongkir from kota_pelanggan.
             $ongkirResult = $this->resolveOngkir($kotaPelanggan);
-            $ongkirKerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+            $ongkirKeruntungan = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+            // Flag: ongkir unresolved when kota_pelanggan is known but no match found in master table.
+            // Null kota_pelanggan does NOT set this flag—that means the city was never determined.
+            $ongkirUnresolved = ($ongkirResult === null && $kotaPelanggan !== null);
 
-            // Create paket_retur — single create call, everything already resolved above.
+            // Create paket_retur— single create call, everything already resolved above.
             $paket = PaketRetur::create([
                 'tanggal' => now(),
                 'status' => PaketRetur::STATUS_DRAFT,
                 'worker_tahap1_id' => $workerId, // Backward compat - Tahap 1 worker assignment
                 'worker_id' => $workerId,         // Primary worker_id for continuous single-worker flow
                 'tabel_kode_id' => $kodeTokoId,
-                'ongkir_kerugian' => $ongkirKerugian,
-                'total_kerugian_produk' => 0.0,
-                'total_kerugian' => $ongkirKerugian ?? 0.0,
+                'ongkir_keruntungan' => $ongkirKeruntungan,
+                'ongkir_unresolved' => $ongkirUnresolved,
+                'total_keruntungan_produk' => 0.0,
+                'total_keruntungan' => $ongkirKeruntungan ?? 0.0,
             ]);
 
             // All manual entry fields have confidence = 1.0 (worker-verified)
@@ -447,6 +457,7 @@ class ResiScanService
                 'kota_penerima' => $kotaPenerima,
                 // Resolved
                 'kota_pelanggan' => $kotaPelanggan,
+                'nama_pelanggan_resolved' => $namaPelangganResolved,
                 'ocr_text_raw' => '[Manual entry - no OCR]',
                 'foto_isi_paket_path' => null,
                 'confidence_scores' => $confidenceScores,
@@ -511,7 +522,7 @@ class ResiScanService
                 }
             }
 
-            // Resolve which side (sender/recipient) holds the customer city
+            // Resolve which side (sender/recipient) holds the customer city and name
             // by matching sender/recipient names against enum_brand.
             // This uses the enum-based brand match even if the OCR brand field
             // failed — the enum_brand list is the source of truth for store names.
@@ -522,14 +533,17 @@ class ResiScanService
                 $kotaPenerima
             );
             $kotaPelanggan = $kotaPelangganResult['kota_pelanggan'];
+            $namaPelangganResolved = $kotaPelangganResult['nama_pelanggan_resolved'];
             $matchedBrandId = $kotaPelangganResult['matched_brand_id'];
 
             // Resolve ongkir from kota_pelanggan and store on the paket.
-            // If kota_pelanggan is null (unresolved), ongkir_kerugian stays null.
+            // If kota_pelanggan is null (unresolved), ongkir_kerugikan stays null.
             $ongkirResult = $this->resolveOngkir($kotaPelanggan);
-            $ongkirKerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
-            $paket->ongkir_kerugian = $ongkirKerugian;
-            $paket->recomputeTotals(); // total_kerugian = total_kerugian_produk (0 at Tahap 1) + ongkir_kerugian
+            $ongkirKeruntungan = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+            // Flag: set only when kota_pelanggan is known but no match was found.
+            $paket->ongkir_unresolved = ($ongkirResult === null && $kotaPelanggan !== null);
+            $paket->ongkir_keruntungan = $ongkirKeruntungan;
+            $paket->recomputeTotals(); // total_keruntungan = total_keruntungan_produk + ongkir_keruntungan
 
             // If enum_brand lookup from sender/recipient resolved a brand that
             // wasn't captured by the OCR brand field, update brand_id and kode_toko.
@@ -588,8 +602,9 @@ class ResiScanService
                 'kota_pengirim' => $kotaPengirim,
                 'nama_penerima' => $namaPenerima,
                 'kota_penerima' => $kotaPenerima,
-                // Resolved customer city
+                // Resolved customer city and name
                 'kota_pelanggan' => $kotaPelanggan,
+                'nama_pelanggan_resolved' => $namaPelangganResolved,
                 // OCR raw text + photo
                 'ocr_text_raw' => $rawText,
                 'foto_isi_paket_path' => null, // Will be set in completeTahap1
@@ -607,6 +622,7 @@ class ResiScanService
                 'data_resi_id' => $dataResi->id,
                 'kode_toko' => $kodeToko,
                 'kota_pelanggan' => $kotaPelanggan,
+                'nama_pelanggan_resolved' => $namaPelangganResolved,
                 'matched_side' => $kotaPelangganResult['matched_side'],
                 'match_confidence' => $kotaPelangganResult['match_confidence'],
                 'has_low_confidence' => $dataResi->has_low_confidence,
@@ -720,7 +736,7 @@ class ResiScanService
     }
 
     /**
-     * Resolve which city is the customer's city by scoring sender/recipient
+     * Resolve which city is the customer's city and name by scoring sender/recipient
      * names against the enum_brand list and picking the highest-confidence match.
      *
      * Logic:
@@ -729,8 +745,8 @@ class ResiScanService
      *   3. Compare the two best matches; pick whichever has the higher score
      *      → If sender matches higher: sender is our brand/store → customer = recipient
      *      → If recipient matches higher: recipient is our brand/store → customer = sender
-     *   4. If neither match meets BRAND_SIMILARITY_THRESHOLD: kota_pelanggan = null
-     *   5. If caller provides explicit kota_pelanggan override, use it
+     *   4. If neither match meets BRAND_SIMILARITY_THRESHOLD: kota_pelanggan = null, nama_pelanggan_resolved = null
+     *   5. If caller provides explicit kota_pelanggan override, use it (but still resolve customer name)
      *
      * NOTE: Do NOT attempt to clean/merge enum_brand data here — that is a
      * separate future task. Fuzzy matching tolerates the known messiness.
@@ -739,20 +755,31 @@ class ResiScanService
      * @param string|null $kotaPengirim  Sender city from OCR
      * @param string|null $namaPenerima  Recipient name from OCR
      * @param string|null $kotaPenerima  Recipient city from OCR
-     * @param string|null $workerOverride Direct kota_pelanggan override from worker
-     * @return array{kota_pelanggan: string|null, matched_side: string|null, matched_brand_id: int|null, match_confidence: float|null}
+     * @param string|null $workerOverrideKota Direct kota_pelanggan override from worker
+     * @param string|null $workerOverrideNamaPelanggan Direct nama_pelanggan override from worker
+     * @return array{
+     *     kota_pelanggan: string|null,
+     *     nama_pelanggan_resolved: string|null,
+     *     matched_side: string|null,
+     *     matched_brand_id: int|null,
+     *     match_confidence: float|null
+     * }
      */
     private function resolveKotaPelanggan(
         ?string $namaPengirim,
         ?string $kotaPengirim,
         ?string $namaPenerima,
         ?string $kotaPenerima,
-        ?string $workerOverride = null
+        ?string $workerOverrideKota = null,
+        ?string $workerOverrideNamaPelanggan = null
     ): array {
-        // If worker explicitly overrode kota_pelanggan, use it
-        if ($workerOverride !== null && trim($workerOverride) !== '') {
+        // Worker explicitly overrode both kota_pelanggan and nama_pelanggan
+        if ($workerOverrideNamaPelanggan !== null && trim($workerOverrideNamaPelanggan) !== '') {
             return [
-                'kota_pelanggan' => trim($workerOverride),
+                'kota_pelanggan' => $workerOverrideKota !== null && trim($workerOverrideKota) !== ''
+                    ? trim($workerOverrideKota)
+                    : null,
+                'nama_pelanggan_resolved' => trim($workerOverrideNamaPelanggan),
                 'matched_side' => 'worker_override',
                 'matched_brand_id' => null,
                 'match_confidence' => null,
@@ -766,15 +793,23 @@ class ResiScanService
         // Pick the side with the higher confidence score
         if ($senderMatch !== null && $recipientMatch !== null) {
             if ($senderMatch['confidence'] >= $recipientMatch['confidence']) {
+                // Sender is the store → customer is the recipient
                 return [
-                    'kota_pelanggan' => $kotaPenerima,
+                    'kota_pelanggan' => $workerOverrideKota !== null && trim($workerOverrideKota) !== ''
+                        ? trim($workerOverrideKota)
+                        : $kotaPenerima,
+                    'nama_pelanggan_resolved' => $namaPenerima,
                     'matched_side' => 'sender_is_store',
                     'matched_brand_id' => $senderMatch['brand']->id,
                     'match_confidence' => $senderMatch['confidence'],
                 ];
             } else {
+                // Recipient is the store → customer is the sender
                 return [
-                    'kota_pelanggan' => $kotaPengirim,
+                    'kota_pelanggan' => $workerOverrideKota !== null && trim($workerOverrideKota) !== ''
+                        ? trim($workerOverrideKota)
+                        : $kotaPengirim,
+                    'nama_pelanggan_resolved' => $namaPengirim,
                     'matched_side' => 'recipient_is_store',
                     'matched_brand_id' => $recipientMatch['brand']->id,
                     'match_confidence' => $recipientMatch['confidence'],
@@ -783,8 +818,12 @@ class ResiScanService
         }
 
         if ($senderMatch !== null) {
+            // Sender is the store → customer is the recipient
             return [
-                'kota_pelanggan' => $kotaPenerima,
+                'kota_pelanggan' => $workerOverrideKota !== null && trim($workerOverrideKota) !== ''
+                    ? trim($workerOverrideKota)
+                    : $kotaPenerima,
+                'nama_pelanggan_resolved' => $namaPenerima,
                 'matched_side' => 'sender_is_store',
                 'matched_brand_id' => $senderMatch['brand']->id,
                 'match_confidence' => $senderMatch['confidence'],
@@ -792,8 +831,12 @@ class ResiScanService
         }
 
         if ($recipientMatch !== null) {
+            // Recipient is the store → customer is the sender
             return [
-                'kota_pelanggan' => $kotaPengirim,
+                'kota_pelanggan' => $workerOverrideKota !== null && trim($workerOverrideKota) !== ''
+                    ? trim($workerOverrideKota)
+                    : $kotaPengirim,
+                'nama_pelanggan_resolved' => $namaPengirim,
                 'matched_side' => 'recipient_is_store',
                 'matched_brand_id' => $recipientMatch['brand']->id,
                 'match_confidence' => $recipientMatch['confidence'],
@@ -801,8 +844,94 @@ class ResiScanService
         }
 
         // Neither side matched a known brand — ambiguous, return null
+        // But still respect worker override for kota if provided
         return [
-            'kota_pelanggan' => null,
+            'kota_pelanggan' => $workerOverrideKota !== null && trim($workerOverrideKota) !== ''
+                ? trim($workerOverrideKota)
+                : null,
+            'nama_pelanggan_resolved' => null,
+            'matched_side' => null,
+            'matched_brand_id' => null,
+            'match_confidence' => null,
+        ];
+    }
+
+    /**
+     * Resolve the customer name for a given sender/recipient pair.
+     *
+     * This is a public version of the core logic extracted from resolveKotaPelanggan()
+     * for use in backfill commands and other contexts where only the customer name
+     * (not kota_pelanggan) is needed.
+     *
+     * Logic:
+     *   1. Score nama_pengirim against all brands, find best match with confidence
+     *   2. Score nama_penerima against all brands, find best match with confidence
+     *   3. Compare the two best matches; pick whichever has the higher score
+     *      → If sender matches higher: sender is our brand → customer = recipient
+     *      → If recipient matches higher: recipient is our brand → customer = sender
+     *   4. If neither match meets BRAND_SIMILARITY_THRESHOLD: returns null
+     *
+     * @param string|null $namaPengirim  Sender name from OCR
+     * @param string|null $namaPenerima  Recipient name from OCR
+     * @return array{
+     *     customer_name: string|null,
+     *     matched_side: string|null,
+     *     matched_brand_id: int|null,
+     *     match_confidence: float|null
+     * }
+     */
+    public function resolveCustomerName(
+        ?string $namaPengirim,
+        ?string $namaPenerima
+    ): array {
+        // Score both sender and recipient names against all brands
+        $senderMatch = $this->scoreBrandMatch($namaPengirim);
+        $recipientMatch = $this->scoreBrandMatch($namaPenerima);
+
+        // Pick the side with the higher confidence score
+        if ($senderMatch !== null && $recipientMatch !== null) {
+            if ($senderMatch['confidence'] >= $recipientMatch['confidence']) {
+                // Sender is the store → customer is the recipient
+                return [
+                    'customer_name' => $namaPenerima,
+                    'matched_side' => 'sender_is_store',
+                    'matched_brand_id' => $senderMatch['brand']->id,
+                    'match_confidence' => $senderMatch['confidence'],
+                ];
+            } else {
+                // Recipient is the store → customer is the sender
+                return [
+                    'customer_name' => $namaPengirim,
+                    'matched_side' => 'recipient_is_store',
+                    'matched_brand_id' => $recipientMatch['brand']->id,
+                    'match_confidence' => $recipientMatch['confidence'],
+                ];
+            }
+        }
+
+        if ($senderMatch !== null) {
+            // Sender is the store → customer is the recipient
+            return [
+                'customer_name' => $namaPenerima,
+                'matched_side' => 'sender_is_store',
+                'matched_brand_id' => $senderMatch['brand']->id,
+                'match_confidence' => $senderMatch['confidence'],
+            ];
+        }
+
+        if ($recipientMatch !== null) {
+            // Recipient is the store → customer is the sender
+            return [
+                'customer_name' => $namaPengirim,
+                'matched_side' => 'recipient_is_store',
+                'matched_brand_id' => $recipientMatch['brand']->id,
+                'match_confidence' => $recipientMatch['confidence'],
+            ];
+        }
+
+        // Neither side matched a known brand
+        return [
+            'customer_name' => null,
             'matched_side' => null,
             'matched_brand_id' => null,
             'match_confidence' => null,

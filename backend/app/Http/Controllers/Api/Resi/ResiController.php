@@ -174,8 +174,9 @@ class ResiController extends Controller
                 // Recipient side (raw OCR — audit/reference fields)
                 'nama_penerima' => $dataResi->nama_penerima,
                 'kota_penerima' => $dataResi->kota_penerima,
-                // Resolved customer city (the city to use for ongkir lookup)
+                // Resolved customer city and name (the city to use for ongkir lookup)
                 'kota_pelanggan' => $dataResi->kota_pelanggan,
+                'nama_pelanggan_resolved' => $dataResi->nama_pelanggan_resolved,
                 // Deprecated legacy fields (kept for backward compat with older client versions)
                 'nama_pelanggan' => $dataResi->nama_pelanggan,
                 'alamat_kota' => $dataResi->alamat_kota,
