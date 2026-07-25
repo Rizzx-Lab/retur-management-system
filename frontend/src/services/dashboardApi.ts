@@ -231,3 +231,64 @@ export async function getBrandPerformance(params?: {
   });
   return handleResponse<import('../types').BrandPerformanceResponse>(res);
 }
+
+// Pelanggan (Customer) list - shows real customer names via nama_pelanggan_resolved
+
+export async function getPelangganList(params?: {
+  period?: SummaryPeriod;
+  search?: string;
+  page?: number;
+  per_page?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.period) qs.set('period', params.period);
+  if (params?.search) qs.set('search', params.search);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.per_page) qs.set('per_page', String(params.per_page));
+
+  const url = `${API_BASE}/dashboard/pelanggan-list${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
+  return handleResponse<import('../types').PelangganListResponse>(res);
+}
+
+// Pelanggan detail - stats and paket list for a single customer
+
+export async function getPelangganDetail(
+  customerName: string,
+  params?: {
+    period?: SummaryPeriod;
+    page?: number;
+    per_page?: number;
+  }
+) {
+  const qs = new URLSearchParams();
+  if (params?.period) qs.set('period', params.period);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.per_page) qs.set('per_page', String(params.per_page));
+
+  // URL encode the customer name for safety
+  const encodedName = encodeURIComponent(customerName);
+  const url = `${API_BASE}/dashboard/pelanggan/${encodedName}/detail${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
+  return handleResponse<import('../types').PelangganDetailResponse>(res);
+}
+
+// Kota (City) distribution - grouped by kota_pelanggan
+
+export async function getKotaDistribution(period?: SummaryPeriod) {
+  const qs = new URLSearchParams();
+  if (period) qs.set('period', period);
+  const url = `${API_BASE}/dashboard/kota-distribution${qs.size > 0 ? '?' + qs.toString() : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
+  return handleResponse<import('../types').KotaDistributionResponse>(res);
+}
+
+// Unresolved ongkir - packages where kota_pelanggan is known but no match in master table
+
+export async function getUnresolvedOngkirKota(period?: SummaryPeriod) {
+  const qs = new URLSearchParams();
+  if (period) qs.set('period', period);
+  const url = `${API_BASE}/dashboard/unresolved-ongkir-kota${qs.size > 0 ? '?' + qs.toString() : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
+  return handleResponse<import('../types').UnresolvedOngkirResponse>(res);
+}

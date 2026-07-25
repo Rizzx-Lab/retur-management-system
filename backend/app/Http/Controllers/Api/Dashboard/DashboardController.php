@@ -337,4 +337,125 @@ class DashboardController extends Controller
             ...$result,
         ]);
     }
+
+    /**
+     * GET /api/dashboard/pelanggan-list
+     *
+     * Paginated list of customers (pelanggan) with return stats.
+     * Groups by nama_pelanggan_resolved (with legacy fallback to nama_pelanggan).
+     *
+     * Query params:
+     *   - period: 'daily'|'weekly'|'monthly' (default: 'monthly')
+     *   - search: string (optional, partial name match)
+     *   - page: int (default: 1)
+     *   - per_page: int (default: 20)
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function pelangganList(Request $request): JsonResponse
+    {
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'monthly';
+        }
+
+        $search = $request->query('search');
+        $page = (int) $request->query('page', 1);
+        $perPage = (int) $request->query('per_page', 20);
+
+        // Clamp values
+        $page = max(1, $page);
+        $perPage = max(1, min(100, $perPage));
+
+        $result = $this->analyticsService->getPelangganList($period, $search, $page, $perPage);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
+    /**
+     * GET /api/dashboard/pelanggan/{name}/detail
+     *
+     * Detailed stats and paket list for a single customer.
+     *
+     * @param Request $request
+     * @param string $name URL-encoded customer name (may include "(legacy)" suffix)
+     * @return JsonResponse
+     */
+    public function pelangganDetail(Request $request, string $name): JsonResponse
+    {
+        // URL decode the name (Laravel does this automatically, but be explicit)
+        $customerName = urldecode($name);
+
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'monthly';
+        }
+
+        $page = (int) $request->query('page', 1);
+        $perPage = (int) $request->query('per_page', 20);
+
+        // Clamp values
+        $page = max(1, $page);
+        $perPage = max(1, min(100, $perPage));
+
+        $result = $this->analyticsService->getPelangganDetail($customerName, $period, $page, $perPage);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
+    /**
+     * GET /api/dashboard/kota-distribution
+     *
+     * City (kota) distribution of returns, grouped by kota_pelanggan.
+     * Case-insensitive normalization handles inconsistent casing.
+     * Null kota_pelanggan rows are returned as "Kota Tidak Diketahui" bucket.
+     *
+     * Query params:
+     *   - period: 'daily'|'weekly'|'monthly' (default: 'monthly')
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function kotaDistribution(Request $request): JsonResponse
+    {
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'monthly';
+        }
+
+        $result = $this->analyticsService->getKotaDistribution($period);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
 }
+
+
+    /**
+     * GET /api/dashboard/unresolved-ongkir-kota
+     *
+     * Returns packages with ongkir_unresolved = true (kota_pelanggan known but
+     * no match in master_harga_ongkir_kota), grouped by unresolved city name.
+     * Used by the "Ongkir Belum Diketahui" section on the Kota & Ongkir page.
+     */
+    public function unresolvedOngkirKota(Request $request): JsonResponse
+    {
+        $period = $request->query('period', 'monthly');
+
+        $result = $this->analyticsService->getUnresolvedOngkirKota($period);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
+
