@@ -40,6 +40,14 @@ class ResiScanService
      */
     private const DETECTION_CONFIDENCE_THRESHOLD = 0.5;
 
+    /**
+     * Minimum similarity score (0-100) required to accept a brand match.
+     * Below this threshold, no match is returned (null).
+     * 70% allows for OCR typos like "Beaute" vs "Beautee" while preventing
+     * spurious matches like random names matching brand slugs.
+     */
+    private const BRAND_SIMILARITY_THRESHOLD = 70;
+
     public function __construct(GeminiVisionService $visionService)
     {
         $this->visionService = $visionService;
@@ -532,6 +540,7 @@ class ResiScanService
                     'paket_id' => $paket->id,
                     'brand' => $brandRecord?->nama,
                     'matched_side' => $kotaPelangganResult['matched_side'],
+                    'match_confidence' => $kotaPelangganResult['match_confidence'],
                 ]);
                 if ($brandId && $platformId && $ekspedisiId) {
                     $kode = TabelKode::lookup($brandId, $platformId, $ekspedisiId);
@@ -599,6 +608,7 @@ class ResiScanService
                 'kode_toko' => $kodeToko,
                 'kota_pelanggan' => $kotaPelanggan,
                 'matched_side' => $kotaPelangganResult['matched_side'],
+                'match_confidence' => $kotaPelangganResult['match_confidence'],
                 'has_low_confidence' => $dataResi->has_low_confidence,
             ]);
 
@@ -710,19 +720,18 @@ class ResiScanService
     }
 
     /**
-     * Resolve which city is the customer's city by matching sender/recipient
-     * names against the enum_brand list.
+     * Resolve which city is the customer's city by scoring sender/recipient
+     * names against the enum_brand list and picking the highest-confidence match.
      *
      * Logic:
-     *   1. Try fuzzy-matching nama_pengirim against enum_brand.nama
-     *      → If matched: sender is our brand/store → kota_pelanggan = kota_penerima
-     *   2. Try fuzzy-matching nama_penerima against enum_brand.nama
-     *      → If matched: recipient is our brand/store → kota_pelanggan = kota_pengirim
-     *   3. If neither matches: label type unclear / OCR failed to read names
-     *      → kota_pelanggan = null (worker must fill manually)
-     *   4. If caller provides explicit kota_pelanggan override, use it
+     *   1. Score nama_pengirim against ALL brands, find best match with confidence
+     *   2. Score nama_penerima against ALL brands, find best match with confidence
+     *   3. Compare the two best matches; pick whichever has the higher score
+     *      → If sender matches higher: sender is our brand/store → customer = recipient
+     *      → If recipient matches higher: recipient is our brand/store → customer = sender
+     *   4. If neither match meets BRAND_SIMILARITY_THRESHOLD: kota_pelanggan = null
+     *   5. If caller provides explicit kota_pelanggan override, use it
      *
-     * Matching style mirrors resolveBrand(): exact → case-insensitive → slug/partial.
      * NOTE: Do NOT attempt to clean/merge enum_brand data here — that is a
      * separate future task. Fuzzy matching tolerates the known messiness.
      *
@@ -731,7 +740,7 @@ class ResiScanService
      * @param string|null $namaPenerima  Recipient name from OCR
      * @param string|null $kotaPenerima  Recipient city from OCR
      * @param string|null $workerOverride Direct kota_pelanggan override from worker
-     * @return array{kota_pelanggan: string|null, matched_side: string|null, matched_brand_id: int|null}
+     * @return array{kota_pelanggan: string|null, matched_side: string|null, matched_brand_id: int|null, match_confidence: float|null}
      */
     private function resolveKotaPelanggan(
         ?string $namaPengirim,
@@ -746,26 +755,48 @@ class ResiScanService
                 'kota_pelanggan' => trim($workerOverride),
                 'matched_side' => 'worker_override',
                 'matched_brand_id' => null,
+                'match_confidence' => null,
             ];
         }
 
-        // Try matching sender name against enum_brand (sender is our store → customer = recipient)
-        $brandPengirim = $this->fuzzyMatchBrand($namaPengirim);
-        if ($brandPengirim !== null) {
+        // Score both sender and recipient names against all brands
+        $senderMatch = $this->scoreBrandMatch($namaPengirim);
+        $recipientMatch = $this->scoreBrandMatch($namaPenerima);
+
+        // Pick the side with the higher confidence score
+        if ($senderMatch !== null && $recipientMatch !== null) {
+            if ($senderMatch['confidence'] >= $recipientMatch['confidence']) {
+                return [
+                    'kota_pelanggan' => $kotaPenerima,
+                    'matched_side' => 'sender_is_store',
+                    'matched_brand_id' => $senderMatch['brand']->id,
+                    'match_confidence' => $senderMatch['confidence'],
+                ];
+            } else {
+                return [
+                    'kota_pelanggan' => $kotaPengirim,
+                    'matched_side' => 'recipient_is_store',
+                    'matched_brand_id' => $recipientMatch['brand']->id,
+                    'match_confidence' => $recipientMatch['confidence'],
+                ];
+            }
+        }
+
+        if ($senderMatch !== null) {
             return [
                 'kota_pelanggan' => $kotaPenerima,
                 'matched_side' => 'sender_is_store',
-                'matched_brand_id' => $brandPengirim->id,
+                'matched_brand_id' => $senderMatch['brand']->id,
+                'match_confidence' => $senderMatch['confidence'],
             ];
         }
 
-        // Try matching recipient name against enum_brand (recipient is our store → customer = sender)
-        $brandPenerima = $this->fuzzyMatchBrand($namaPenerima);
-        if ($brandPenerima !== null) {
+        if ($recipientMatch !== null) {
             return [
                 'kota_pelanggan' => $kotaPengirim,
                 'matched_side' => 'recipient_is_store',
-                'matched_brand_id' => $brandPenerima->id,
+                'matched_brand_id' => $recipientMatch['brand']->id,
+                'match_confidence' => $recipientMatch['confidence'],
             ];
         }
 
@@ -774,52 +805,136 @@ class ResiScanService
             'kota_pelanggan' => null,
             'matched_side' => null,
             'matched_brand_id' => null,
+            'match_confidence' => null,
         ];
     }
 
     /**
-     * Fuzzy-match a name string against enum_brand.nama.
-     * Returns the matched EnumBrand model or null.
+     * Score a name string against all brands in enum_brand using similarity analysis.
+     * Returns the best matching brand and its confidence score, or null if below threshold.
      *
-     * Strategy (same as resolveBrand()):
-     *   1. Exact match on nama
-     *   2. Case-insensitive match on nama
-     *   3. Slug-partial match (slug contained in nama or nama's slug contained in input)
+     * Uses similar_text() to compute a similarity percentage between the input
+     * and each brand's nama field (normalized). The brand with the highest
+     * similarity score wins — not first-found, not longest name.
+     *
+     * For slug substring matches, longer/more-specific matches are preferred
+     * to avoid issues like "Yummys Baby" incorrectly matching plain "yummys"
+     * when "yummys-baby-natural-skincare" is a more accurate match.
+     *
+     * @param string|null $name The OCR'd name to match
+     * @return array{brand: EnumBrand, confidence: float}|null Best match above threshold, or null
      */
-    private function fuzzyMatchBrand(?string $name): ?EnumBrand
+    private function scoreBrandMatch(?string $name): ?array
     {
         if (!$name || trim($name) === '') {
             return null;
         }
 
         $normalized = trim($name);
-
-        // Step 1: Exact match
-        $record = EnumBrand::where('nama', $normalized)->first();
-        if ($record) return $record;
-
-        // Step 2: Case-insensitive match
-        $record = EnumBrand::whereRaw('UPPER(nama) = ?', [strtoupper($normalized)])->first();
-        if ($record) return $record;
-
-        // Step 3: Slug partial match
-        // Strategy A: input slug matches brand's slug (e.g. "yummys" matches "yummys-mom-n-babe")
         $inputSlug = \Illuminate\Support\Str::slug($normalized);
-        $record = EnumBrand::where('slug', 'like', '%' . $inputSlug . '%')->first();
-        if ($record) return $record;
+        $inputLower = mb_strtolower($normalized);
 
-        // Strategy B: brand's slug matches within the input (e.g. "yummys-mom-n-babe" slug "yummys" inside "Toko Yummy's Mom n Babe Official")
         $allBrands = EnumBrand::all();
+
+        $bestMatch = null;
+        $bestScore = 0;
+
         foreach ($allBrands as $brand) {
-            if (str_contains(\Illuminate\Support\Str::slug($normalized), $brand->slug)) {
-                return $brand;
+            $brandName = trim($brand->nama);
+            $brandLower = mb_strtolower($brandName);
+            $brandSlug = $brand->slug;
+
+            // Compute similar_text ratio (0-100)
+            $similarity = 0;
+            similar_text($inputLower, $brandLower, $similarity);
+
+            // Boost for exact slug match (very strong signal)
+            if ($inputSlug === $brandSlug) {
+                $similarity = 100;
             }
-            if (str_contains($brand->slug, $inputSlug) && strlen($inputSlug) >= 3) {
-                return $brand;
+            // Boost for exact case-insensitive nama match
+            elseif ($inputLower === $brandLower) {
+                $similarity = max($similarity, 95);
+            }
+            // Handle slug substring matches
+            elseif (!empty($inputSlug) && !empty($brandSlug)) {
+                // Calculate how much of the brand slug is matched by the input
+                // Longer matched portions indicate more specific matches
+                $slugBoost = $this->calculateSlugMatchBoost($inputSlug, $brandSlug, $similarity);
+                $similarity = max($similarity, $slugBoost);
+            }
+
+            if ($similarity > $bestScore) {
+                $bestScore = $similarity;
+                $bestMatch = $brand;
             }
         }
 
+        // Only return match if above threshold
+        if ($bestMatch !== null && $bestScore >= self::BRAND_SIMILARITY_THRESHOLD) {
+            return [
+                'brand' => $bestMatch,
+                'confidence' => round($bestScore, 1),
+            ];
+        }
+
         return null;
+    }
+
+    /**
+     * Calculate a slug match boost score based on substring overlap.
+     *
+     * The key insight: when comparing "yummys-baby" against both "yummys" and
+     * "yummys-baby-natural-skincare", the longer/more-specific match should win.
+     *
+     * Logic:
+     * - If input slug equals brand slug: 100% (exact match, handled before)
+     * - If brand slug starts with input slug (input is prefix of brand): favor longer brands
+     * - If input slug starts with brand slug (brand is prefix of input): moderate boost
+     * - If brand slug contains input slug as a separate word (not just substring): strong boost
+     * - Otherwise: fall back to base similarity
+     *
+     * @param string $inputSlug Slugified input
+     * @param string $brandSlug Brand's slug
+     * @param float $baseSimilarity Base similar_text() score
+     * @return float Boosted similarity score
+     */
+    private function calculateSlugMatchBoost(string $inputSlug, string $brandSlug, float $baseSimilarity): float
+    {
+        // Check if brand slug starts with input (input is a prefix of a more specific brand)
+        // e.g., input="yummys-baby" matches brand="yummys-baby-natural-skincare"
+        if (str_starts_with($brandSlug, $inputSlug)) {
+            // Longer brands get higher boost (they're more specific matches)
+            // Base boost 70%, plus bonus for extra specificity
+            $extraChars = strlen($brandSlug) - strlen($inputSlug);
+            $bonus = min($extraChars / strlen($inputSlug) * 20, 20); // Up to +20% for being more specific
+            return 70 + $bonus;
+        }
+
+        // Check if input slug starts with brand slug (brand is a prefix of input)
+        // e.g., input="tokoonline" matches brand="tokoonline"
+        if (str_starts_with($inputSlug, $brandSlug)) {
+            return 80;
+        }
+
+        // Check if brand slug contains input slug as a distinct word (with word boundaries)
+        // e.g., input="yummys" contained in "yummys-baby-natural-skincare"
+        // Split by hyphen and check if input matches any complete word
+        $brandWords = explode('-', $brandSlug);
+        foreach ($brandWords as $word) {
+            if ($word === $inputSlug) {
+                // Input matches a complete word in the brand slug - strong signal
+                return 75;
+            }
+        }
+
+        // Simple substring containment check
+        if (str_contains($brandSlug, $inputSlug) || str_contains($inputSlug, $brandSlug)) {
+            return $baseSimilarity;
+        }
+
+        // Fall back to base similarity
+        return $baseSimilarity;
     }
 
     /**
@@ -899,25 +1014,17 @@ class ResiScanService
 
     /**
      * Resolve Brand to enum ID.
+     * Uses the same similarity-scoring approach as scoreBrandMatch() for consistency.
+     *
+     * @param string|null $value The OCR'd brand value
+     * @return int|null The matched brand ID, or null if below threshold
      */
     private function resolveBrand(?string $value): ?int
     {
         if (!$value) return null;
 
-        $normalized = trim($value);
-
-        // Try exact match
-        $record = EnumBrand::where('nama', $normalized)->first();
-        if ($record) return $record->id;
-
-        // Try case-insensitive match
-        $record = EnumBrand::whereRaw('UPPER(nama) = ?', [strtoupper($normalized)])->first();
-        if ($record) return $record->id;
-
-        // Try slug match
-        $slug = \Illuminate\Support\Str::slug($normalized);
-        $record = EnumBrand::where('slug', 'like', '%' . $slug . '%')->first();
-        return $record?->id;
+        $match = $this->scoreBrandMatch($value);
+        return $match?->brand->id;
     }
 
     /**
