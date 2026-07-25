@@ -76,12 +76,22 @@ export async function getTopCustomers(limit = 10) {
   return handleResponse<import('../types').TopCustomersResponse>(res);
 }
 
-// Dashboard summary
+// Dashboard summary — accepts period to scope totals to a date range
 
-export async function getDashboardSummary() {
-  const res = await fetch(`${API_BASE}/dashboard/summary`, {
-    headers: getHeaders(),
-  });
+export type SummaryPeriod = 'daily' | 'weekly' | 'monthly' | 'custom';
+
+export async function getDashboardSummary(params?: {
+  period?: SummaryPeriod;
+  from?: string;  // YYYY-MM-DD — required when period=custom
+  to?: string;    // YYYY-MM-DD — required when period=custom
+}) {
+  const qs = new URLSearchParams();
+  if (params?.period) qs.set('period', params.period);
+  if (params?.from) qs.set('from', params.from);
+  if (params?.to) qs.set('to', params.to);
+
+  const url = `${API_BASE}/dashboard/summary${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, { headers: getHeaders() });
   return handleResponse<import('../types').DashboardSummaryResponse>(res);
 }
 

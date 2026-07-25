@@ -4,7 +4,7 @@
  * All functionality preserved - only UI changed
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import {
   LineChart as RechartsLineChart,
   Line,
@@ -18,9 +18,17 @@ import {
 } from 'recharts';
 import {
   Calendar, Download, Package, Wallet, TrendingDown, BarChart2, Zap, RefreshCw,
-  LineChart as LineChartIcon, PieChart, MoreVertical, ChevronLeft, ChevronRight, Filter
+  LineChart as LineChartIcon, PieChart, MoreVertical, ChevronLeft, ChevronRight, Filter, X
 } from 'lucide-react';
-import { getDashboardSummary, getKerugianTrend, getPlatformDistribution, getTopCustomers, getSyncStatus, triggerSyncSheets } from '../../services/dashboardApi';
+import {
+  getDashboardSummary,
+  getKerugianTrend,
+  getPlatformDistribution,
+  getTopCustomers,
+  getSyncStatus,
+  triggerSyncSheets,
+  type SummaryPeriod,
+} from '../../services/dashboardApi';
 import type {
   DashboardSummaryResponse,
   KerugianTrendResponse,
@@ -38,15 +46,21 @@ function formatRupiah(n: number) {
   return `Rp ${n.toLocaleString('id-ID')}`;
 }
 
-type Period = 'daily' | 'weekly' | 'monthly';
+type Period = SummaryPeriod;
 
 export function DashboardOverview() {
   const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
   const [trend, setTrend] = useState<KerugianTrendResponse | null>(null);
   const [platform, setPlatform] = useState<PlatformDistributionResponse | null>(null);
   const [topCustomers, setTopCustomers] = useState<TopCustomersResponse | null>(null);
+
+  // ── PERIOD STATE ──
   const [period, setPeriod] = useState<Period>('monthly');
-  
+  const [customFrom, setCustomFrom] = useState<string>(''); // YYYY-MM-DD
+  const [customTo, setCustomTo] = useState<string>('');     // YYYY-MM-DD
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const datePickerRef = useRef<HTMLDivElement>(null);
+
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,12 +70,34 @@ export function DashboardOverview() {
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  // ── LOAD DATA UTAMA ──
+  // ── CLOSE DATE PICKER ON OUTSIDE CLICK ──
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (datePickerRef.current && !datePickerRef.current.contains(e.target as Node)) {
+        setShowDatePicker(false);
+      }
+    }
+    if (showDatePicker) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showDatePicker]);
+
+  // ── HELPERS: compute API params from current state ──
+  function summaryParams() {
+    if (period === 'custom') {
+      return { period, from: customFrom || undefined, to: customTo || undefined };
+    }
+    return { period };
+  }
+
+  // ── LOAD DATA UTAMA (period changes trigger re-fetch) ──
   useEffect(() => {
     setLoading(true);
     setError(null);
+    const params = summaryParams();
     Promise.all([
-      getDashboardSummary(),
+      getDashboardSummary(params),
       getPlatformDistribution(period),
       getTopCustomers(10),
       getSyncStatus().catch(() => null),
@@ -74,22 +110,26 @@ export function DashboardOverview() {
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [period, customFrom, customTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── LOAD CHART TREND ──
   useEffect(() => {
     if (loading) return;
     setChartLoading(true);
-    getKerugianTrend({ period })
+    const params: { period: Period; from?: string; to?: string } = { period };
+    if (period === 'custom') {
+      if (customFrom) params.from = customFrom;
+      if (customTo) params.to = customTo;
+    }
+    getKerugianTrend(params)
       .then((t) => setTrend(t))
       .catch(() => setTrend(null))
       .finally(() => setChartLoading(false));
-  }, [period, loading]);
+  }, [period, customFrom, customTo, loading]);
 
   // ── RELOAD PLATFORM DISTRIBUTION + TOP CUSTOMERS SAAT PERIOD BERUBAH ──
   useEffect(() => {
     if (loading) return;
-    // Skip first mount (already loaded in Promise.all above)
     Promise.all([
       getPlatformDistribution(period),
       getTopCustomers(10),
@@ -99,10 +139,22 @@ export function DashboardOverview() {
     }).catch(() => {});
   }, [period]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePeriodChange = (newPeriod: Period) => {
+  function handlePeriodChange(newPeriod: Period) {
     if (newPeriod === period) return;
     setPeriod(newPeriod);
-  };
+    setShowDatePicker(false);
+    if (newPeriod !== 'custom') {
+      setCustomFrom('');
+      setCustomTo('');
+    }
+  }
+
+  function handleApplyCustomRange() {
+    if (!customFrom || !customTo) return;
+    setShowDatePicker(false);
+    // period is already 'custom' if user typed; if not, switch to custom
+    if (period !== 'custom') setPeriod('custom');
+  }
 
   async function handleSyncSheets() {
     if (!syncStatus?.sheets_configured) return;
@@ -165,10 +217,137 @@ export function DashboardOverview() {
           </h2>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="dashboard-btn dashboard-btn--secondary">
-            <Calendar size={18} />
-            16 Juli 2026
-          </button>
+          {/* ── SCOPE DISPLAY + DATE PICKER ── */}
+          <div style={{ position: 'relative' }} ref={datePickerRef}>
+            <button
+              className="dashboard-btn dashboard-btn--secondary"
+              onClick={() => setShowDatePicker((v) => !v)}
+              title="Ubah periode tanggal"
+            >
+              <Calendar size={18} />
+              {summary?.scope_label ?? 'Memuat...'}
+              {period === 'custom' && (
+                <span style={{
+                  marginLeft: '6px',
+                  padding: '1px 6px',
+                  background: 'var(--color-primary)',
+                  color: 'white',
+                  borderRadius: '4px',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                }}>
+                  CUSTOM
+                </span>
+              )}
+            </button>
+
+            {/* Dropdown panel */}
+            {showDatePicker && (
+              <div style={{
+                position: 'absolute',
+                top: 'calc(100% + 6px)',
+                right: 0,
+                background: 'white',
+                border: '1px solid var(--color-border)',
+                borderRadius: '12px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                padding: '16px',
+                zIndex: 200,
+                minWidth: '280px',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-ink)' }}>
+                    Pilih Tanggal
+                  </span>
+                  <button
+                    onClick={() => setShowDatePicker(false)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-ink-muted)', display: 'flex', padding: '2px' }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* Quick picks */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', marginBottom: '14px' }}>
+                  {([
+                    { value: 'daily' as Period, label: 'Harian' },
+                    { value: 'weekly' as Period, label: 'Mingguan' },
+                    { value: 'monthly' as Period, label: 'Bulanan' },
+                  ]).map((opt) => (
+                    <button
+                      key={opt.value}
+                      className={`dashboard-btn dashboard-btn--ghost${period === opt.value ? ' dashboard-btn--active' : ''}`}
+                      style={{ fontSize: '11px', padding: '6px 8px' }}
+                      onClick={() => handlePeriodChange(opt.value)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Divider */}
+                <div style={{ borderTop: '1px solid var(--color-border)', marginBottom: '12px' }} />
+
+                {/* Custom range */}
+                <div style={{ marginBottom: '12px' }}>
+                  <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
+                    Rentang Kustom
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <label style={{ fontSize: '12px', color: 'var(--color-ink-muted)', minWidth: '28px' }}>Dari</label>
+                      <input
+                        type="date"
+                        value={customFrom}
+                        onChange={(e) => setCustomFrom(e.target.value)}
+                        style={{
+                          flex: 1,
+                          padding: '6px 8px',
+                          border: '1px solid var(--color-border)',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                          fontFamily: 'inherit',
+                          color: 'var(--color-ink)',
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <label style={{ fontSize: '12px', color: 'var(--color-ink-muted)', minWidth: '28px' }}>Sampai</label>
+                      <input
+                        type="date"
+                        value={customTo}
+                        onChange={(e) => setCustomTo(e.target.value)}
+                        style={{
+                          flex: 1,
+                          padding: '6px 8px',
+                          border: '1px solid var(--color-border)',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                          fontFamily: 'inherit',
+                          color: 'var(--color-ink)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                  {customFrom && customTo && customTo < customFrom && (
+                    <p style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px' }}>
+                      Tanggal akhir harus setelah tanggal mulai.
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  className="dashboard-btn dashboard-btn--primary"
+                  style={{ width: '100%' }}
+                  onClick={handleApplyCustomRange}
+                  disabled={!customFrom || !customTo || customTo < customFrom}
+                >
+                  Terapkan Tanggal Kustom
+                </button>
+              </div>
+            )}
+          </div>
+
           <button className="dashboard-btn dashboard-btn--primary">
             <Download size={18} />
             Ekspor Laporan
@@ -203,7 +382,9 @@ export function DashboardOverview() {
             }}>
               <Package size={20} />
             </div>
-            <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)' }}>Bulan ini</span>
+            <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--color-ink-muted)' }}>
+              {period === 'daily' ? 'Hari ini' : period === 'weekly' ? 'Minggu ini' : period === 'custom' ? 'Kustom' : 'Bulan ini'}
+            </span>
           </div>
           <p style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-ink-muted)', margin: 0 }}>
             Total Paket
@@ -440,14 +621,14 @@ export function DashboardOverview() {
               Tren Kerugian
             </h4>
             <div style={{ display: 'flex', padding: '4px', background: 'var(--color-surface-sunken)', borderRadius: '8px' }}>
-              {(['daily', 'weekly', 'monthly'] as Period[]).map((p) => (
+              {(['daily', 'weekly', 'monthly', 'custom'] as Period[]).map((p) => (
                 <button
                   key={p}
                   className={`dashboard-btn dashboard-btn--ghost${period === p ? ' dashboard-btn--active' : ''}`}
                   onClick={() => handlePeriodChange(p)}
                   disabled={chartLoading}
                 >
-                  {p === 'daily' ? 'Harian' : p === 'weekly' ? 'Mingguan' : 'Bulanan'}
+                  {p === 'daily' ? 'Harian' : p === 'weekly' ? 'Mingguan' : p === 'monthly' ? 'Bulanan' : 'Kustom'}
                 </button>
               ))}
             </div>

@@ -244,36 +244,65 @@ class DashboardAnalyticsService
     }
 
     /**
-     * Get all-time summary totals for the dashboard overview.
+     * Get period-scoped summary totals for the dashboard overview.
      *
-     * @return array{total_paket: int, total_kerugian: float, avg_kerugian_per_paket: float, bulan_ini_paket: int, bulan_ini_kerugian: float}
+     * When $period is 'custom', $from and $to define the date range.
+     * Otherwise the range is derived from $period relative to today (Asia/Jakarta).
+     *
+     * @param  string       $period  'daily' | 'weekly' | 'monthly' | 'custom'
+     * @param  Carbon|null  $from    Start of range (for 'custom', required)
+     * @param  Carbon|null  $to      End of range   (for 'custom', required)
+     * @return array{total_paket: int, total_kerugian: float, avg_kerugian_per_paket: float,
+     *              scope_start: string|null, scope_end: string|null, scope_label: string}
      */
-    public function getSummary(): array
-    {
+    public function getSummary(
+        string $period = 'monthly',
+        ?Carbon $from = null,
+        ?Carbon $to = null
+    ): array {
         $now = Carbon::now('Asia/Jakarta');
 
-        $allTime = DB::table('paket_retur')
+        // Resolve effective date range from period
+        [$from, $to, $scopeLabel] = match ($period) {
+            'daily' => [
+                $now->copy()->startOfDay(),
+                $now->copy()->endOfDay(),
+                'Hari ini — ' . $now->copy()->format('j F Y'),
+            ],
+            'weekly' => [
+                $now->copy()->startOfWeek(),
+                $now->copy()->endOfWeek(),
+                'Minggu ini — ' . $now->copy()->startOfWeek()->format('j F') . ' – ' . $now->copy()->endOfWeek()->format('j F Y'),
+            ],
+            'monthly' => [
+                $now->copy()->startOfMonth(),
+                $now->copy()->endOfMonth(),
+                'Bulan ini — ' . $now->copy()->format('F Y'),
+            ],
+            'custom' => [
+                $from ?? $now->copy()->startOfDay(),
+                $to   ?? $now->copy()->endOfDay(),
+                ($from ? $from->format('j F Y') : '...') . ' – ' . ($to ? $to->format('j F Y') : '...'),
+            ],
+            default => [
+                $now->copy()->startOfMonth(),
+                $now->copy()->endOfMonth(),
+                'Bulan ini — ' . $now->copy()->format('F Y'),
+            ],
+        };
+
+        $scoped = DB::table('paket_retur')
             ->whereIn('status', [
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
             ])
+            ->whereBetween('tanggal', [$from, $to])
             ->selectRaw('COUNT(*) as total_paket')
             ->selectRaw('COALESCE(SUM(total_kerugian), 0) as total_kerugian')
             ->first();
 
-        $thisMonth = DB::table('paket_retur')
-            ->whereIn('status', [
-                PaketRetur::STATUS_TAHAP2_COMPLETED,
-                PaketRetur::STATUS_SYNCED,
-            ])
-            ->whereYear('tanggal', $now->year)
-            ->whereMonth('tanggal', $now->month)
-            ->selectRaw('COUNT(*) as paket_count')
-            ->selectRaw('COALESCE(SUM(total_kerugian), 0) as total_kerugian')
-            ->first();
-
-        $totalPaket = (int) ($allTime->total_paket ?? 0);
-        $totalKerugian = (float) ($allTime->total_kerugian ?? 0);
+        $totalPaket = (int) ($scoped->total_paket ?? 0);
+        $totalKerugian = (float) ($scoped->total_kerugian ?? 0);
 
         return [
             'total_paket' => $totalPaket,
@@ -281,8 +310,9 @@ class DashboardAnalyticsService
             'avg_kerugian_per_paket' => $totalPaket > 0
                 ? round($totalKerugian / $totalPaket, 2)
                 : 0.0,
-            'bulan_ini_paket' => (int) ($thisMonth->paket_count ?? 0),
-            'bulan_ini_kerugian' => (float) ($thisMonth->total_kerugian ?? 0),
+            'scope_start' => $from->toDateString(),
+            'scope_end'   => $to->toDateString(),
+            'scope_label' => $scopeLabel,
         ];
     }
 

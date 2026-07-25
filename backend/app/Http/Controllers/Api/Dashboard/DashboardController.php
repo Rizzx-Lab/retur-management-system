@@ -132,13 +132,31 @@ class DashboardController extends Controller
     /**
      * GET /api/dashboard/summary
      *
-     * All-time and this-month totals for dashboard overview cards.
+     * Period-scoped totals for dashboard overview cards.
      *
+     * Query params:
+     *   - period: 'daily' | 'weekly' | 'monthly' | 'custom' (default: 'monthly')
+     *   - from:   YYYY-MM-DD  — required when period=custom
+     *   - to:     YYYY-MM-DD  — required when period=custom
+     *
+     * @param Request $request
      * @return JsonResponse
      */
-    public function summary(): JsonResponse
+    public function summary(Request $request): JsonResponse
     {
-        $result = $this->analyticsService->getSummary();
+        $period = $request->query('period', 'monthly');
+        if (!in_array($period, ['daily', 'weekly', 'monthly', 'custom'])) {
+            $period = 'monthly';
+        }
+
+        $from = $request->query('from')
+            ? Carbon::parse($request->query('from'))->startOfDay()
+            : null;
+        $to = $request->query('to')
+            ? Carbon::parse($request->query('to'))->endOfDay()
+            : null;
+
+        $result = $this->analyticsService->getSummary($period, $from, $to);
 
         return response()->json([
             'success' => true,
