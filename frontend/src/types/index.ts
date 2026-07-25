@@ -96,8 +96,9 @@ export interface PaketDetailData {
   // Recipient side (raw OCR — audit/reference)
   nama_penerima: string | null;
   kota_penerima: string | null;
-  // Resolved customer city — downstream read target
+  // Resolved customer city and name — downstream read targets
   kota_pelanggan: string | null;
+  nama_pelanggan_resolved: string | null;
   // Deprecated legacy fields (kept for backward compat)
   nama_pelanggan: string | null;
   alamat_kota: string | null;
@@ -587,4 +588,106 @@ export interface BrandPerformanceResponse {
   top_brand_chart: TopBrandChartItem[];
   ekspedisi_breakdown: EkspedisiBreakdownItem[];
   brands: BrandPerformanceItem[];
+}
+
+// =============================================================================
+// Pelanggan (Customer) Types
+// Per customer-name-resolution.md - shows real customer names, not store names
+// =============================================================================
+
+export interface PelangganListItem {
+  name: string;
+  original_name?: string; // For legacy entries, the original name before suffix
+  paket_count: number;
+  total_kerugian: number;
+  avg_kerugian: number;
+  trend_percentage: number;
+  trend_direction: 'up' | 'down' | 'stable';
+  is_legacy: boolean;
+}
+
+export interface PelangganListResponse {
+  success: true;
+  data: PelangganListItem[];
+  total: number;
+  per_page: number;
+  current_page: number;
+  last_page: number;
+  has_legacy_data: boolean;
+}
+
+export interface PelangganStats {
+  paket_count: number;
+  total_kerugian: number;
+  all_time_paket: number;
+  all_time_kerugian: number;
+  avg_kerugian: number;
+  trend_percentage: number;
+  trend_direction: 'up' | 'down' | 'stable';
+}
+
+export interface PelangganPaketItem {
+  id: number;
+  scan_date: string;
+  no_resi: string | null;
+  brand: string | null;
+  platform: string | null;
+  ekspedisi: string | null;
+  status: string;
+  kerugian: number;
+}
+
+export interface PelangganDetailResponse {
+  success: true;
+  customer: {
+    name: string;
+    original_name: string;
+    is_legacy: boolean;
+  };
+  stats: PelangganStats;
+  pakets: PelangganPaketItem[];
+  paket_pagination: {
+    total: number;
+    per_page: number;
+    current_page: number;
+    last_page: number;
+  };
+}
+
+// =============================================================================
+// Kota (City) Distribution Types
+// =============================================================================
+
+export interface KotaDistributionItem {
+  kota_key: string | null;
+  kota_display: string;
+  paket_count: number;
+  total_kerugian: number;
+  trend_percentage: number;
+  trend_direction: 'up' | 'down' | 'stable';
+  is_unknown: boolean;
+}
+
+export interface KotaDistributionResponse {
+  success: true;
+  data: KotaDistributionItem[];
+  total_cities: number;
+  total_paket: number;
+  unknown_kota_count: number;
+  has_unknown: boolean;
+}
+
+// Unresolved Ongkir (Unmatched City Shipping Cost) Types
+// Packages where kota_pelanggan is known but no match in master_harga_ongkir_kota
+
+export interface UnresolvedOngkirItem {
+  kota_display: string;
+  paket_count: number;
+  total_kerugikan: number;
+}
+
+export interface UnresolvedOngkirResponse {
+  success: true;
+  data: UnresolvedOngkirItem[];
+  total_unresolved: number;
 }

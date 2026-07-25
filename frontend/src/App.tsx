@@ -67,6 +67,8 @@ import {
   PlatformDetailView,
   BrandPerformanceReport,
   BrandHistoricalComparison,
+  PelangganView,
+  PelangganDetailView,
 } from './views/dashboard';
 
 /**
@@ -231,6 +233,8 @@ function App() {
               <Route path="brand/performance/history" element={<BrandHistoricalComparison />} />
               <Route path="platform" element={<PlatformView />} />
               <Route path="platforms/:platformId" element={<PlatformDetailView />} />
+              <Route path="pelanggan" element={<PelangganView />} />
+              <Route path="pelanggan/:pelangganId" element={<PelangganDetailView />} />
               <Route path="ekspedisi" element={<EkspedisiView />} />
               <Route path="ekspedisi/:ekspedisiId" element={<EkspedisiDetailView />} />
               <Route path="jenis-shipping" element={<JenisShippingView />} />

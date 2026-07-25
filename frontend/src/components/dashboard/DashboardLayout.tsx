@@ -16,6 +16,7 @@ import {
   Users,
   LogOut,
   Archive,
+  UserCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -24,11 +25,12 @@ const NAV_ITEMS = [
   { to: '/dashboard/paket', label: 'Data Paket', icon: Archive },
   { to: '/dashboard/brand', label: 'Brand', icon: Tag },
   { to: '/dashboard/platform', label: 'Platform', icon: ShoppingBag },
+  { to: '/dashboard/pelanggan', label: 'Pelanggan', icon: UserCircle },
   { to: '/dashboard/ekspedisi', label: 'Ekspedisi', icon: Truck },
   { to: '/dashboard/jenis-shipping', label: 'Jenis Shipping', icon: Package },
   { to: '/dashboard/produk', label: 'Produk', icon: FlaskConical },
   { to: '/dashboard/tabel-kode', label: 'Tabel Kode', icon: Hash },
-  { to: '/dashboard/ongkir', label: 'Ongkir Kota', icon: Building2 },
+  { to: '/dashboard/ongkir', label: 'Kota & Ongkir', icon: Building2 },
   { to: '/dashboard/users', label: 'User Management', icon: Users },
 ];
 

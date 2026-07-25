@@ -141,6 +141,14 @@ Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
             ->name('platform.detail');
         Route::get('/ekspedisi/{id}/detail', [DashboardController::class, 'ekspedisiDetail'])
             ->name('ekspedisi.detail');
+        Route::get('/pelanggan-list', [DashboardController::class, 'pelangganList'])
+            ->name('pelanggan-list');
+        Route::get('/pelanggan/{name}/detail', [DashboardController::class, 'pelangganDetail'])
+            ->name('pelanggan.detail');
+        Route::get('/kota-distribution', [DashboardController::class, 'kotaDistribution'])
+            ->name('kota-distribution');
+        Route::get('/unresolved-ongkir-kota', [DashboardController::class, 'unresolvedOngkirKota'])
+            ->name('unresolved-ongkir-kota');
         Route::get('/brand-performance', [BrandPerformanceController::class, 'index'])
             ->name('brand-performance');
     });

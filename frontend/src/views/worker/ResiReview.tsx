@@ -59,8 +59,9 @@ export function ResiReview() {
   const [namaPenerima, setNamaPenerima] = useState('');
   const [kotaPenerima, setKotaPenerima] = useState('');
 
-  // --- NEW: resolved customer city — the main editable field ---
+  // --- NEW: resolved customer city and name — main editable fields ---
   const [kotaPelanggan, setKotaPelanggan] = useState<string | null>(null);
+  const [namaPelanggan, setNamaPelanggan] = useState<string | null>(null);
 
   // Confidence scores
   const [confidenceScores, setConfidenceScores] = useState<Record<string, number>>({});
@@ -130,8 +131,9 @@ export function ResiReview() {
         setNamaPenerima(data.data?.nama_penerima ?? '');
         setKotaPenerima(data.data?.kota_penerima ?? '');
 
-        // --- NEW: resolved customer city ---
+        // --- NEW: resolved customer city and name ---
         setKotaPelanggan(data.data?.kota_pelanggan ?? null);
+        setNamaPelanggan(data.data?.nama_pelanggan_resolved ?? null);
 
         // Legacy compat (pre-migration packages)
         setLegacyNamaPelanggan(data.data?.nama_pelanggan ?? '');
@@ -209,8 +211,9 @@ export function ResiReview() {
     if (namaPenerima) changes.nama_penerima = namaPenerima;
     if (kotaPenerima) changes.kota_penerima = kotaPenerima;
 
-    // --- NEW: kota_pelanggan (main editable field) ---
+    // --- NEW: kota_pelanggan and nama_pelanggan (main editable fields) ---
     if (kotaPelanggan !== null) changes.kota_pelanggan = kotaPelanggan;
+    if (namaPelanggan !== null) changes.nama_pelanggan = namaPelanggan;
 
     try {
       const response = await correctResi(paketId, changes);
@@ -352,6 +355,24 @@ export function ResiReview() {
               : 'Kota pelanggan sudah otomatis ditentukan dari nama pengirim/penerima'
           }
           required
+        />
+
+        {/* =================================================================
+            NEW: Nama Pelanggan — resolved customer name
+            Similar to Kota Pelanggan, this is auto-resolved from the non-store
+            side of the label and can be manually overridden.
+        ================================================================= */}
+        <FieldInput
+          label="Nama Pelanggan"
+          value={namaPelanggan ?? ''}
+          onChange={(v) => setNamaPelanggan(v || null)}
+          confidence={namaPelanggan !== null ? 1.0 : 0.0}
+          placeholder="Contoh: Ahmad Wijaya"
+          helpText={
+            namaPelanggan === null
+              ? 'Tidak dapat otomatis — isi manual'
+              : 'Nama pelanggan sudah otomatis ditentukan dari nama pengirim/penerima'
+          }
         />
 
         {/* Row: Brand + Platform + Ekspedisi */}

@@ -18,3 +18,5 @@ export { PlatformDetailView } from '../../components/dashboard/PlatformDetailVie
 export { EkspedisiDetailView } from '../../components/dashboard/EkspedisiDetailView';
 export { BrandPerformanceReport } from '../../components/dashboard/BrandPerformanceReport';
 export { BrandHistoricalComparison } from '../../components/dashboard/BrandHistoricalComparison';
+export { PelangganView } from '../../components/dashboard/PelangganView';
+export { PelangganDetailView } from '../../components/dashboard/PelangganDetailView';
