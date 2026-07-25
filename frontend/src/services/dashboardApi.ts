@@ -140,6 +140,40 @@ export async function getPlatformDetail(platformId: number, period?: 'daily' | '
   return handleResponse<PlatformDetailResponse>(res);
 }
 
+// Ekspedisi detail
+
+export interface EkspedisiDetailResponse {
+  success: boolean;
+  ekspedisi: {
+    id: number;
+    nama: string;
+    slug: string | null;
+  };
+  stats: {
+    total_paket: number;
+    total_kerugian: number;
+    avg_per_hari: number;
+    trend_percentage: number;
+    trend_direction: 'up' | 'down' | 'stable';
+  };
+  trend: Array<{
+    period_label: string;
+    count: number;
+    kerugian: number;
+  }>;
+}
+
+export async function getEkspedisiDetail(ekspedisiId: number, period?: 'daily' | 'weekly' | 'monthly') {
+  const qs = new URLSearchParams();
+  if (period) qs.set('period', period);
+
+  const url = `${API_BASE}/dashboard/ekspedisi/${ekspedisiId}/detail${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, {
+    headers: getHeaders(),
+  });
+  return handleResponse<EkspedisiDetailResponse>(res);
+}
+
 // Brand Performance
 
 export async function getBrandPerformance(params?: {

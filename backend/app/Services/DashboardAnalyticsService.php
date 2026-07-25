@@ -421,4 +421,139 @@ class DashboardAnalyticsService
             'trend' => $trend,
         ];
     }
+
+    /**
+     * Get detailed stats for a single ekspedisi.
+     *
+     * @param int $ekspedisiId
+     * @param string $period 'daily' | 'weekly' | 'monthly'
+     * @return array{ekspedisi: array|null, stats: array|null, trend: array}
+     */
+    public function getEkspedisiDetail(int $ekspedisiId, string $period = 'monthly'): array
+    {
+        // Get ekspedisi info
+        $ekspedisi = DB::table('enum_ekspedisi')
+            ->where('id', $ekspedisiId)
+            ->first(['id', 'nama', 'slug']);
+
+        if (!$ekspedisi) {
+            return [
+                'ekspedisi' => null,
+                'stats' => null,
+                'trend' => [],
+            ];
+        }
+
+        // Get stats
+        $now = Carbon::now('Asia/Jakarta');
+        $startOfMonth = $now->copy()->startOfMonth();
+        $startOfLastMonth = $now->copy()->subMonth()->startOfMonth();
+        $startOfLastMonthEnd = $now->copy()->subMonth()->endOfMonth();
+
+        // This month stats
+        $thisMonthStats = DB::table('data_resi')
+            ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
+            ->where('data_resi.ekspedisi_id', $ekspedisiId)
+            ->whereIn('paket_retur.status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->selectRaw('COUNT(DISTINCT paket_retur.id) as paket_count')
+            ->selectRaw('COALESCE(SUM(paket_retur.total_kerugian), 0) as total_kerugian')
+            ->first();
+
+        // Last month stats (for trend calculation)
+        $lastMonthStats = DB::table('data_resi')
+            ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
+            ->where('data_resi.ekspedisi_id', $ekspedisiId)
+            ->whereIn('paket_retur.status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->whereBetween('paket_retur.tanggal', [$startOfLastMonth, $startOfLastMonthEnd])
+            ->selectRaw('COUNT(DISTINCT paket_retur.id) as paket_count')
+            ->selectRaw('COALESCE(SUM(paket_retur.total_kerugian), 0) as total_kerugian')
+            ->first();
+
+        $totalPaket = (int) ($thisMonthStats->paket_count ?? 0);
+        $totalKerugian = (float) ($thisMonthStats->total_kerugian ?? 0);
+        $lastMonthPaket = (int) ($lastMonthStats->paket_count ?? 0);
+
+        // Calculate avg per day (based on days passed this month)
+        $daysPassed = (int) $now->copy()->day;
+        $avgPerHari = $daysPassed > 0 ? round($totalPaket / $daysPassed, 1) : 0;
+
+        // Calculate trend percentage
+        $trendPercentage = 0.0;
+        $trendDirection = 'stable';
+        if ($lastMonthPaket > 0) {
+            $trendPercentage = round((($totalPaket - $lastMonthPaket) / $lastMonthPaket) * 100, 1);
+            $trendDirection = $trendPercentage > 0 ? 'up' : ($trendPercentage < 0 ? 'down' : 'stable');
+        }
+
+        // Get trend data for the period
+        $from = $now->copy()->subMonths(6)->startOfMonth();
+        $to = $now->copy()->endOfMonth();
+
+        $pakets = DB::table('data_resi')
+            ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
+            ->where('data_resi.ekspedisi_id', $ekspedisiId)
+            ->whereIn('paket_retur.status', [
+                PaketRetur::STATUS_TAHAP2_COMPLETED,
+                PaketRetur::STATUS_SYNCED,
+            ])
+            ->whereBetween('paket_retur.tanggal', [$from, $to])
+            ->get(['paket_retur.id', 'paket_retur.tanggal', 'paket_retur.total_kerugian']);
+
+        $grouped = [];
+        foreach ($pakets as $paket) {
+            $tanggal = $paket->tanggal instanceof Carbon
+                ? $paket->tanggal
+                : Carbon::parse($paket->tanggal);
+
+            $key = match ($period) {
+                'daily' => $tanggal->toDateString(),
+                'weekly' => $tanggal->startOfWeek()->toDateString(),
+                'monthly' => $tanggal->format('Y-m'),
+                default => $tanggal->format('Y-m'),
+            };
+
+            $label = match ($period) {
+                'daily' => $tanggal->toDateString(),
+                'weekly' => 'Week ' . $tanggal->weekOfYear,
+                'monthly' => $tanggal->format('M Y'),
+                default => $tanggal->format('M Y'),
+            };
+
+            if (!isset($grouped[$key])) {
+                $grouped[$key] = [
+                    'period_label' => $label,
+                    'count' => 0,
+                    'kerugian' => 0.0,
+                ];
+            }
+
+            $grouped[$key]['count']++;
+            $grouped[$key]['kerugian'] += (float) ($paket->total_kerugian ?? 0);
+        }
+
+        ksort($grouped);
+        $trend = array_values($grouped);
+
+        return [
+            'ekspedisi' => [
+                'id' => $ekspedisi->id,
+                'nama' => $ekspedisi->nama,
+                'slug' => $ekspedisi->slug,
+            ],
+            'stats' => [
+                'total_paket' => $totalPaket,
+                'total_kerugian' => $totalKerugian,
+                'avg_per_hari' => $avgPerHari,
+                'trend_percentage' => abs($trendPercentage),
+                'trend_direction' => $trendDirection,
+            ],
+            'trend' => $trend,
+        ];
+    }
 }

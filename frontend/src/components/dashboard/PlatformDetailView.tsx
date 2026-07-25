@@ -220,7 +220,7 @@ export function PlatformDetailView() {
           }}
         >
           <ChevronLeft size={18} />
-          Expedition List
+          Daftar Platform
         </button>
         <span style={{ color: 'var(--color-ink-muted)' }}>/</span>
         <span style={{ color: 'var(--color-primary)', fontWeight: 600, fontSize: '14px' }}>{platform.nama} Detail</span>
@@ -384,7 +384,7 @@ export function PlatformDetailView() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
           <div>
             <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
-              Return Volume Trend
+              Tren Volume Retur
             </h3>
             <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', margin: '4px 0 0' }}>
               Trend retur per {period === 'daily' ? 'hari' : period === 'weekly' ? 'minggu' : 'bulan'}
@@ -452,14 +452,14 @@ export function PlatformDetailView() {
           background: 'var(--color-surface-sunken)',
         }}>
           <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
-            Associated Packages
+            Daftar Paket
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-ink-muted)' }} />
               <input
                 type="text"
-                placeholder="Filter by ID..."
+                placeholder="Cari ID paket..."
                 value={paketSearch}
                 onChange={(e) => handleSearch(e.target.value)}
                 style={{
@@ -481,7 +481,7 @@ export function PlatformDetailView() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
             <thead>
               <tr style={{ background: 'var(--color-surface-sunken)', borderBottom: '1px solid var(--color-border)' }}>
-                <th style={{ textAlign: 'left', padding: '12px 24px', fontSize: '11px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Package ID</th>
+                <th style={{ textAlign: 'left', padding: '12px 24px', fontSize: '11px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>ID Paket</th>
                 <th style={{ textAlign: 'left', padding: '12px 24px', fontSize: '11px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Brand</th>
                 <th style={{ textAlign: 'left', padding: '12px 24px', fontSize: '11px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Tanggal</th>
                 <th style={{ textAlign: 'right', padding: '12px 24px', fontSize: '11px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Kerugian</th>
@@ -546,7 +546,7 @@ export function PlatformDetailView() {
           background: 'var(--color-surface-sunken)',
         }}>
           <p style={{ fontSize: '12px', color: 'var(--color-ink-muted)', margin: 0 }}>
-            Showing {pakets.length} of {paketTotal} entries
+            Menampilkan {pakets.length} dari {paketTotal} data
           </p>
           <div style={{ display: 'flex', gap: '4px' }}>
             <button

@@ -57,6 +57,7 @@ import {
   BrandView,
   PlatformView,
   EkspedisiView,
+  EkspedisiDetailView,
   JenisShippingView,
   MasterProdukView,
   OngkirKotaView,
@@ -231,6 +232,7 @@ function App() {
               <Route path="platform" element={<PlatformView />} />
               <Route path="platforms/:platformId" element={<PlatformDetailView />} />
               <Route path="ekspedisi" element={<EkspedisiView />} />
+              <Route path="ekspedisi/:ekspedisiId" element={<EkspedisiDetailView />} />
               <Route path="jenis-shipping" element={<JenisShippingView />} />
               <Route path="produk" element={<MasterProdukView />} />
               <Route path="tabel-kode" element={<TabelKodeView />} />

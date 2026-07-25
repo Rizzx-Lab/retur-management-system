@@ -137,6 +137,8 @@ Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
             ->name('sync-status');
         Route::get('/platform/{id}/detail', [DashboardController::class, 'platformDetail'])
             ->name('platform.detail');
+        Route::get('/ekspedisi/{id}/detail', [DashboardController::class, 'ekspedisiDetail'])
+            ->name('ekspedisi.detail');
         Route::get('/brand-performance', [BrandPerformanceController::class, 'index'])
             ->name('brand-performance');
     });

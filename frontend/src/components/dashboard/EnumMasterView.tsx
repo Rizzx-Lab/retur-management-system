@@ -1118,6 +1118,7 @@ function EkspedisiEmptyState({ onAdd }: { onAdd: () => void }) {
 }
 
 export function EkspedisiView() {
+  const navigate = useNavigate();
   const [ekspedisis, setEkspedisis] = useState<EkspedisiRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1372,6 +1373,7 @@ export function EkspedisiView() {
                   <button
                     className="ekspedisi-action-btn ekspedisi-action-btn--detail"
                     title="Detail"
+                    onClick={() => navigate(`/dashboard/ekspedisi/${e.id}`)}
                   >
                     <Eye size={16} />
                   </button>
