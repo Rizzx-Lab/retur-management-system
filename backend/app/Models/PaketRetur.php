@@ -27,9 +27,10 @@ class PaketRetur extends Model
         'tahap2_completed_at',
         'worker_id',
         'tabel_kode_id',
-        'total_kerugian',
-        'total_kerugian_produk',
-        'ongkir_kerugian',
+        'total_kerugikan',
+        'total_kerugikan_produk',
+        'ongkir_kerugikan',
+        'ongkir_unresolved',
         'sheets_row_id',
         'synced_at',
     ];
@@ -38,9 +39,10 @@ class PaketRetur extends Model
         'tanggal' => 'datetime',
         'tahap1_completed_at' => 'datetime',
         'tahap2_completed_at' => 'datetime',
-        'total_kerugian' => 'decimal:2',
-        'total_kerugian_produk' => 'decimal:2',
-        'ongkir_kerugian' => 'decimal:2',
+        'total_kerugikan' => 'decimal:2',
+        'total_kerugikan_produk' => 'decimal:2',
+        'ongkir_kerugikan' => 'decimal:2',
+        'ongkir_unresolved' => 'boolean',
         'synced_at' => 'datetime',
     ];
 
@@ -113,18 +115,22 @@ class PaketRetur extends Model
     }
 
     /**
-     * Recompute total_kerugian from data_produk lines and ongkir.
+     * Recompute total_kerugikan from data_produk lines and ongkir.
      *
-     * total_kerugian = total_kerugian_produk + COALESCE(ongkir_kerugian, 0)
+     * total_kerugikan = total_kerugikan_produk + COALESCE(ongkir_kerugikan, 0)
      *
-     * ongkir_kerugian is set by ResiScanService::resolveOngkir() when
+     * ongkir_kerugikan is set by ResiScanService::resolveOngkir() when
      * kota_pelanggan is resolved or changed, and stored independently for audit.
+     *
+     * NOTE: ongkir_unresolved is NOT recalculated here — it is set only at
+     * persist/correct time and preserved as an audit trail. Once flagged,
+     * the unresolved state is permanent unless manually cleared by an admin.
      */
     public function recomputeTotals(): void
     {
         $totalProduk = $this->dataProduk()->sum('kerugian_per_baris');
-        $this->total_kerugian_produk = $totalProduk;
-        $this->total_kerugian = $totalProduk + ($this->ongkir_kerugian ?? 0);
+        $this->total_kerugikan_produk = $totalProduk;
+        $this->total_kerugikan = $totalProduk + ($this->ongkir_kerugikan ?? 0);
         $this->save();
     }
 
@@ -150,5 +156,13 @@ class PaketRetur extends Model
     public function scopeCompleted($query)
     {
         return $query->where('status', self::STATUS_TAHAP2_COMPLETED);
+    }
+
+    /**
+     * Scope: packages with unresolved ongkir (kota didn't match master table).
+     */
+    public function scopeWithUnresolvedOngkir($query)
+    {
+        return $query->where('ongkir_unresolved', true);
     }
 }
