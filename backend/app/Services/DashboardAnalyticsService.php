@@ -323,12 +323,12 @@ class DashboardAnalyticsService
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
             ])
-            ->selectRaw('TRIM(UPPER(nama_pelanggan)) as customer_name')
+            ->selectRaw('TRIM(nama_pelanggan) as customer_name')
             ->selectRaw('COUNT(DISTINCT paket_retur.id) as return_count')
             ->selectRaw('SUM(COALESCE(paket_retur.total_kerugian, 0)) as total_kerugian')
             ->whereNotNull('nama_pelanggan')
             ->where('nama_pelanggan', '!=', '')
-            ->groupByRaw('TRIM(UPPER(nama_pelanggan))')
+            ->groupByRaw('TRIM(nama_pelanggan)')
             ->orderByDesc('return_count')
             ->limit($limit)
             ->get()
@@ -342,7 +342,7 @@ class DashboardAnalyticsService
             ])
             ->whereNotNull('nama_pelanggan')
             ->where('nama_pelanggan', '!=', '')
-            ->selectRaw('COUNT(DISTINCT TRIM(UPPER(nama_pelanggan))) as total')
+            ->selectRaw('COUNT(DISTINCT TRIM(nama_pelanggan)) as total')
             ->value('total');
 
         return [
