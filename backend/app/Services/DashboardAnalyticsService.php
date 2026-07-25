@@ -453,7 +453,7 @@ class DashboardAnalyticsService
         // This month stats
         $thisMonthStats = DB::table('data_resi')
             ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
-            ->where('data_resi.ekspedisi_id', $ekspedisiId)
+            ->where('ekspedisi_id', $ekspedisiId)
             ->whereIn('paket_retur.status', [
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
@@ -465,7 +465,7 @@ class DashboardAnalyticsService
         // Last month stats (for trend calculation)
         $lastMonthStats = DB::table('data_resi')
             ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
-            ->where('data_resi.ekspedisi_id', $ekspedisiId)
+            ->where('ekspedisi_id', $ekspedisiId)
             ->whereIn('paket_retur.status', [
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
@@ -497,7 +497,7 @@ class DashboardAnalyticsService
 
         $pakets = DB::table('data_resi')
             ->join('paket_retur', 'data_resi.paket_retur_id', '=', 'paket_retur.id')
-            ->where('data_resi.ekspedisi_id', $ekspedisiId)
+            ->where('ekspedisi_id', $ekspedisiId)
             ->whereIn('paket_retur.status', [
                 PaketRetur::STATUS_TAHAP2_COMPLETED,
                 PaketRetur::STATUS_SYNCED,
