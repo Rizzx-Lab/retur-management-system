@@ -31,7 +31,19 @@
       "PowerShell(php artisan serve --host=localhost --port=8000 2>&1)",
       "PowerShell(npm run build 2>&1)",
       "Read(//dev/**)",
-      "Read(//workspace/frontend/src/**)"
+      "Read(//workspace/frontend/src/**)",
+      "Read(//Users/User/Documents/Projects/retur/backend/app/Providers/**)",
+      "Read(//c/Users/User/Documents/Projects/retur/backend/app/Providers/**)",
+      "Read(//Users/User/Documents/Projects/retur/backend/**)",
+      "Read(//c/Users/User/Documents/Projects/retur/backend/**)"
+    ],
+    "additionalDirectories": [
+      "\\Users\\User\\Documents\\Projects\\retur\\backend\\app\\Observers",
+      "c:\\Users\\User\\Documents\\Projects\\retur\\backend\\app\\Observers",
+      "\\Users\\User\\Documents\\Projects\\retur\\backend\\app\\Providers",
+      "c:\\Users\\User\\Documents\\Projects\\retur\\backend\\app\\Providers",
+      "\\Users\\User\\Documents\\Projects\\retur\\backend",
+      "c:\\Users\\User\\Documents\\Projects\\retur\\backend"
     ]
   }
 }
