@@ -532,7 +532,7 @@ export function OngkirKotaView() {
 
   // Calculate stats from data
   const avgOngkir = rows.length > 0
-    ? Math.round(rows.reduce((sum, r) => sum + r.harga_ongkir, 0) / rows.length)
+    ? Math.round(rows.reduce((sum, r) => sum + (Number(r.harga_ongkir) || 0), 0) / rows.length)
     : 0;
   const activeCount = rows.filter(r => r.is_active).length;
   const activePercent = rows.length > 0
