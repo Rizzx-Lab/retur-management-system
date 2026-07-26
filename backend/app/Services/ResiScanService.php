@@ -1153,7 +1153,7 @@ class ResiScanService
         if (!$value) return null;
 
         $match = $this->scoreBrandMatch($value);
-        return $match?->brand->id;
+        return $match !== null ? $match['brand']->id : null;
     }
 
     /**
