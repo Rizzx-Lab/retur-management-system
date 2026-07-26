@@ -1103,14 +1103,14 @@ class DashboardAnalyticsService
             ->get()
             ->toArray();
 
-        // Get no_resi for each paket
+        // Get nomor_resi for each paket
         $paketIds = array_column($pakets, 'id');
         $noResiMap = [];
         if (!empty($paketIds)) {
             $noResiData = DB::table('data_resi')
                 ->whereIn('paket_retur_id', $paketIds)
                 ->selectRaw('paket_retur_id')
-                ->selectRaw("GROUP_CONCAT(DISTINCT no_resi ORDER BY no_resi SEPARATOR ', ') as no_resi")
+                ->selectRaw("GROUP_CONCAT(DISTINCT nomor_resi ORDER BY nomor_resi SEPARATOR ', ') as no_resi")
                 ->groupBy('paket_retur_id')
                 ->get()
                 ->keyBy('paket_retur_id')
