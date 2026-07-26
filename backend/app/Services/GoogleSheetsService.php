@@ -246,8 +246,23 @@ class GoogleSheetsService
             $this->createSheet($sheetTitle);
         }
 
+        // DEFENSIVE: Re-normalize row to ensure sequential integer keys.
+        // This fixes cases where the array might have non-sequential keys
+        // (e.g., due to null handling in mapToRow, queue serialization, etc.)
+        $row = $this->normalizeRowForApi($row);
+
         $rowNumber = $this->getNextRowNumber($sheetTitle);
         $range = "'{$sheetTitle}'!A{$rowNumber}:O{$rowNumber}";
+
+        // Double-check: ensure row is sequential before API call
+        if (array_keys($row) !== range(0, count($row) - 1)) {
+            Log::warning('GoogleSheetsService: Row keys not sequential after normalization', [
+                'sheet_title' => $sheetTitle,
+                'row_keys' => array_keys($row),
+                'row_count' => count($row),
+            ]);
+            $row = array_values($row);
+        }
 
         $body = new \Google\Service\Sheets\ValueRange([
             'values' => [$row],
@@ -268,6 +283,7 @@ class GoogleSheetsService
             Log::debug('GoogleSheetsService: Appended row', [
                 'sheet_title' => $sheetTitle,
                 'row_number' => $rowNumber,
+                'row_count' => count($row),
             ]);
 
             return [
@@ -279,6 +295,7 @@ class GoogleSheetsService
             Log::error('GoogleSheetsService: Failed to append row', [
                 'sheet_title' => $sheetTitle,
                 'row' => $row,
+                'row_keys' => array_keys($row),
                 'error' => $e->getMessage(),
             ]);
             throw $this->wrapException($e);
@@ -308,6 +325,10 @@ class GoogleSheetsService
 
         $sheetTitle = $matches[1];
         $rowNumber = (int) $matches[2];
+
+        // DEFENSIVE: Re-normalize row to ensure sequential integer keys
+        $row = $this->normalizeRowForApi($row);
+
         $range = "'{$sheetTitle}'!A{$rowNumber}:O{$rowNumber}";
 
         $body = new \Google\Service\Sheets\ValueRange([
@@ -339,6 +360,8 @@ class GoogleSheetsService
         } catch (\Throwable $e) {
             Log::error('GoogleSheetsService: Failed to update row', [
                 'sheets_row_id' => $sheetsRowId,
+                'row' => $row,
+                'row_keys' => array_keys($row),
                 'error' => $e->getMessage(),
             ]);
             throw $this->wrapException($e);
@@ -381,6 +404,47 @@ class GoogleSheetsService
             ]);
             throw $this->wrapException($e);
         }
+    }
+
+    /**
+     * Normalize a row array for Google Sheets API.
+     *
+     * Ensures:
+     * - Array has sequential integer keys starting from 0
+     * - All values are strings (or null/empty)
+     * - Exactly 15 columns (pads with empty strings)
+     *
+     * This fixes issues where PHP arrays might have non-sequential keys
+     * (causing json_encode to produce an object instead of an array).
+     *
+     * @param array $row
+     * @return array
+     */
+    private function normalizeRowForApi(array $row): array
+    {
+        // Re-index to sequential integer keys
+        $row = array_values($row);
+
+        // Ensure exactly 15 columns
+        while (count($row) < 15) {
+            $row[] = '';
+        }
+        $row = array_slice($row, 0, 15);
+
+        // Ensure all values are strings (or null)
+        // This fixes issues where objects or other types might cause API errors
+        $row = array_map(function ($value) {
+            if ($value === null) {
+                return '';
+            }
+            if (is_scalar($value)) {
+                return (string) $value;
+            }
+            // For objects/arrays, convert to string representation
+            return json_encode($value) ?: '';
+        }, $row);
+
+        return $row;
     }
 
     /**
