@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   LineChart as RechartsLineChart,
   Line,
@@ -18,7 +19,8 @@ import {
 } from 'recharts';
 import {
   Calendar, Download, Package, Wallet, TrendingDown, BarChart2, Zap, RefreshCw,
-  LineChart as LineChartIcon, PieChart, MoreVertical, ChevronLeft, ChevronRight, Filter, X
+  LineChart as LineChartIcon, PieChart, MoreVertical, ChevronLeft, ChevronRight, Filter, X,
+  ExternalLink
 } from 'lucide-react';
 import {
   getDashboardSummary,
@@ -49,6 +51,7 @@ function formatRupiah(n: number) {
 type Period = SummaryPeriod;
 
 export function DashboardOverview() {
+  const navigate = useNavigate();
   const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
   const [trend, setTrend] = useState<KerugianTrendResponse | null>(null);
   const [platform, setPlatform] = useState<PlatformDistributionResponse | null>(null);
@@ -60,6 +63,13 @@ export function DashboardOverview() {
   const [customTo, setCustomTo] = useState<string>('');     // YYYY-MM-DD
   const [showDatePicker, setShowDatePicker] = useState(false);
   const datePickerRef = useRef<HTMLDivElement>(null);
+
+  // ── SORT STATE FOR TOP CUSTOMERS ──
+  const [topCustomersSort, setTopCustomersSort] = useState<'tertinggi' | 'terbaru'>('tertinggi');
+
+  // ── OVERFLOW MENU STATE ──
+  const [showPlatformMenu, setShowPlatformMenu] = useState(false);
+  const platformMenuRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(false);
@@ -76,12 +86,15 @@ export function DashboardOverview() {
       if (datePickerRef.current && !datePickerRef.current.contains(e.target as Node)) {
         setShowDatePicker(false);
       }
+      if (platformMenuRef.current && !platformMenuRef.current.contains(e.target as Node)) {
+        setShowPlatformMenu(false);
+      }
     }
-    if (showDatePicker) {
+    if (showDatePicker || showPlatformMenu) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showDatePicker]);
+  }, [showDatePicker, showPlatformMenu]);
 
   // ── HELPERS: compute API params from current state ──
   function summaryParams() {
@@ -681,9 +694,63 @@ export function DashboardOverview() {
             <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', fontWeight: 600, color: 'var(--color-primary)', margin: 0 }}>
               Distribusi per Platform
             </h4>
-            <button className="dashboard-btn-icon" aria-label="Opsi lainnya">
-              <MoreVertical size={18} />
-            </button>
+            <div style={{ position: 'relative' }} ref={platformMenuRef}>
+              <button
+                className="dashboard-btn-icon"
+                aria-label="Opsi lainnya"
+                onClick={() => setShowPlatformMenu((v) => !v)}
+              >
+                <MoreVertical size={18} />
+              </button>
+              {showPlatformMenu && (
+                <div style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 4px)',
+                  right: 0,
+                  background: 'white',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                  zIndex: 100,
+                  minWidth: '160px',
+                  overflow: 'hidden',
+                }}>
+                  {platform?.data && platform.data.length > 0 ? (
+                    platform.data.map((p) => (
+                      <button
+                        key={p.platform_id}
+                        onClick={() => {
+                          navigate(`/dashboard/platform/${p.platform_id}`);
+                          setShowPlatformMenu(false);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          width: '100%',
+                          padding: '10px 14px',
+                          border: 'none',
+                          background: 'none',
+                          cursor: 'pointer',
+                          fontSize: '13px',
+                          color: 'var(--color-ink)',
+                          textAlign: 'left',
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-surface-sunken)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+                      >
+                        <ExternalLink size={14} />
+                        {p.platform_nama}
+                      </button>
+                    ))
+                  ) : (
+                    <div style={{ padding: '12px 14px', fontSize: '13px', color: 'var(--color-ink-muted)' }}>
+                      Tidak ada data platform
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {platform?.data && platform.data.length > 0 ? (
@@ -760,17 +827,22 @@ export function DashboardOverview() {
             <span style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', color: 'var(--color-ink-muted)' }}>
               <Filter size={16} />
             </span>
-            <select style={{
-              padding: '6px 32px 6px 32px',
-              border: '1px solid var(--color-border)',
-              borderRadius: '8px',
-              fontSize: '12px',
-              fontWeight: 500,
-              background: 'white',
-              appearance: 'none',
-            }}>
-              <option>Retur Tertinggi</option>
-              <option>Terbaru</option>
+            <select
+              value={topCustomersSort}
+              onChange={(e) => setTopCustomersSort(e.target.value as 'tertinggi' | 'terbaru')}
+              style={{
+                padding: '6px 32px 6px 32px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: 500,
+                background: 'white',
+                appearance: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="tertinggi">Retur Tertinggi</option>
+              <option value="terbaru">Kerugian Tertinggi</option>
             </select>
           </div>
         </div>
@@ -791,7 +863,11 @@ export function DashboardOverview() {
                 </tr>
               </thead>
               <tbody>
-                {topCustomers.data.map((c, i) => (
+                {([...topCustomers.data].sort((a, b) =>
+                  topCustomersSort === 'tertinggi'
+                    ? b.return_count - a.return_count
+                    : b.total_kerugian - a.total_kerugian
+                )).map((c, i) => (
                   <tr key={i}>
                     <td style={{ padding: '8px 16px', borderBottom: '1px solid var(--color-border)', color: 'var(--color-ink)' }}>{i + 1}</td>
                     <td style={{ padding: '8px 16px', borderBottom: '1px solid var(--color-border)', color: 'var(--color-ink)' }}>{c.customer_name || <em style={{ color: 'var(--color-ink-muted)' }}>tidak ada nama</em>}</td>
