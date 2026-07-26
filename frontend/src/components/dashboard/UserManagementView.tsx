@@ -15,7 +15,6 @@ import * as api from '../../services/userApi';
 const ROLES: { value: UserRole; label: string }[] = [
   { value: 'worker', label: 'Worker' },
   { value: 'atasan', label: 'Atasan' },
-  { value: 'admin', label: 'Admin' },
 ];
 
 interface FormState {
@@ -187,11 +186,9 @@ export function UserManagementView() {
           email: form.email,
           role: form.role,
           is_active: form.is_active,
+          // Always include phone so it can be cleared
+          phone: form.phone || '',
         };
-        // Only include phone if it's not empty
-        if (form.phone.trim()) {
-          updateData.phone = form.phone;
-        }
         // Only include password if provided
         if (form.password) {
           updateData.password = form.password;
