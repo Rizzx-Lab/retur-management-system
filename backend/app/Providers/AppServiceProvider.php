@@ -2,8 +2,22 @@
 
 namespace App\Providers;
 
+use App\Models\DataResi;
+use App\Models\EnumBrand;
+use App\Models\EnumEkspedisi;
+use App\Models\EnumJenisShipping;
+use App\Models\EnumPlatform;
 use App\Models\PaketRetur;
+use App\Models\TabelKode;
+use App\Models\User;
+use App\Observers\DataResiObserver;
+use App\Observers\EnumBrandObserver;
+use App\Observers\EnumEkspedisiObserver;
+use App\Observers\EnumJenisShippingObserver;
+use App\Observers\EnumPlatformObserver;
 use App\Observers\PaketReturObserver;
+use App\Observers\TabelKodeObserver;
+use App\Observers\UserObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,7 +35,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Register PaketRetur observer for event-driven Sheets sync
+        // PaketRetur observer: dispatches Sheets sync jobs when PaketRetur is updated
         PaketRetur::observe(PaketReturObserver::class);
+
+        // Lookup table observers: touch PaketRetur.updated_at when relevant fields change
+        // This makes PaketRetur records eligible for resync via SheetsSyncOrchestrator
+        DataResi::observe(DataResiObserver::class);
+        EnumBrand::observe(EnumBrandObserver::class);
+        EnumEkspedisi::observe(EnumEkspedisiObserver::class);
+        EnumJenisShipping::observe(EnumJenisShippingObserver::class);
+        EnumPlatform::observe(EnumPlatformObserver::class);
+        TabelKode::observe(TabelKodeObserver::class);
+        User::observe(UserObserver::class);
     }
 }
