@@ -81,7 +81,7 @@ class SheetsSyncOrchestrator
             $rowData = $this->mapToRow($paket);
             $sheetTitle = $this->syncService->getMonthTabKey($paket->tanggal);
 
-            $report->addResult($paket->id, new SyncResult(true, 0, $sheetTitle));
+            $report->addResult($paket->id, SyncResult::success(0, $sheetTitle));
         }
 
         return $report;
