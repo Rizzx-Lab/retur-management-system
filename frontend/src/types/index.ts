@@ -683,7 +683,7 @@ export interface KotaDistributionResponse {
 export interface UnresolvedOngkirItem {
   kota_display: string;
   paket_count: number;
-  total_kerugikan: number;
+  total_kerugian: number;
 }
 
 export interface UnresolvedOngkirResponse {

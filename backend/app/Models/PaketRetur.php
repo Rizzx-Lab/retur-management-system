@@ -27,9 +27,9 @@ class PaketRetur extends Model
         'tahap2_completed_at',
         'worker_id',
         'tabel_kode_id',
-        'total_kerugikan',
-        'total_kerugikan_produk',
-        'ongkir_kerugikan',
+        'total_kerugian',
+        'total_kerugian_produk',
+        'ongkir_kerugian',
         'ongkir_unresolved',
         'sheets_row_id',
         'synced_at',
@@ -39,9 +39,9 @@ class PaketRetur extends Model
         'tanggal' => 'datetime',
         'tahap1_completed_at' => 'datetime',
         'tahap2_completed_at' => 'datetime',
-        'total_kerugikan' => 'decimal:2',
-        'total_kerugikan_produk' => 'decimal:2',
-        'ongkir_kerugikan' => 'decimal:2',
+        'total_kerugian' => 'decimal:2',
+        'total_kerugian_produk' => 'decimal:2',
+        'ongkir_kerugian' => 'decimal:2',
         'ongkir_unresolved' => 'boolean',
         'synced_at' => 'datetime',
     ];
@@ -115,11 +115,11 @@ class PaketRetur extends Model
     }
 
     /**
-     * Recompute total_kerugikan from data_produk lines and ongkir.
+     * Recompute total_kerugian from data_produk lines and ongkir.
      *
-     * total_kerugikan = total_kerugikan_produk + COALESCE(ongkir_kerugikan, 0)
+     * total_kerugian = total_kerugian_produk + COALESCE(ongkir_kerugian, 0)
      *
-     * ongkir_kerugikan is set by ResiScanService::resolveOngkir() when
+     * ongkir_kerugian is set by ResiScanService::resolveOngkir() when
      * kota_pelanggan is resolved or changed, and stored independently for audit.
      *
      * NOTE: ongkir_unresolved is NOT recalculated here — it is set only at
@@ -129,8 +129,8 @@ class PaketRetur extends Model
     public function recomputeTotals(): void
     {
         $totalProduk = $this->dataProduk()->sum('kerugian_per_baris');
-        $this->total_kerugikan_produk = $totalProduk;
-        $this->total_kerugikan = $totalProduk + ($this->ongkir_kerugikan ?? 0);
+        $this->total_kerugian_produk = $totalProduk;
+        $this->total_kerugian = $totalProduk + ($this->ongkir_kerugian ?? 0);
         $this->save();
     }
 

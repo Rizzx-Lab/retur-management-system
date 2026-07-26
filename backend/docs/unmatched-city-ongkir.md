@@ -61,7 +61,7 @@ $ongkirResult = $this->resolveOngkir($kotaPelanggan);
 $ongkirKerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
 // ...
 PaketRetur::create([
-    'ongkir_kerugikan' => $ongkirKerugian, // ← null if no match
+    'ongkir_kerugian' => $ongkirKerugian, // ← null if no match
     'total_kerugian' => $ongkirKerugian ?? 0.0, // ← 0 if null
 ]);
 ```
@@ -76,7 +76,7 @@ $paket->recomputeTotals();
 
 **In `recomputeTotals()` (PaketRetur.php, line 127):**
 ```php
-$this->total_kerugian = $totalProduk + ($this->ongkir_kerugikan ?? 0);
+$this->total_kerugian = $totalProduk + ($this->ongkir_kerugian ?? 0);
 ```
 
 ### What Happens on Unmatched City
@@ -85,8 +85,8 @@ $this->total_kerugian = $totalProduk + ($this->ongkir_kerugikan ?? 0);
 |-----------|--------|
 | `kota_pelanggan` is null | `resolveOngkir()` returns `null` immediately |
 | No match in master table | `resolveOngkir()` returns `null` after all 3 steps |
-| `ongkir_kerugikan` | Set to `null` (NOT 0) |
-| `total_kerugikan` | Computed as `total_kerugikan_produk + 0` (null coalesced to 0) |
+| `ongkir_kerugian` | Set to `null` (NOT 0) |
+| `total_kerugian` | Computed as `total_kerugian_produk + 0` (null coalesced to 0) |
 | Worker flow | **Non-blocking** — package saves normally |
 | Exception thrown | **No** |
 | Log entry | **No** |
@@ -94,19 +94,19 @@ $this->total_kerugian = $totalProduk + ($this->ongkir_kerugikan ?? 0);
 
 ### Impact on Dashboard Analytics
 
-`total_kerugikan` is used as-is in all dashboard aggregation queries:
+`total_kerugian` is used as-is in all dashboard aggregation queries:
 
-- `getSummary()` → `COALESCE(SUM(total_kerugikan), 0)` — unresolved packages contribute **0**
-- `getPlatformDistribution()` → `COALESCE(SUM(paket_retur.total_kerugikan), 0)` — unresolved packages contribute **0**
-- `getKotaDistribution()` → `SUM(COALESCE(paket_retur.total_kerugikan, 0))` — unresolved packages contribute **0** to their city's total
-- `getKerugianTrend()` → `(float) ($paket->total_kerugikan ?? 0)` — unresolved packages contribute **0**
+- `getSummary()` → `COALESCE(SUM(total_kerugian), 0)` — unresolved packages contribute **0**
+- `getPlatformDistribution()` → `COALESCE(SUM(paket_retur.total_kerugian), 0)` — unresolved packages contribute **0**
+- `getKotaDistribution()` → `SUM(COALESCE(paket_retur.total_kerugian, 0))` — unresolved packages contribute **0** to their city's total
+- `getKerugianTrend()` → `(float) ($paket->total_kerugian ?? 0)` — unresolved packages contribute **0**
 
-**Problem**: A package with 5 products worth Rp 200,000 in losses but an unresolved city shows as **Rp 0 total_kerugikan** in the dashboard, making it look like it caused zero loss when the real shipping cost is simply unknown. This understates the true cost of returns.
+**Problem**: A package with 5 products worth Rp 200,000 in losses but an unresolved city shows as **Rp 0 total_kerugian** in the dashboard, making it look like it caused zero loss when the real shipping cost is simply unknown. This understates the true cost of returns.
 
 ### Summary of Current Behavior
 
-1. **Silent null**: When `resolveOngkir()` finds no match, `ongkir_kerugikan` is set to `null` (correct — not confused with 0)
-2. **Null coalesced to 0 in total**: `recomputeTotals()` uses `($this->ongkir_keruhkan ?? 0)`, so `total_kerugikan` is only missing the shipping cost, not the product cost
+1. **Silent null**: When `resolveOngkir()` finds no match, `ongkir_kerugian` is set to `null` (correct — not confused with 0)
+2. **Null coalesced to 0 in total**: `recomputeTotals()` uses `($this->ongkir_keruhkan ?? 0)`, so `total_kerugian` is only missing the shipping cost, not the product cost
 3. **No flag**: There is no `ongkir_unresolved` column or equivalent to indicate "this package couldn't have its ongkir resolved"
 4. **No visibility**: Dashboard has no way to distinguish "genuinely low-loss package" from "package with unresolved ongkir that needs admin follow-up"
 5. **No admin notification**: No "Ongkir Belum Diketahui" section exists
@@ -123,7 +123,7 @@ $this->total_kerugian = $totalProduk + ($this->ongkir_kerugikan ?? 0);
 Schema::table('paket_retur', function (Blueprint $table) {
     $table->boolean('ongkir_unresolved')
         ->default(false)
-        ->after('ongkir_kerugikan')
+        ->after('ongkir_kerugian')
         ->comment('True when kota_pelanggan did not match any row in master_harga_ongkir_kota.');
 });
 ```
@@ -152,11 +152,11 @@ $paket->recomputeTotals();
 
 **In `recomputeTotals()`** (PaketRetur.php): Flag is NOT recalculated here — it is only set when `kota_pelanggan` changes. The flag represents "the city at the time of scan could not be resolved" and should not change when products are added.
 
-### 3. How `total_kerugikan` Excludes Unresolved Packages from Appearing as Zero-Loss
+### 3. How `total_kerugian` Excludes Unresolved Packages from Appearing as Zero-Loss
 
 **Key insight**: The fix does NOT change how `total_kerinkan` is computed. Instead, the flag allows the dashboard to **filter out** unresolved packages from city-specific cost reports, or to show them separately.
 
-For the aggregate summary (`getSummary()`, `getPlatformDistribution()`, etc.), unresolved packages still appear in `total_paket` counts — they are real returns. Their `total_kerugikan` correctly shows only the product loss (not the unknown ongkir). The new `ongkir_unresolved` flag allows the admin UI to surface these packages separately.
+For the aggregate summary (`getSummary()`, `getPlatformDistribution()`, etc.), unresolved packages still appear in `total_paket` counts — they are real returns. Their `total_kerugian` correctly shows only the product loss (not the unknown ongkir). The new `ongkir_unresolved` flag allows the admin UI to surface these packages separately.
 
 ### 4. New Backend Method: `getUnresolvedOngkirKota()`
 
