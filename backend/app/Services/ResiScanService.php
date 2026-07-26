@@ -409,7 +409,7 @@ class ResiScanService
 
             // Resolve ongkir from kota_pelanggan.
             $ongkirResult = $this->resolveOngkir($kotaPelanggan);
-            $ongkirKeruntungan = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+            $ongkirkerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
             // Flag: ongkir unresolved when kota_pelanggan is known but no match found in master table.
             // Null kota_pelanggan does NOT set this flag—that means the city was never determined.
             $ongkirUnresolved = ($ongkirResult === null && $kotaPelanggan !== null);
@@ -421,10 +421,10 @@ class ResiScanService
                 'worker_tahap1_id' => $workerId, // Backward compat - Tahap 1 worker assignment
                 'worker_id' => $workerId,         // Primary worker_id for continuous single-worker flow
                 'tabel_kode_id' => $kodeTokoId,
-                'ongkir_keruntungan' => $ongkirKeruntungan,
+                'ongkir_kerugian' => $ongkirkerugian,
                 'ongkir_unresolved' => $ongkirUnresolved,
-                'total_keruntungan_produk' => 0.0,
-                'total_keruntungan' => $ongkirKeruntungan ?? 0.0,
+                'total_kerugian_produk' => 0.0,
+                'total_kerugian' => $ongkirkerugian ?? 0.0,
             ]);
 
             // All manual entry fields have confidence = 1.0 (worker-verified)
@@ -537,13 +537,13 @@ class ResiScanService
             $matchedBrandId = $kotaPelangganResult['matched_brand_id'];
 
             // Resolve ongkir from kota_pelanggan and store on the paket.
-            // If kota_pelanggan is null (unresolved), ongkir_kerugikan stays null.
+            // If kota_pelanggan is null (unresolved), ongkir_kerugian stays null.
             $ongkirResult = $this->resolveOngkir($kotaPelanggan);
-            $ongkirKeruntungan = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
+            $ongkirkerugian = $ongkirResult !== null ? $ongkirResult['harga_ongkir'] : null;
             // Flag: set only when kota_pelanggan is known but no match was found.
             $paket->ongkir_unresolved = ($ongkirResult === null && $kotaPelanggan !== null);
-            $paket->ongkir_keruntungan = $ongkirKeruntungan;
-            $paket->recomputeTotals(); // total_keruntungan = total_keruntungan_produk + ongkir_keruntungan
+            $paket->ongkir_kerugian = $ongkirkerugian;
+            $paket->recomputeTotals(); // total_kerugian = total_kerugian_produk + ongkir_kerugian
 
             // If enum_brand lookup from sender/recipient resolved a brand that
             // wasn't captured by the OCR brand field, update brand_id and kode_toko.

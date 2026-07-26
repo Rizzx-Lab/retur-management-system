@@ -20,7 +20,7 @@ Membuat halaman detail platform di dashboard admin yang menampilkan statistik da
 |---|----------|-------|
 | 1 | Route | `/dashboard/platforms/:id` |
 | 2 | Trend Chart | Filterable (daily/weekly/monthly) |
-| 3 | Table Columns | Paket ID, Brand, Tanggal, Kerugikan, Status, Action |
+| 3 | Table Columns | Paket ID, Brand, Tanggal, kerugian, Status, Action |
 | 4 | View Detail Paket | Buka modal existing |
 
 ## Todo List
