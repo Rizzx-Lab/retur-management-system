@@ -8242,6 +8242,17 @@ code, pre, .font-mono {
   color: var(--color-success);
 }
 
+/* Pending state - step not yet started */
+.step-indicator__item--pending .step-indicator__number {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-border);
+}
+
+.step-indicator__item--pending .step-indicator__label {
+  color: var(--color-ink-muted);
+}
+
 .step-indicator__line {
   flex: 1;
   height: 2px;
