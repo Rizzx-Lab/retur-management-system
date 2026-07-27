@@ -21,12 +21,16 @@ interface WorkerStepHeaderProps {
   title: string;
   /** Which step is currently active: 1 = Resi, 2 = Produk */
   activeStep: 1 | 2;
+  /** Array of completed step numbers (e.g., [1] means step 1 is completed) */
+  completedSteps?: number[];
   /** Optional custom onClick for the back button (defaults to browser back) */
   onBack?: () => void;
 }
 
-export function WorkerStepHeader({ title, activeStep, onBack }: WorkerStepHeaderProps) {
+export function WorkerStepHeader({ title, activeStep, completedSteps = [], onBack }: WorkerStepHeaderProps) {
   const navigate = useNavigate();
+
+  const isStepCompleted = (step: number) => completedSteps.includes(step);
 
   const handleBack = () => {
     if (onBack) {
@@ -34,6 +38,30 @@ export function WorkerStepHeader({ title, activeStep, onBack }: WorkerStepHeader
     } else {
       navigate(-1); // browser back
     }
+  };
+
+  // Determine step state: 'active' | 'completed' | 'pending'
+  const getStep1State = () => {
+    if (activeStep === 1) return 'active';
+    if (isStepCompleted(1)) return 'completed';
+    return 'pending';
+  };
+
+  const getStep2State = () => {
+    if (activeStep === 2) return 'active';
+    if (isStepCompleted(2)) return 'completed';
+    return 'pending';
+  };
+
+  const getStepClass = (state: 'active' | 'completed' | 'pending') => {
+    return `step-indicator__item--${state}`;
+  };
+
+  const renderStepNumber = (step: number, state: 'active' | 'completed' | 'pending') => {
+    if (state === 'completed') {
+      return <CheckIcon />;
+    }
+    return String(step);
   };
 
   return (
@@ -64,13 +92,15 @@ export function WorkerStepHeader({ title, activeStep, onBack }: WorkerStepHeader
 
       {/* Step Indicator */}
       <div className="step-indicator">
-        <div className={`step-indicator__item ${activeStep === 1 ? 'step-indicator__item--active' : 'step-indicator__item--completed'}`}>
-          <div className="step-indicator__number">{activeStep === 1 ? '1' : <CheckIcon />}</div>
+        {/* Step 1: Resi */}
+        <div className={`step-indicator__item ${getStepClass(getStep1State())}`}>
+          <div className="step-indicator__number">{renderStepNumber(1, getStep1State())}</div>
           <span className="step-indicator__label">Resi</span>
         </div>
         <div className="step-indicator__line"></div>
-        <div className={`step-indicator__item ${activeStep === 2 ? 'step-indicator__item--active' : 'step-indicator__item--completed'}`}>
-          <div className="step-indicator__number">{activeStep === 2 ? '2' : <CheckIcon />}</div>
+        {/* Step 2: Produk */}
+        <div className={`step-indicator__item ${getStepClass(getStep2State())}`}>
+          <div className="step-indicator__number">{renderStepNumber(2, getStep2State())}</div>
           <span className="step-indicator__label">Produk</span>
         </div>
       </div>

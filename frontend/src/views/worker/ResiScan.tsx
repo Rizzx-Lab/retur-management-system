@@ -435,7 +435,7 @@ export function ResiScan() {
   return (
     <div className="resi-scan-page">
       {/* Shared step header */}
-      <WorkerStepHeader title="Scan Paket" activeStep={1} onBack={handleBack} />
+      <WorkerStepHeader title="Scan Paket" activeStep={1} completedSteps={[]} onBack={handleBack} />
 
       <main className="resi-scan-content">
         <canvas ref={canvasRef} style={{ display: 'none' }} />

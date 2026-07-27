@@ -775,31 +775,49 @@ code, pre, .font-mono {
   font-size: 14px;
 }
 
-/* ── Sidebar ─────────────────────────────────────────────────── */
+/* ── Dashboard Layout ─────────────────────────────────────── */
+
+.dash-layout {
+  display: flex;
+  min-height: 100vh;
+  overflow: hidden;
+}
 
 .dash-sidebar {
-  width: 240px;
-  min-width: 240px;
+  width: 64px;
+  min-width: 64px;
+  flex-shrink: 0;
   background: var(--color-ink);
   color: #e2e8f0;
   display: flex;
   flex-direction: column;
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  overflow-y: auto;
+  position: relative;
+  overflow: visible;
+  transition: width 250ms ease-in-out;
 }
 
+.dash-sidebar--expanded {
+  width: 260px;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Brand/Logo Section */
 .dash-sidebar-brand {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-bottom: 1px solid rgba(255,255,255,0.1);
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  height: 64px;
+  overflow: hidden;
 }
 
-.dash-sidebar-brand svg {
+.dash-sidebar--expanded .dash-sidebar-brand {
+  justify-content: flex-start;
+}
+
+.dash-sidebar-logo {
   flex-shrink: 0;
   border-radius: 8px;
 }
@@ -808,6 +826,18 @@ code, pre, .font-mono {
   display: flex;
   flex-direction: column;
   line-height: 1.1;
+  white-space: nowrap;
+  opacity: 0;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  transition: opacity 200ms ease-in-out, width 200ms ease-in-out;
+}
+
+.dash-sidebar--expanded .dash-sidebar-brand-text {
+  opacity: 1;
+  width: auto;
+  min-width: auto;
 }
 
 .dash-sidebar-brand-name {
@@ -829,29 +859,41 @@ code, pre, .font-mono {
   color: #FF7A55;
 }
 
-.dash-sidebar-brand-icon {
-  color: var(--color-secondary);
-}
-
+/* Navigation */
 .dash-sidebar-nav {
   flex: 1;
-  padding: var(--space-2) 0;
+  padding: 12px 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow: hidden;
 }
 
 .dash-nav-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 10px var(--space-4);
+  gap: 12px;
+  padding: 10px 0;
   color: #94A39E;
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: background 150ms ease, color 150ms ease;
   border-left: 3px solid transparent;
+  position: relative;
+}
+
+/* Collapsed: center the icon, hide label completely */
+.dash-nav-item {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.dash-sidebar--expanded .dash-nav-item {
+  justify-content: flex-start;
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
 .dash-nav-item:hover {
@@ -866,6 +908,19 @@ code, pre, .font-mono {
   font-weight: 600;
 }
 
+/* Active state in collapsed mode - show indicator */
+.dash-nav-item--active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 24px;
+  background: var(--color-primary);
+  border-radius: 0 4px 4px 0;
+}
+
 .dash-nav-icon {
   width: 20px;
   height: 20px;
@@ -873,20 +928,55 @@ code, pre, .font-mono {
   align-items: center;
   justify-content: center;
   color: inherit;
+  flex-shrink: 0;
 }
 
+/* Collapsed: icon stays centered, label takes no space */
+.dash-nav-label {
+  white-space: nowrap;
+  opacity: 0;
+  width: 0;
+  min-width: 0;
+  flex: 0;
+  overflow: hidden;
+  transition: opacity 200ms ease-in-out, width 200ms ease-in-out, flex 200ms ease-in-out;
+}
+
+.dash-sidebar--expanded .dash-nav-label {
+  opacity: 1;
+  width: auto;
+  min-width: auto;
+  flex: 1;
+}
+
+/* Footer */
 .dash-sidebar-footer {
-  padding: var(--space-4);
-  border-top: 1px solid var(--color-border);
+  padding: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 12px;
+  overflow: hidden;
 }
 
 .dash-sidebar-user {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  align-items: center;
+  white-space: nowrap;
+  opacity: 0;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  transition: opacity 200ms ease-in-out, width 200ms ease-in-out;
+}
+
+.dash-sidebar--expanded .dash-sidebar-user {
+  align-items: flex-start;
+  opacity: 1;
+  width: auto;
+  min-width: auto;
 }
 
 .dash-sidebar-user-name {
@@ -904,8 +994,9 @@ code, pre, .font-mono {
 .dash-sidebar-logout {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 8px 12px;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0;
   background: transparent;
   border: 1px solid #4a5568;
   border-radius: 6px;
@@ -913,7 +1004,13 @@ code, pre, .font-mono {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all 150ms ease;
+  overflow: hidden;
+}
+
+.dash-sidebar--expanded .dash-sidebar-logout {
+  padding: 8px 12px;
+  justify-content: flex-start;
 }
 
 .dash-sidebar-logout:hover {
@@ -925,10 +1022,11 @@ code, pre, .font-mono {
 /* ── Main Content ─────────────────────────────────────────────── */
 
 .dash-main {
-  margin-left: 240px;
   flex: 1;
   padding: var(--space-6);
   min-width: 0;
+  overflow-x: auto;
+  transition: padding-left 250ms ease-in-out;
 }
 
 /* ── Page Header ──────────────────────────────────────────────── */
@@ -8240,6 +8338,17 @@ code, pre, .font-mono {
 
 .step-indicator__item--completed .step-indicator__label {
   color: var(--color-success);
+}
+
+/* Pending state - step not yet started */
+.step-indicator__item--pending .step-indicator__number {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-border);
+}
+
+.step-indicator__item--pending .step-indicator__label {
+  color: var(--color-ink-muted);
 }
 
 .step-indicator__line {
