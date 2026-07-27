@@ -6,17 +6,16 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { NavigateFunction } from 'react-router-dom';
 import axios from 'axios';
 import { Eye, Search, X, AlertCircle, ChevronLeft, ChevronRight, Filter, Package, Calendar } from 'lucide-react';
 import * as paketApi from '../../services/paketApi';
 import * as masterDataApi from '../../services/masterDataApi';
 import type {
   PaketListRow,
-  PaketDetailResponse,
 } from '../../services/paketApi';
 import type { EnumBrand, EnumPlatform, EnumEkspedisi } from '../../types';
-import { formatDatetime, formatDate, formatTime } from '../../utils/dateUtils';
+import { formatDate, formatTime } from '../../utils/dateUtils';
+import { PaketDetailModal } from './PaketDetailModal';
 
 // ─── Status badge ───────────────────────────────────────────────────────────────
 
@@ -139,229 +138,6 @@ function getColorFromString(str: string): string {
 
 function is401(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 401;
-}
-
-// ─── Detail Modal ─────────────────────────────────────────────────────────────
-
-function DetailModal({ paketId, onClose, navigate }: { paketId: string; onClose: () => void; navigate: NavigateFunction }) {
-  const [detail, setDetail] = useState<PaketDetailResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    paketApi.getPaketDetail(paketId)
-      .then(setDetail)
-      .catch((e: unknown) => {
-        if (is401(e)) { onClose(); navigate('/login'); return; }
-        setError(e instanceof Error ? e.message : 'Gagal memuat data.');
-      })
-      .finally(() => setLoading(false));
-  }, [paketId, navigate, onClose]);
-
-  const dr = detail?.data_resi;
-  const dp = detail?.data_produk ?? [];
-
-  return (
-    <div className="paket-modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="paket-modal">
-        <div className="paket-modal__header">
-          <h2 className="paket-modal__title">
-            Detail Paket
-          </h2>
-          <button className="paket-modal__close" onClick={onClose} aria-label="Tutup">
-            <X size={18} />
-          </button>
-        </div>
-
-        {loading && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px', gap: '12px', color: 'var(--color-ink-muted)' }}>
-            <div className="spinner" style={{ width: '24px', height: '24px' }} />
-            <span>Memuat...</span>
-          </div>
-        )}
-        {error && (
-          <div style={{ padding: '12px 16px', background: '#fee2e2', borderRadius: '8px', color: '#991b1b', marginBottom: '12px' }}>
-            {error}
-          </div>
-        )}
-
-        {!loading && detail && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* Paket summary */}
-            <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 700, color: 'var(--color-ink)', margin: '0 0 12px' }}>
-                Informasi Paket
-              </h3>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-                gap: '12px',
-              }}>
-                <div>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>ID</span>
-                  <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block', fontFamily: 'monospace' }}>{detail.paket.id}</span>
-                </div>
-                <div>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Tanggal</span>
-                  <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block' }}>{formatDatetime(detail.paket.tanggal)}</span>
-                </div>
-                <div>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Status</span>
-                  <StatusBadge status={detail.paket.status} />
-                </div>
-                <div>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Kode Toko</span>
-                  <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block', fontFamily: 'monospace' }}>
-                    {detail.tabel_kode?.kode_toko ?? '—'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Kerugian summary */}
-            <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 700, color: 'var(--color-ink)', margin: '0 0 12px' }}>
-                Ringkasan Kerugian
-              </h3>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '12px',
-              }}>
-                <div style={{ padding: '12px', background: 'var(--color-surface-sunken)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Kerugian Produk</span>
-                  <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-danger)', display: 'block' }}>
-                    {formatRupiah(detail.paket.total_kerugian_produk)}
-                  </span>
-                </div>
-                <div style={{ padding: '12px', background: 'var(--color-surface-sunken)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Kerugian Ongkir</span>
-                  <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-danger)', display: 'block' }}>
-                    {formatRupiah(detail.paket.ongkir_kerugian)}
-                  </span>
-                </div>
-                <div style={{ padding: '12px', background: 'rgba(47, 145, 121, 0.08)', borderRadius: '8px', border: '1px solid var(--color-primary)' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Kerugian</span>
-                  <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-danger)', display: 'block' }}>
-                    {formatRupiah(detail.paket.total_kerugian)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Data Resi */}
-            {dr && (
-              <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
-                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 700, color: 'var(--color-ink)', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  Data Resi
-                  {dr.has_low_confidence && (
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: '#92400e',
-                      background: '#fef3c7',
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                    }}>
-                      <AlertCircle size={12} />
-                      Low confidence
-                    </span>
-                  )}
-                </h3>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-                  gap: '12px',
-                }}>
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Nomor Resi</span>
-                    <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block', fontFamily: 'monospace' }}>{dr.nomor_resi ?? '—'}</span>
-                  </div>
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Jenis Shipping</span>
-                    <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block' }}>{dr.jenis_shipping?.nama ?? '—'}</span>
-                  </div>
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Brand</span>
-                    <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block' }}>{dr.brand?.nama ?? '—'}</span>
-                  </div>
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Platform</span>
-                    <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block' }}>{dr.platform?.nama ?? '—'}</span>
-                  </div>
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Ekspedisi</span>
-                    <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block' }}>{dr.ekspedisi?.nama ?? '—'}</span>
-                  </div>
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Kota Pelanggan</span>
-                    <span style={{ fontSize: '14px', color: 'var(--color-ink)', display: 'block' }}>{dr.kota_pelanggan ?? '—'}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Data Produk */}
-            <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 700, color: 'var(--color-ink)', margin: '0 0 12px' }}>
-                Produk ({dp.length} item)
-              </h3>
-              {dp.length === 0 ? (
-                <p style={{ fontSize: '14px', color: 'var(--color-ink-muted)', fontStyle: 'italic' }}>Belum ada produk yang dipindai.</p>
-              ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ textAlign: 'left', padding: '8px 12px', background: 'var(--color-surface-sunken)', color: 'var(--color-ink-muted)', fontWeight: 600, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid var(--color-border-strong)' }}>Produk</th>
-                      <th style={{ textAlign: 'left', padding: '8px 12px', background: 'var(--color-surface-sunken)', color: 'var(--color-ink-muted)', fontWeight: 600, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid var(--color-border-strong)' }}>Barcode</th>
-                      <th style={{ textAlign: 'center', padding: '8px 12px', background: 'var(--color-surface-sunken)', color: 'var(--color-ink-muted)', fontWeight: 600, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid var(--color-border-strong)' }}>Qty</th>
-                      <th style={{ textAlign: 'right', padding: '8px 12px', background: 'var(--color-surface-sunken)', color: 'var(--color-ink-muted)', fontWeight: 600, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid var(--color-border-strong)' }}>Kerugian</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dp.map((item) => (
-                      <tr key={item.id}>
-                        <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)', color: 'var(--color-ink)' }}>
-                          {item.nama_produk_snapshot}
-                          {item.is_manual_input && (
-                            <span style={{
-                              fontSize: '10px',
-                              fontWeight: 600,
-                              color: '#92400e',
-                              background: '#fef3c7',
-                              padding: '1px 6px',
-                              borderRadius: '4px',
-                              marginLeft: '6px',
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.05em',
-                            }}>manual</span>
-                          )}
-                        </td>
-                        <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)', color: 'var(--color-ink)', fontFamily: 'monospace', fontSize: '12px' }}>
-                          {item.barcode_snapshot ?? '—'}
-                        </td>
-                        <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)', color: 'var(--color-ink)', textAlign: 'center' }}>
-                          {item.qty}
-                        </td>
-                        <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--color-border)', color: 'var(--color-danger)', textAlign: 'right', fontWeight: 600 }}>
-                          {formatRupiah(item.kerugian_per_baris)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 // ─── Main View ─────────────────────────────────────────────────────────────────
@@ -984,7 +760,7 @@ export function PaketReturView() {
 
       {/* Detail modal */}
       {detailId && (
-        <DetailModal paketId={detailId} onClose={() => setDetailId(null)} navigate={navigate} />
+        <PaketDetailModal paketId={detailId} onClose={() => setDetailId(null)} />
       )}
     </div>
   );
