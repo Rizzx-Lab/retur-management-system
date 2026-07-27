@@ -720,7 +720,7 @@ export function DashboardOverview() {
                       <button
                         key={p.platform_id}
                         onClick={() => {
-                          navigate(`/dashboard/platform/${p.platform_id}`);
+                          navigate(`/dashboard/platforms/${p.platform_id}`);
                           setShowPlatformMenu(false);
                         }}
                         style={{
