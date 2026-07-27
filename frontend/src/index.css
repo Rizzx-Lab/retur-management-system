@@ -768,32 +768,28 @@ code, pre, .font-mono {
 /* ── Layout ─────────────────────────────────────────────────── */
 
 .dash-layout {
-  display: flex;
+  /* No flex needed - sidebar is now fixed, main flows normally */
   min-height: 100vh;
   background: var(--color-surface-sunken);
   font-family: var(--font-body);
   font-size: 14px;
 }
 
-/* ── Dashboard Layout ─────────────────────────────────────── */
-
-.dash-layout {
-  display: flex;
-  min-height: 100vh;
-  overflow: hidden;
-}
+/* ── Sidebar (Fixed) ──────────────────────────────────────── */
 
 .dash-sidebar {
   width: 64px;
   min-width: 64px;
-  flex-shrink: 0;
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
   background: var(--color-ink);
   color: #e2e8f0;
   display: flex;
   flex-direction: column;
-  position: relative;
-  overflow: visible;
-  transition: width 250ms ease-in-out;
+  z-index: 100;
+  transition: width 250ms ease-in-out, box-shadow 250ms ease-in-out;
 }
 
 .dash-sidebar--expanded {
@@ -859,14 +855,30 @@ code, pre, .font-mono {
   color: #FF7A55;
 }
 
-/* Navigation */
+/* Navigation - scrolls internally if too long */
 .dash-sidebar-nav {
   flex: 1;
   padding: 12px 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.2) transparent;
+}
+
+.dash-sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.dash-sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dash-sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
 }
 
 .dash-nav-item {
@@ -1022,11 +1034,10 @@ code, pre, .font-mono {
 /* ── Main Content ─────────────────────────────────────────────── */
 
 .dash-main {
-  flex: 1;
+  margin-left: 64px;
   padding: var(--space-6);
-  min-width: 0;
-  overflow-x: auto;
-  transition: padding-left 250ms ease-in-out;
+  min-height: 100vh;
+  transition: margin-left 250ms ease-in-out;
 }
 
 /* ── Page Header ──────────────────────────────────────────────── */
