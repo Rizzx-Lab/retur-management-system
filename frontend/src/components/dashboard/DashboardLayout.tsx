@@ -142,10 +142,7 @@ export function DashboardLayout() {
         </div>
       </aside>
 
-      <main
-        className="dash-main"
-        style={{ marginLeft: SIDEBAR_COLLAPSED_WIDTH }}
-      >
+      <main className="dash-main">
         <Outlet />
       </main>
     </div>

@@ -775,28 +775,24 @@ code, pre, .font-mono {
   font-size: 14px;
 }
 
-/* ── Sidebar ─────────────────────────────────────────────────── */
-
 /* ── Dashboard Layout ─────────────────────────────────────── */
 
 .dash-layout {
   display: flex;
   min-height: 100vh;
+  overflow: hidden;
 }
 
 .dash-sidebar {
   width: 64px;
   min-width: 64px;
+  flex-shrink: 0;
   background: var(--color-ink);
   color: #e2e8f0;
   display: flex;
   flex-direction: column;
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  position: relative;
   overflow: visible;
-  z-index: 100;
   transition: width 250ms ease-in-out;
 }
 
@@ -1026,11 +1022,11 @@ code, pre, .font-mono {
 /* ── Main Content ─────────────────────────────────────────────── */
 
 .dash-main {
-  margin-left: 64px;
   flex: 1;
   padding: var(--space-6);
   min-width: 0;
-  transition: margin-left 250ms ease-in-out;
+  overflow-x: auto;
+  transition: padding-left 250ms ease-in-out;
 }
 
 /* ── Page Header ──────────────────────────────────────────────── */
