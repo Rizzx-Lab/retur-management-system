@@ -21,7 +21,6 @@ namespace App\Services;
 use App\Models\PaketRetur;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class SheetsSyncOrchestrator
@@ -78,7 +77,8 @@ class SheetsSyncOrchestrator
         $report->totalEligible = $eligible->count();
 
         foreach ($eligible as $paket) {
-            $rowData = $this->mapToRow($paket);
+            // Verify mapping doesn't throw (dry run)
+            $this->mapToRow($paket);
             $sheetTitle = $this->syncService->getMonthTabKey($paket->tanggal);
 
             $report->addResult($paket->id, SyncResult::success(0, $sheetTitle));
@@ -165,7 +165,7 @@ class SheetsSyncOrchestrator
     }
 
     /**
-     * Map a PaketRetur record to a sheet row (15 columns).
+     * Map a PaketRetur record to a sheet row (base 15 columns + produk columns).
      *
      * Column order (matches HEADERS in GoogleSheetsService):
      *  A: Tanggal
@@ -183,9 +183,16 @@ class SheetsSyncOrchestrator
      *  M: Worker Tahap 2
      *  N: Tahap 1 Selesai
      *  O: Tahap 2 Selesai
+     *  P-W: Produk 1 through Produk N (GoogleSheetsService::PRODUK_COLUMN_COUNT)
+     *
+     * Product expansion logic:
+     *   - Each DataProduk row with qty=N expands to N separate slots
+     *   - Products are ordered by created_at (consistent ordering)
+     *   - Extra slots are empty strings
+     *   - If total units exceed PRODUK_COLUMN_COUNT, truncate and log warning
      *
      * @param PaketRetur $paket
-     * @return array 15-element array of values
+     * @return array Base 15 + produk columns
      */
     public function mapToRow(PaketRetur $paket): array
     {
@@ -194,7 +201,7 @@ class SheetsSyncOrchestrator
         // Helper: safely get relation value
         $relVal = fn($relation, $field = 'nama') => $relation ? ($relation->{$field} ?? null) : null;
 
-        return [
+        $row = [
             // A: Tanggal (date only)
             $paket->tanggal ? Carbon::parse($paket->tanggal)->format('Y-m-d') : '',
 
@@ -250,6 +257,64 @@ class SheetsSyncOrchestrator
                 ? Carbon::parse($paket->tahap2_completed_at)->format('Y-m-d H:i')
                 : '',
         ];
+
+        // Expand products by quantity and fill "Produk N" columns
+        $produkSlots = $this->expandProductsToSlots($paket);
+        $row = array_merge($row, $produkSlots);
+
+        return $row;
+    }
+
+    /**
+     * Expand DataProduk records into individual product name slots.
+     *
+     * Each DataProduk row with qty=N produces N separate slots, each
+     * containing the product name. Ordered by created_at for consistency.
+     *
+     * @param PaketRetur $paket
+     * @return array<string> Slots filled with product names or empty strings
+     */
+    private function expandProductsToSlots(PaketRetur $paket): array
+    {
+        $maxSlots = GoogleSheetsService::PRODUK_COLUMN_COUNT;
+        $slots = [];
+
+        // Get DataProduk records ordered by created_at for consistent ordering
+        $dataProduk = $paket->dataProduk()
+            ->orderBy('created_at')
+            ->get();
+
+        // Expand each product by its quantity
+        $expandedProducts = [];
+        foreach ($dataProduk as $produk) {
+            $qty = max(1, (int) $produk->qty);
+            $productName = $produk->nama_produk_snapshot ?: 'Unknown Product';
+
+            // Repeat the product name qty times
+            for ($i = 0; $i < $qty; $i++) {
+                $expandedProducts[] = $productName;
+            }
+        }
+
+        $totalUnits = count($expandedProducts);
+
+        // Warning if exceeds max slots (edge case)
+        if ($totalUnits > $maxSlots) {
+            Log::warning('SheetsSyncOrchestrator: Product units exceed column count, truncating', [
+                'paket_id' => $paket->id,
+                'total_units' => $totalUnits,
+                'max_columns' => $maxSlots,
+                'truncated_units' => $totalUnits - $maxSlots,
+            ]);
+            $expandedProducts = array_slice($expandedProducts, 0, $maxSlots);
+        }
+
+        // Fill slots (products or empty strings)
+        for ($i = 0; $i < $maxSlots; $i++) {
+            $slots[] = $expandedProducts[$i] ?? '';
+        }
+
+        return $slots;
     }
 
     /**

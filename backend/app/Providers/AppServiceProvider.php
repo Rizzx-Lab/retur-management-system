@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\DataProduk;
 use App\Models\DataResi;
 use App\Models\EnumBrand;
 use App\Models\EnumEkspedisi;
@@ -10,6 +11,7 @@ use App\Models\EnumPlatform;
 use App\Models\PaketRetur;
 use App\Models\TabelKode;
 use App\Models\User;
+use App\Observers\DataProdukObserver;
 use App\Observers\DataResiObserver;
 use App\Observers\EnumBrandObserver;
 use App\Observers\EnumEkspedisiObserver;
@@ -40,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Lookup table observers: touch PaketRetur.updated_at when relevant fields change
         // This makes PaketRetur records eligible for resync via SheetsSyncOrchestrator
+        DataProduk::observe(DataProdukObserver::class);
         DataResi::observe(DataResiObserver::class);
         EnumBrand::observe(EnumBrandObserver::class);
         EnumEkspedisi::observe(EnumEkspedisiObserver::class);

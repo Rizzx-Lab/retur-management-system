@@ -26,8 +26,11 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleSheetsService
 {
-    /** Header row values for each sheet tab. */
-    public const HEADERS = [
+    /** Number of product columns (Produk 1 through Produk N). */
+    public const PRODUK_COLUMN_COUNT = 8;
+
+    /** Base header row values (15 columns, A-O). */
+    private const BASE_HEADERS = [
         'Tanggal',
         'No. Resi',
         'Kode Transit',
@@ -44,6 +47,31 @@ class GoogleSheetsService
         'Tahap 1 Selesai',
         'Tahap 2 Selesai',
     ];
+
+    /**
+     * Full header row including dynamic product columns.
+     * Columns P through W (columns 16-23) are "Produk 1" through "Produk 8".
+     *
+     * @return array<string>
+     */
+    public static function getHeaders(): array
+    {
+        $headers = self::BASE_HEADERS;
+
+        for ($i = 1; $i <= self::PRODUK_COLUMN_COUNT; $i++) {
+            $headers[] = "Produk {$i}";
+        }
+
+        return $headers;
+    }
+
+    /**
+     * Get the total number of columns (base 15 + produk columns).
+     */
+    public static function getTotalColumnCount(): int
+    {
+        return count(self::BASE_HEADERS) + self::PRODUK_COLUMN_COUNT;
+    }
 
     private ?Sheets $sheets = null;
 
@@ -177,8 +205,10 @@ class GoogleSheetsService
             $response = $this->getSheets()->spreadsheets->batchUpdate($spreadsheetId, $body);
             $sheetId = $response->getReplies()[0]->getAddSheet()->getProperties()->getSheetId();
 
-            // Write header row
-            $this->writeRange($title, 'A1:O1', [self::HEADERS]);
+            // Write header row with all columns (base + produk)
+            $headers = self::getHeaders();
+            $lastColumn = self::getColumnLetter(count($headers));
+            $this->writeRange($title, "A1:{$lastColumn}1", [$headers]);
 
             Log::info('GoogleSheetsService: Created sheet', [
                 'title' => $title,
@@ -232,7 +262,7 @@ class GoogleSheetsService
      * Auto-creates the tab with headers if it doesn't exist.
      *
      * @param string $sheetTitle Sheet tab title (e.g. "Retur 2026-07")
-     * @param array $row Array of values (15 columns)
+     * @param array $row Array of values (base + produk columns)
      * @return array{row_number: int, spreadsheet_id: string, sheet_title: string}
      * @throws \RuntimeException on API error or not configured
      */
@@ -252,7 +282,9 @@ class GoogleSheetsService
         $row = $this->normalizeRowForApi($row);
 
         $rowNumber = $this->getNextRowNumber($sheetTitle);
-        $range = "'{$sheetTitle}'!A{$rowNumber}:O{$rowNumber}";
+        $totalColumns = count($row);
+        $lastColumn = self::getColumnLetter($totalColumns);
+        $range = "'{$sheetTitle}'!A{$rowNumber}:{$lastColumn}{$rowNumber}";
 
         // Double-check: ensure row is sequential before API call
         if (array_keys($row) !== range(0, count($row) - 1)) {
@@ -307,7 +339,7 @@ class GoogleSheetsService
      * The sheets_row_id format: "{sheetTitle}!A{rowNumber}"
      *
      * @param string $sheetsRowId Full row ID (e.g. "Retur 2026-07!A5")
-     * @param array $row Array of values (15 columns)
+     * @param array $row Array of values (base + produk columns)
      * @return array{row_number: int, spreadsheet_id: string, sheet_title: string}
      * @throws \RuntimeException on API error or not configured
      */
@@ -329,7 +361,9 @@ class GoogleSheetsService
         // DEFENSIVE: Re-normalize row to ensure sequential integer keys
         $row = $this->normalizeRowForApi($row);
 
-        $range = "'{$sheetTitle}'!A{$rowNumber}:O{$rowNumber}";
+        $totalColumns = count($row);
+        $lastColumn = self::getColumnLetter($totalColumns);
+        $range = "'{$sheetTitle}'!A{$rowNumber}:{$lastColumn}{$rowNumber}";
 
         $body = new \Google\Service\Sheets\ValueRange([
             'values' => [$row],
@@ -412,24 +446,27 @@ class GoogleSheetsService
      * Ensures:
      * - Array has sequential integer keys starting from 0
      * - All values are strings (or null/empty)
-     * - Exactly 15 columns (pads with empty strings)
+     * - Exactly totalColumnCount columns (pads with empty strings)
      *
      * This fixes issues where PHP arrays might have non-sequential keys
      * (causing json_encode to produce an object instead of an array).
      *
      * @param array $row
+     * @param int|null $totalColumnCount Override column count (defaults to getTotalColumnCount())
      * @return array
      */
-    private function normalizeRowForApi(array $row): array
+    public function normalizeRowForApi(array $row, ?int $totalColumnCount = null): array
     {
+        $totalColumnCount = $totalColumnCount ?? self::getTotalColumnCount();
+
         // Re-index to sequential integer keys
         $row = array_values($row);
 
-        // Ensure exactly 15 columns
-        while (count($row) < 15) {
+        // Ensure exactly totalColumnCount columns
+        while (count($row) < $totalColumnCount) {
             $row[] = '';
         }
-        $row = array_slice($row, 0, 15);
+        $row = array_slice($row, 0, $totalColumnCount);
 
         // Ensure all values are strings (or null)
         // This fixes issues where objects or other types might cause API errors
@@ -445,6 +482,23 @@ class GoogleSheetsService
         }, $row);
 
         return $row;
+    }
+
+    /**
+     * Convert a 1-based column index to a letter (A, B, ..., Z, AA, AB, ...).
+     *
+     * @param int $column 1-based column index
+     * @return string Column letter(s)
+     */
+    public static function getColumnLetter(int $column): string
+    {
+        $letter = '';
+        while ($column > 0) {
+            $column--;
+            $letter = chr(65 + ($column % 26)) . $letter;
+            $column = (int) ($column / 26);
+        }
+        return $letter;
     }
 
     /**
