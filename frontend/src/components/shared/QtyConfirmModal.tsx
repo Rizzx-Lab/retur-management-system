@@ -115,7 +115,6 @@ export function QtyConfirmModal({
                 if (e.key === 'Enter') handleConfirm();
               }}
               disabled={submitting}
-              autoFocus
             />
             <button
               type="button"
