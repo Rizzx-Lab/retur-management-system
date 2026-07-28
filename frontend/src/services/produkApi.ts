@@ -4,6 +4,7 @@
  * Frontend API integration layer for Tahap 2 (Produk/Barcode Scan).
  * Communicates with Laravel backend via:
  *   POST /api/produk/lookup-barcode     - Look up barcode → product details or not found
+ *   GET  /api/produk/search            - Search products by name (autocomplete)
  *   GET  /api/produk/{paketId}/ringkasan - Summary of all lines + total kerugian
  *   POST /api/produk/{paketId}/tambah   - Add a product line
  *   PATCH /api/produk/{paketId}/{dataProdukId} - Edit a line
@@ -30,6 +31,49 @@ import { api, createApiError, isApiError } from './index';
 
 // ApiError type is available from ./index barrel (re-exported from resiApi)
 // No need to re-export here to avoid duplicate export conflict in index.ts barrel
+
+// =============================================================================
+// Product Search (Autocomplete)
+// =============================================================================
+
+export interface ProdukSearchResult {
+  id: number;
+  nama_produk: string;
+  barcode: string | null;
+  brand: { id: number; nama: string } | null;
+  harga_satuan: number;
+  satuan: string;
+}
+
+export interface ProdukSearchResponse {
+  success: boolean;
+  results: ProdukSearchResult[];
+}
+
+/**
+ * Search master products by partial name (for worker autocomplete).
+ *
+ * @param query - Partial product name (min 2 chars before backend searches)
+ * @param limit - Max results to return (default 15)
+ * @throws ApiError on network/server errors
+ */
+export async function searchProduk(
+  query: string,
+  limit = 15
+): Promise<ProdukSearchResponse> {
+  try {
+    const response = await api.get<ProdukSearchResponse>(
+      '/produk/search',
+      { params: { query, limit } }
+    );
+    return response.data;
+  } catch (err: any) {
+    const status = err.response?.status ?? 0;
+    const data = err.response?.data;
+    const msg = data?.message ?? err.message ?? 'Terjadi kesalahan server.';
+    throw createApiError(msg, status);
+  }
+}
 
 // =============================================================================
 // Barcode Lookup

@@ -277,7 +277,7 @@ export function WorkerReturnFlow() {
     }
   }, [state.paketId, state.foundProduct, updateState]);
 
-  const handleAddManual = useCallback(async (data: { nama_produk_snapshot: string; brand_manual: string; harga_satuan_snapshot: number; qty: number; is_manual_input: true }) => {
+  const handleAddManual = useCallback(async (data: { nama_produk: string; brand_manual: string; harga_satuan: number; qty: number; is_manual_input: true }) => {
     if (!state.paketId) return;
     updateState({ produkState: 'adding' });
     try {

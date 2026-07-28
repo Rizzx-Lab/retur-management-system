@@ -55,6 +55,26 @@ class ProdukController extends Controller
     }
 
     /**
+     * GET /api/produk/search?query={partial_name}
+     *
+     * Lightweight product name search for worker autocomplete.
+     * Returns up to 15 active products whose nama_produk matches the query.
+     * No role restriction — accessible to any authenticated worker.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function searchProduk(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $result = $this->produkService->searchProduk(
+            $request->query('query', ''),
+            $request->integer('limit', 15)
+        );
+
+        return response()->json($result);
+    }
+
+    /**
      * POST /api/produk/{paketId}/tambah
      *
      * Add a product line to a paket_retur.
