@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Log;
 class GoogleSheetsService
 {
     /** Number of product columns (Produk 1 through Produk N). */
-    public const PRODUK_COLUMN_COUNT = 8;
+    public const PRODUK_COLUMN_COUNT = 20;
 
     /** Base header row values (15 columns, A-O). */
     private const BASE_HEADERS = [
@@ -50,7 +50,7 @@ class GoogleSheetsService
 
     /**
      * Full header row including dynamic product columns.
-     * Columns P through W (columns 16-23) are "Produk 1" through "Produk 8".
+     * Columns P through AI (columns 16-35) are "Produk 1" through "Produk 20".
      *
      * @return array<string>
      */
@@ -155,6 +155,89 @@ class GoogleSheetsService
         } catch (\Throwable $e) {
             Log::error('GoogleSheetsService: Failed to list sheets', [
                 'spreadsheet_id' => $spreadsheetId,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Read the header row (row 1) from a specific sheet tab.
+     *
+     * @param string $title Sheet tab title
+     * @return array<string> Array of header values (may be shorter than expected for old tabs)
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function readHeaders(string $title): array
+    {
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+        $range = "'{$title}'!A1:ZZ1"; // Read up to column ZZ (generous upper bound)
+
+        try {
+            $response = $this->getSheets()->spreadsheets_values->get($spreadsheetId, $range, [
+                'majorDimension' => 'ROWS',
+            ]);
+
+            $values = $response->getValues() ?? [];
+
+            if (empty($values)) {
+                return [];
+            }
+
+            // Flatten the first row: Google returns 2D array [[val1, val2, ...]]
+            $firstRow = $values[0];
+            return array_map(function ($v) {
+                return is_string($v) ? trim($v) : (string) $v;
+            }, $firstRow);
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to read headers', [
+                'title' => $title,
+                'error' => $e->getMessage(),
+            ]);
+            throw $this->wrapException($e);
+        }
+    }
+
+    /**
+     * Write header values to a specific row in a sheet tab.
+     *
+     * @param string $title     Sheet tab title
+     * @param int    $row       1-based row number
+     * @param array  $headers  Array of header values to write
+     * @param int    $startCol 1-based starting column (default 1 = column A)
+     * @throws \RuntimeException on API error or not configured
+     */
+    public function writeHeaders(string $title, int $row, array $headers, int $startCol = 1): void
+    {
+        if (empty($headers)) {
+            return;
+        }
+
+        $this->ensureConfigured();
+        $spreadsheetId = $this->getSpreadsheetId();
+        $colCount = count($headers);
+        $firstCol = self::getColumnLetter($startCol);
+        $lastCol = self::getColumnLetter($startCol + $colCount - 1);
+        $range = "'{$title}'!{$firstCol}{$row}:{$lastCol}{$row}";
+
+        $body = new \Google\Service\Sheets\ValueRange([
+            'values' => [$headers],
+        ]);
+
+        $params = ['valueInputOption' => 'USER_ENTERED'];
+
+        try {
+            $this->getSheets()->spreadsheets_values->update(
+                $spreadsheetId,
+                $range,
+                $body,
+                $params
+            );
+        } catch (\Throwable $e) {
+            Log::error('GoogleSheetsService: Failed to write headers', [
+                'title' => $title,
+                'row' => $row,
                 'error' => $e->getMessage(),
             ]);
             throw $this->wrapException($e);
