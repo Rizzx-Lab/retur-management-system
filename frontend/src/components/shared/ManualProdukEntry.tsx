@@ -8,9 +8,9 @@ import { Plus } from 'lucide-react';
 interface ManualProdukEntryProps {
   barcode?: string;
   onSubmit: (data: {
-    nama_produk_snapshot: string;
+    nama_produk: string;
     brand_manual: string;
-    harga_satuan_snapshot: number;
+    harga_satuan: number;
     qty: number;
     is_manual_input: true;
   }) => Promise<void>;
@@ -52,9 +52,9 @@ export function ManualProdukEntry({
       e.preventDefault();
       if (!validate()) return;
       await onSubmit({
-        nama_produk_snapshot: namaProduk.trim(),
+        nama_produk: namaProduk.trim(),
         brand_manual: brandManual.trim(),
-        harga_satuan_snapshot: parseFloat(hargaSatuan),
+        harga_satuan: parseFloat(hargaSatuan),
         qty: parseInt(qty, 10),
         is_manual_input: true,
       });

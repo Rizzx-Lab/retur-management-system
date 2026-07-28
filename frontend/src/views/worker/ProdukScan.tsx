@@ -8,11 +8,13 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, AlertCircle, ListChecks, Plus, Flashlight, Focus, Camera, ScanBarcode, Pencil, Trash2, X, Check } from 'lucide-react';
 import {
   lookupBarcode,
+  searchProduk,
   tambahProduk,
   editProduk,
   hapusProduk,
   getRingkasan,
   isConflictError,
+  type ProdukSearchResult,
 } from '../../services/produkApi';
 import type {
   ProdukLine,
@@ -49,11 +51,21 @@ export function ProdukScan() {
 
   const [addingError, setAddingError] = useState<string | null>(null);
 
+  // ── Inline product search state ──────────────────────────────────────────────
+  const [inlineQuery, setInlineQuery] = useState('');
+  const [inlineQty, setInlineQty] = useState(1);
+  const [inlineSuggestions, setInlineSuggestions] = useState<ProdukSearchResult[]>([]);
+  const [inlineHighlighted, setInlineHighlighted] = useState(-1);
+  const [inlineSelected, setInlineSelected] = useState<ProdukSearchResult | null>(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const inlineInputRef = useRef<HTMLInputElement>(null);
+  const inlineDropdownRef = useRef<HTMLDivElement>(null);
+
   // Edit state per product
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editQty, setEditQty] = useState<string>('');
-
-  isMountedRef: useRef<boolean>;
 
   const isMountedRef = useRef(true);
 
@@ -172,9 +184,9 @@ export function ProdukScan() {
 
   const handleAddManual = useCallback(
     async (data: {
-      nama_produk_snapshot: string;
+      nama_produk: string;
       brand_manual: string;
-      harga_satuan_snapshot: number;
+      harga_satuan: number;
       qty: number;
       is_manual_input: true;
     }) => {
@@ -211,8 +223,157 @@ export function ProdukScan() {
         }
       }
     },
-    [paketId, loadRingkasan]
+    [paketId, isCorrectionMode, loadRingkasan]
   );
+
+  // ── Inline product search ─────────────────────────────────────────────────────
+
+  // Close suggestions dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        inlineDropdownRef.current &&
+        !inlineDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const doInlineSearch = useCallback(async (query: string) => {
+    if (!paketId || locked) return;
+    setSearchLoading(true);
+    try {
+      const result = await searchProduk(query);
+      if (!isMountedRef.current) return;
+      setInlineSuggestions(result.results);
+      setInlineHighlighted(-1);
+    } catch {
+      if (!isMountedRef.current) return;
+      setInlineSuggestions([]);
+    } finally {
+      if (isMountedRef.current) setSearchLoading(false);
+    }
+  }, [paketId, locked]);
+
+  const handleInlineQueryChange = useCallback((value: string) => {
+    // If user is typing after a selection, clear the selection
+    if (inlineSelected !== null && !value.startsWith(inlineSelected.nama_produk)) {
+      setInlineSelected(null);
+    }
+    setInlineQuery(value);
+
+    clearTimeout(searchTimer.current);
+    if (value.trim().length < 2) {
+      setInlineSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+    setShowSuggestions(true);
+    searchTimer.current = setTimeout(() => {
+      void doInlineSearch(value.trim());
+    }, 300);
+  }, [inlineSelected, doInlineSearch]);
+
+  const handleInlineSuggestionSelect = useCallback((product: ProdukSearchResult) => {
+    setInlineQuery(product.nama_produk);
+    setInlineSelected(product);
+    setShowSuggestions(false);
+    setInlineSuggestions([]);
+    setInlineHighlighted(-1);
+    setInlineQty(1);
+    setTimeout(() => inlineInputRef.current?.focus(), 0);
+  }, []);
+
+  const handleInlineKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showSuggestions || inlineSuggestions.length === 0) return;
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setInlineHighlighted((prev) =>
+          prev < inlineSuggestions.length - 1 ? prev + 1 : prev
+        );
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setInlineHighlighted((prev) => (prev > 0 ? prev - 1 : -1));
+        break;
+      case 'Enter':
+        e.preventDefault();
+        if (inlineHighlighted >= 0 && inlineSuggestions[inlineHighlighted]) {
+          handleInlineSuggestionSelect(inlineSuggestions[inlineHighlighted]);
+        }
+        break;
+      case 'Escape':
+        e.preventDefault();
+        setShowSuggestions(false);
+        setInlineHighlighted(-1);
+        break;
+    }
+  }, [showSuggestions, inlineSuggestions, inlineHighlighted, handleInlineSuggestionSelect]);
+
+  const handleInlineAdd = useCallback(async () => {
+    if (!paketId || locked) return;
+    if (!inlineQuery.trim()) {
+      setAddingError('Nama produk wajib diisi.');
+      return;
+    }
+
+    setState('adding');
+    setAddingError(null);
+
+    try {
+      let result;
+      if (inlineSelected !== null) {
+        // Barcode-matched path — backend derives all snapshot fields from master_produk_id
+        result = await tambahProduk(paketId, {
+          master_produk_id: inlineSelected.id,
+          qty: inlineQty,
+          is_manual_input: false,
+          correction_mode: isCorrectionMode,
+        });
+      } else {
+        // True free-text manual entry — worker typed a name with no master match
+        result = await tambahProduk(paketId, {
+          nama_produk: inlineQuery.trim(),
+          harga_satuan: 0,
+          qty: inlineQty,
+          is_manual_input: true,
+          correction_mode: isCorrectionMode,
+        });
+      }
+
+      if (!isMountedRef.current) return;
+
+      if (!result.success) {
+        setAddingError(result.message);
+        setState('ready');
+        return;
+      }
+
+      // Reset inline form
+      setInlineQuery('');
+      setInlineQty(1);
+      setInlineSelected(null);
+      setShowSuggestions(false);
+      setInlineSuggestions([]);
+
+      await loadRingkasan();
+      setState('ready');
+    } catch (err: unknown) {
+      if (!isMountedRef.current) return;
+      if (isConflictError(err)) {
+        setLocked(true);
+        setErrorMessage('Tahap 2 sudah diselesaikan.');
+        setState('error');
+      } else {
+        setAddingError(err instanceof Error ? err.message : 'Gagal menambahkan produk.');
+        setState('ready');
+      }
+    }
+  }, [paketId, locked, inlineQuery, inlineSelected, inlineQty, isCorrectionMode, loadRingkasan]);
 
   const handleEdit = useCallback(
     async (dataProdukId: number, qty: number) => {
@@ -471,17 +632,74 @@ export function ProdukScan() {
               </div>
             ))}
 
-            {/* Manual Entry - New Product */}
+            {/* Manual Entry - New Product with Autocomplete */}
             {!locked && (
               <div className="ps-add-product-card">
                 <div className="ps-add-product-row">
-                  <div className="ps-add-product-field">
+                  <div className="ps-add-product-field" ref={inlineDropdownRef}>
                     <label className="ps-field-label">Nama Produk</label>
-                    <input
-                      type="text"
-                      className="ps-text-input"
-                      placeholder="Contoh: Aero Running Shoes"
-                    />
+                    <div className="ps-inline-search-wrapper">
+                      <input
+                        ref={inlineInputRef}
+                        type="text"
+                        className="ps-text-input ps-inline-search-input"
+                        placeholder="Ketik nama produk..."
+                        value={inlineQuery}
+                        onChange={(e) => handleInlineQueryChange(e.target.value)}
+                        onKeyDown={handleInlineKeyDown}
+                        onFocus={() => {
+                          if (inlineQuery.trim().length >= 2 && inlineSuggestions.length > 0) {
+                            setShowSuggestions(true);
+                          }
+                        }}
+                        autoComplete="off"
+                      />
+                      {/* Loading indicator */}
+                      {searchLoading && (
+                        <span className="ps-inline-search-spinner" />
+                      )}
+                      {/* Suggestions dropdown */}
+                      {showSuggestions && inlineSuggestions.length > 0 && (
+                        <ul className="ps-inline-suggestions" role="listbox">
+                          {inlineSuggestions.map((p, i) => (
+                            <li
+                              key={p.id}
+                              role="option"
+                              aria-selected={i === inlineHighlighted}
+                              className={`ps-inline-suggestion ${
+                                i === inlineHighlighted ? 'ps-inline-suggestion--highlighted' : ''
+                              }`}
+                              onClick={() => handleInlineSuggestionSelect(p)}
+                              onMouseEnter={() => setInlineHighlighted(i)}
+                            >
+                              <span className="ps-inline-suggestion__name">
+                                {p.nama_produk}
+                              </span>
+                              {p.brand && (
+                                <span className="ps-inline-suggestion__brand">
+                                  {p.brand.nama}
+                                </span>
+                              )}
+                              {p.barcode && (
+                                <span className="ps-inline-suggestion__barcode">
+                                  {p.barcode}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {showSuggestions &&
+                        inlineQuery.trim().length >= 2 &&
+                        inlineSuggestions.length === 0 &&
+                        !searchLoading && (
+                          <ul className="ps-inline-suggestions ps-inline-suggestions--empty">
+                            <li className="ps-inline-suggestion ps-inline-suggestion--empty">
+                              Tidak ada produk yang cocok
+                            </li>
+                          </ul>
+                        )}
+                    </div>
                   </div>
                   <div className="ps-add-product-qty">
                     <label className="ps-field-label">QTY</label>
@@ -489,7 +707,8 @@ export function ProdukScan() {
                       <input
                         type="number"
                         className="ps-qty-input-small"
-                        defaultValue={1}
+                        value={inlineQty}
+                        onChange={(e) => setInlineQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
                         min={1}
                       />
                     </div>
@@ -500,7 +719,11 @@ export function ProdukScan() {
 
             {/* Add More Button */}
             {!locked && (
-              <button className="ps-add-more-btn">
+              <button
+                className="ps-add-more-btn"
+                onClick={handleInlineAdd}
+                disabled={isProcessing || !inlineQuery.trim()}
+              >
                 <Plus size={20} />
                 <span>TAMBAH PRODUK</span>
               </button>

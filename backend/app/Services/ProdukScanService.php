@@ -61,6 +61,47 @@ class ProdukScanService
     }
 
     /**
+     * Search master products by partial name match.
+     * Used for worker mobile product autocomplete.
+     *
+     * @param string $query Partial product name to search
+     * @param int $limit Maximum results (default 15)
+     * @return array{success: bool, results: array}
+     */
+    public function searchProduk(string $query, int $limit = 15): array
+    {
+        if (mb_strlen(trim($query)) < 2) {
+            return [
+                'success' => true,
+                'results' => [],
+            ];
+        }
+
+        $results = MasterProduk::with('brand')
+            ->active()
+            ->where('nama_produk', 'like', '%' . $query . '%')
+            ->limit($limit)
+            ->get()
+            ->map(fn($p) => [
+                'id' => $p->id,
+                'nama_produk' => $p->nama_produk,
+                'barcode' => $p->barcode,
+                'brand' => $p->brand ? [
+                    'id' => $p->brand->id,
+                    'nama' => $p->brand->nama,
+                ] : null,
+                'harga_satuan' => (float) $p->harga_satuan,
+                'satuan' => $p->satuan,
+            ])
+            ->toArray();
+
+        return [
+            'success' => true,
+            'results' => $results,
+        ];
+    }
+
+    /**
      * Check if a paket_retur is eligible for Tahap 2 operations.
      * Must have Tahap 1 completed (or be in progress).
      *

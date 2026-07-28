@@ -88,6 +88,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/produk/lookup-barcode', [ProdukController::class, 'lookupBarcode'])
         ->name('produk.lookup-barcode');
 
+    Route::get('/produk/search', [ProdukController::class, 'searchProduk'])
+        ->name('produk.search');
+
     Route::prefix('produk/{paketId}')->group(function () {
         Route::get('/ringkasan', [ProdukController::class, 'ringkasan'])
             ->name('produk.ringkasan');
