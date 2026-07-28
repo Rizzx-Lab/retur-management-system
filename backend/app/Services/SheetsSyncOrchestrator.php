@@ -183,7 +183,7 @@ class SheetsSyncOrchestrator
      *  M: Worker Tahap 2
      *  N: Tahap 1 Selesai
      *  O: Tahap 2 Selesai
-     *  P-W: Produk 1 through Produk N (GoogleSheetsService::PRODUK_COLUMN_COUNT)
+     *  P-AI: Produk 1 through Produk 20 (GoogleSheetsService::PRODUK_COLUMN_COUNT)
      *
      * Product expansion logic:
      *   - Each DataProduk row with qty=N expands to N separate slots
@@ -192,7 +192,7 @@ class SheetsSyncOrchestrator
      *   - If total units exceed PRODUK_COLUMN_COUNT, truncate and log warning
      *
      * @param PaketRetur $paket
-     * @return array Base 15 + produk columns
+     * @return array 15 base columns + 20 produk columns = 35 total
      */
     public function mapToRow(PaketRetur $paket): array
     {
