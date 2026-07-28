@@ -158,20 +158,46 @@ class SheetsSyncApiTest extends TestCase
     // TIER A TESTS — Pure Logic
     // ========================================================================
 
-    /** T1: Row mapping — complete paket_retur maps to correct 15-column array. */
+    /** T1: Row mapping — complete paket_retur maps to correct 23-column array (15 base + 8 produk). */
     public function test_row_mapping_complete_record(): void
     {
         $data = $this->createFullPaket('r');
         $paket = $data['paket'];
+
+        // Create second product with qty=1 to test expansion
+        $produk2 = \App\Models\MasterProduk::firstOrCreate(
+            ['barcode' => '900000000001r'],
+            [
+                'nama_produk' => 'Second Product r',
+                'brand_id' => $data['paket']->dataResi->brand_id,
+                'harga_satuan' => 50000,
+            ]
+        );
+        \App\Models\DataProduk::create([
+            'paket_retur_id' => $paket->id,
+            'master_produk_id' => $produk2->id,
+            'qty' => 1,
+            'harga_satuan_snapshot' => 50000,
+            'nama_produk_snapshot' => 'Second Product r',
+            'barcode_snapshot' => '900000000001r',
+            'kerugian_per_baris' => 50000,
+        ]);
+
+        // Reload with relations
+        $paket->load([
+            'dataResi', 'dataResi.jenisShipping', 'dataResi.ekspedisi',
+            'dataResi.brand', 'dataResi.platform', 'tabelKode',
+            'workerTahap1', 'workerTahap2', 'dataProduk',
+        ]);
 
         $sheets = new GoogleSheetsService();
         $syncService = new GoogleSheetsSyncService($sheets);
         $orchestrator = new SheetsSyncOrchestrator($syncService);
         $row = $orchestrator->mapToRow($paket);
 
-        $this->assertCount(15, $row, 'Row must have exactly 15 columns');
+        $this->assertCount(23, $row, 'Row must have exactly 23 columns (15 base + 8 produk)');
 
-        // Verify key columns
+        // Verify key base columns
         $this->assertEquals('2026-07-04', $row[0]);
         $this->assertEquals('JTr23456789', $row[1]);
         $this->assertEquals('500-GSK02-03Ar', $row[2]);
@@ -182,11 +208,23 @@ class SheetsSyncApiTest extends TestCase
         $this->assertEquals('Zr', $row[7]);
         $this->assertEquals('Siti Nurhaliza_r', $row[8]);
         // DataProduk booted hook auto-computes kerugian_per_baris; in test context may be 0 or 170000
-        $this->assertTrue(in_array($row[10], ["0", "170000"])); // K: auto-computed or explicitly set)
+        $this->assertTrue(in_array($row[10], ["0", "170000"])); // K: auto-computed or explicitly set
         $this->assertEquals("Worker1_r", $row[11]);
         $this->assertEquals("Worker2_r", $row[12]);
         $this->assertNotEmpty($row[13]);
         $this->assertNotEmpty($row[14]);
+
+        // Verify produk columns (indices 15-22 = Produk 1 through Produk 8)
+        // First product has qty=2, second has qty=1
+        $this->assertEquals('Test Product r', $row[15]); // Produk 1
+        $this->assertEquals('Test Product r', $row[16]); // Produk 2 (qty=2 expands to 2 slots)
+        $this->assertEquals('Second Product r', $row[17]); // Produk 3
+        // Remaining slots should be empty strings
+        $this->assertEquals('', $row[18]);
+        $this->assertEquals('', $row[19]);
+        $this->assertEquals('', $row[20]);
+        $this->assertEquals('', $row[21]);
+        $this->assertEquals('', $row[22]);
     }
 
     /** T2: Row mapping — minimal data with null optional fields. */
@@ -214,13 +252,58 @@ class SheetsSyncApiTest extends TestCase
         $orchestrator = new SheetsSyncOrchestrator($syncService);
         $row = $orchestrator->mapToRow($paket);
 
-        $this->assertCount(15, $row);
+        $this->assertCount(23, $row);
         $this->assertEquals('2026-07-04', $row[0]);
         $this->assertEquals('JT000', $row[1]);
         $this->assertEquals('', $row[2]);
         $this->assertEquals('Anonim', $row[8]);
         $this->assertEquals('Jakarta', $row[9]);
         $this->assertEquals('0', $row[10]);
+        // Produk columns should all be empty strings
+        $this->assertEquals('', $row[15]);
+        $this->assertEquals('', $row[22]);
+    }
+
+    /** T2b: Product quantity expansion — qty=2 fills 2 separate slots with same name. */
+    public function test_product_quantity_expansion(): void
+    {
+        $paket = PaketRetur::create([
+            'tanggal' => '2026-07-04 09:00:00',
+            'status' => 'tahap2_completed',
+            'total_kerugian' => 0,
+            'total_kerugian_produk' => 0,
+        ]);
+
+        DataResi::create([
+            'paket_retur_id' => $paket->id,
+            'nomor_resi' => 'JTQTY',
+            'nama_pelanggan' => 'Qty Test',
+            'alamat_kota' => 'Bandung',
+        ]);
+
+        // Product with qty=3
+        DataProduk::create([
+            'paket_retur_id' => $paket->id,
+            'qty' => 3,
+            'harga_satuan_snapshot' => 100000,
+            'nama_produk_snapshot' => 'Bundle Product',
+            'kerugian_per_baris' => 300000,
+        ]);
+
+        $paket->load(['dataResi', 'dataProduk']);
+
+        $sheets = new GoogleSheetsService();
+        $syncService = new GoogleSheetsSyncService($sheets);
+        $orchestrator = new SheetsSyncOrchestrator($syncService);
+        $row = $orchestrator->mapToRow($paket);
+
+        // First 3 produk slots should all show "Bundle Product"
+        $this->assertEquals('Bundle Product', $row[15]); // Produk 1
+        $this->assertEquals('Bundle Product', $row[16]); // Produk 2
+        $this->assertEquals('Bundle Product', $row[17]); // Produk 3
+        // Remaining slots empty
+        $this->assertEquals('', $row[18]);
+        $this->assertEquals('', $row[22]);
     }
 
     /** T3: Month key derivation — various dates produce correct tab names. */
@@ -500,42 +583,42 @@ class SheetsSyncApiTest extends TestCase
         ]);
     }
 
-    /** T17: Row normalization — short row is padded to 15 columns. */
+    /** T17: Row normalization — short row is padded to 23 columns. */
     public function test_row_normalization_pads_short_row(): void
     {
         $sheets = new GoogleSheetsService();
         $syncService = new GoogleSheetsSyncService($sheets);
         $normalized = $syncService->normalizeRowData(['A', 'B', 'C']);
 
-        $this->assertCount(15, $normalized);
+        $this->assertCount(23, $normalized, 'Row should have 23 columns (15 base + 8 produk)');
         $this->assertEquals('A', $normalized[0]);
         $this->assertEquals('B', $normalized[1]);
         $this->assertEquals('C', $normalized[2]);
         $this->assertEquals('', $normalized[3]);
-        $this->assertEquals('', $normalized[14]);
+        $this->assertEquals('', $normalized[22]);
     }
 
-    /** T18: Row normalization — long row is truncated to 15 columns. */
+    /** T18: Row normalization — long row is truncated to 23 columns. */
     public function test_row_normalization_truncates_long_row(): void
     {
         $sheets = new GoogleSheetsService();
         $syncService = new GoogleSheetsSyncService($sheets);
-        $normalized = $syncService->normalizeRowData(array_fill(0, 20, 'X'));
+        $normalized = $syncService->normalizeRowData(array_fill(0, 30, 'X'));
 
-        $this->assertCount(15, $normalized);
+        $this->assertCount(23, $normalized, 'Row should be truncated to 23 columns');
         $this->assertEquals('X', $normalized[0]);
-        $this->assertEquals('X', $normalized[14]);
+        $this->assertEquals('X', $normalized[22]);
     }
 
-    /** T19: Row normalization — exact 15 columns unchanged. */
+    /** T19: Row normalization — exact 23 columns unchanged. */
     public function test_row_normalization_preserves_exact_row(): void
     {
         $sheets = new GoogleSheetsService();
         $syncService = new GoogleSheetsSyncService($sheets);
-        $exactRow = array_fill(0, 15, 'Y');
+        $exactRow = array_fill(0, 23, 'Y');
         $normalized = $syncService->normalizeRowData($exactRow);
 
-        $this->assertCount(15, $normalized);
+        $this->assertCount(23, $normalized);
         $this->assertEquals($exactRow, $normalized);
     }
 
@@ -553,6 +636,38 @@ class SheetsSyncApiTest extends TestCase
         $this->assertFalse($syncService->looksLikeSheetsRowId('Retur!B5'));
         $this->assertFalse($syncService->looksLikeSheetsRowId(''));
         $this->assertFalse($syncService->looksLikeSheetsRowId(null));
+    }
+
+    /** T20b: getHeaders returns 23 headers (15 base + 8 produk). */
+    public function test_get_headers_includes_produk_columns(): void
+    {
+        $headers = GoogleSheetsService::getHeaders();
+
+        $this->assertCount(23, $headers);
+        // Verify base headers
+        $this->assertEquals('Tanggal', $headers[0]);
+        $this->assertEquals('No. Resi', $headers[1]);
+        $this->assertEquals('Tahap 2 Selesai', $headers[14]);
+        // Verify produk headers
+        $this->assertEquals('Produk 1', $headers[15]);
+        $this->assertEquals('Produk 8', $headers[22]);
+    }
+
+    /** T20c: getTotalColumnCount returns 23. */
+    public function test_get_total_column_count(): void
+    {
+        $this->assertEquals(23, GoogleSheetsService::getTotalColumnCount());
+    }
+
+    /** T20d: getColumnLetter converts correctly. */
+    public function test_get_column_letter(): void
+    {
+        $this->assertEquals('A', GoogleSheetsService::getColumnLetter(1));
+        $this->assertEquals('O', GoogleSheetsService::getColumnLetter(15));
+        $this->assertEquals('P', GoogleSheetsService::getColumnLetter(16));
+        $this->assertEquals('W', GoogleSheetsService::getColumnLetter(23));
+        $this->assertEquals('Z', GoogleSheetsService::getColumnLetter(26));
+        $this->assertEquals('AA', GoogleSheetsService::getColumnLetter(27));
     }
 
     /** T21: buildSheetsRowId produces correct format. */

@@ -46,7 +46,7 @@ class GoogleSheetsSyncService
      *   → Append a new row to the tab
      *
      * @param string $sheetTitle  The tab title (e.g. "Retur 2026-07")
-     * @param array  $rowData     Array of 15 values matching HEADERS
+     * @param array  $rowData     Array of values matching HEADERS (base 15 + produk columns)
      * @param string|null $existingSheetsRowId  Current sheets_row_id, or null for new row
      * @return SyncResult
      */
@@ -83,7 +83,7 @@ class GoogleSheetsSyncService
      * Append a row to a sheet, retrying on transient failures.
      *
      * @param string $sheetTitle Tab title
-     * @param array $rowData     Row values (15 columns)
+     * @param array $rowData     Row values (base + produk columns)
      * @return array{row_number: int, sheet_title: string}
      * @throws \RuntimeException after MAX_RETRIES failures
      */
@@ -121,7 +121,7 @@ class GoogleSheetsSyncService
      * Update an existing row, retrying on transient failures.
      *
      * @param string $sheetsRowId Full row ID (e.g. "Retur 2026-07!A5")
-     * @param array $rowData     Row values (15 columns)
+     * @param array $rowData     Row values (base + produk columns)
      * @return array{row_number: int, sheet_title: string}
      * @throws \RuntimeException after MAX_RETRIES failures
      */
@@ -191,15 +191,21 @@ class GoogleSheetsSyncService
     }
 
     /**
-     * Normalize row data to exactly 15 columns (pad with empty strings).
+     * Normalize row data to exactly totalColumnCount columns (pad with empty strings).
+     *
+     * @param array $row
+     * @param int|null $totalColumnCount Override column count (defaults to GoogleSheetsService::getTotalColumnCount())
+     * @return array
      */
-    public function normalizeRowData(array $row): array
+    public function normalizeRowData(array $row, ?int $totalColumnCount = null): array
     {
+        $totalColumnCount = $totalColumnCount ?? GoogleSheetsService::getTotalColumnCount();
+
         $row = array_values($row);
-        while (count($row) < 15) {
+        while (count($row) < $totalColumnCount) {
             $row[] = '';
         }
-        return array_slice($row, 0, 15);
+        return array_slice($row, 0, $totalColumnCount);
     }
 
     /**
