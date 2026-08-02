@@ -1335,7 +1335,7 @@ class DashboardAnalyticsService
      *
      * @param string $period 'daily'|'weekly'|'monthly' — filters by date range
      * @return array{
-     *   data: array<array{kota_display: string|null, paket_count: int, total_keruntungan: float}>,
+     *   data: array<array{kota_display: string|null, paket_count: int, total_kerugian: float}>,
      *   total_unresolved: int
      * }
      */
@@ -1359,7 +1359,7 @@ class DashboardAnalyticsService
             ->whereBetween('paket_retur.tanggal', [$currentStart, $currentEnd])
             ->selectRaw('TRIM(data_resi.kota_pelanggan) as kota_display')
             ->selectRaw('COUNT(DISTINCT paket_retur.id) as paket_count')
-            ->selectRaw('SUM(COALESCE(paket_retur.total_keruntungan, 0)) as total_keruntungan')
+            ->selectRaw('SUM(COALESCE(paket_retur.total_kerugian, 0)) as total_kerugian')
             ->groupByRaw('TRIM(data_resi.kota_pelanggan)')
             ->orderByDesc('paket_count')
             ->get()
@@ -1378,7 +1378,7 @@ class DashboardAnalyticsService
             'data' => array_map(fn($row) => [
                 'kota_display' => $row->kota_display ?: 'Kota Tidak Diketahui',
                 'paket_count' => (int) $row->paket_count,
-                'total_keruntungan' => (float) $row->total_keruntungan,
+                'total_kerugian' => (float) $row->total_kerugian,
             ], $data),
             'total_unresolved' => $totalUnresolved,
         ];

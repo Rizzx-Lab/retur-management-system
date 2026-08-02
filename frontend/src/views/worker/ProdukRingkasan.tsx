@@ -86,7 +86,6 @@ export function ProdukRingkasan() {
   }, [paketId, loadRingkasan]);
 
   const isLoading = state === 'finalizing';
-  const total = data?.total_kerugian_produk ?? 0;
   const lines = data?.lines ?? [];
 
   if (state === 'loading') {
@@ -131,8 +130,7 @@ export function ProdukRingkasan() {
             {errorMessage || 'Data tidak dapat diubah lagi.'}
           </p>
           <div className="produk-ringkasan-final-total">
-            <span>Total Kerugian:</span>
-            <strong>{formatRupiah(total)}</strong>
+            <span>{lines.length} produk</span>
           </div>
           <button
             type="button"
@@ -155,8 +153,7 @@ export function ProdukRingkasan() {
           </div>
           <h2>Tahap 2 Berhasil Diselesaikan</h2>
           <p className="complete-success-hint">
-            Paket retur telah tercatat. Total kerugian:{' '}
-            <strong>{formatRupiah(total)}</strong>
+            Paket retur telah tercatat. {lines.length} produk.
           </p>
           <div className="produk-success-actions">
             <button
@@ -177,7 +174,7 @@ export function ProdukRingkasan() {
       <header className="screen-header">
         <h1 className="screen-title">Ringkasan Produk</h1>
         <p className="screen-subtitle">
-          {lines.length} produk · {formatRupiah(total)} total kerugian
+          {lines.length} produk
         </p>
       </header>
 
@@ -205,13 +202,6 @@ export function ProdukRingkasan() {
             </div>
           </div>
         ))}
-      </div>
-
-      <div className="produk-ringkasan-total">
-        <span className="produk-ringkasan-total-label">Total Kerugian</span>
-        <span className="produk-ringkasan-total-value">
-          {formatRupiah(total)}
-        </span>
       </div>
 
       {state === 'finalizing' && errorMessage && (
