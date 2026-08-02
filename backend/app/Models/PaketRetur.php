@@ -115,9 +115,12 @@ class PaketRetur extends Model
     }
 
     /**
-     * Recompute total_kerugian from data_produk lines and ongkir.
+     * Recompute total_kerugian from ongkir only.
      *
-     * total_kerugian = total_kerugian_produk + COALESCE(ongkir_kerugian, 0)
+     * total_kerugian = COALESCE(ongkir_kerugian, 0)
+     *
+     * Product losses (total_kerugian_produk) are tracked separately and are NOT
+     * included in total_kerugian. See total_kerugian_produk for the product-only sum.
      *
      * ongkir_kerugian is set by ResiScanService::resolveOngkir() when
      * kota_pelanggan is resolved or changed, and stored independently for audit.
@@ -130,7 +133,7 @@ class PaketRetur extends Model
     {
         $totalProduk = $this->dataProduk()->sum('kerugian_per_baris');
         $this->total_kerugian_produk = $totalProduk;
-        $this->total_kerugian = $totalProduk + ($this->ongkir_kerugian ?? 0);
+        $this->total_kerugian = $this->ongkir_kerugian ?? 0;
         $this->save();
     }
 
