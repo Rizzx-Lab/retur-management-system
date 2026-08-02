@@ -248,11 +248,7 @@ export function PaketDetailModal({ paketId, onClose }: PaketDetailModalProps) {
 
               {/* ── Kerugian ── */}
               <Section title="Ringkasan Kerugian">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-                  <div style={{ padding: '12px', background: 'var(--color-surface-sunken)', borderRadius: '8px', border: '1px solid var(--color-border)', textAlign: 'center' }}>
-                    <p style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 4px' }}>Produk</p>
-                    <p style={{ fontSize: '16px', fontWeight: 700, color: 'var(--color-danger)', margin: 0 }}>{formatRupiah(data.paket.total_kerugian_produk)}</p>
-                  </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
                   <div style={{ padding: '12px', background: 'var(--color-surface-sunken)', borderRadius: '8px', border: '1px solid var(--color-border)', textAlign: 'center' }}>
                     <p style={{ fontSize: '10px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 4px' }}>Ongkir</p>
                     <p style={{ fontSize: '16px', fontWeight: 700, color: 'var(--color-danger)', margin: 0 }}>{formatRupiah(data.paket.ongkir_kerugian)}</p>
@@ -315,8 +311,6 @@ export function PaketDetailModal({ paketId, onClose }: PaketDetailModalProps) {
                           <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: '10px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--color-border)' }}>Produk</th>
                           <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: '10px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--color-border)' }}>Barcode</th>
                           <th style={{ textAlign: 'center', padding: '8px 12px', fontSize: '10px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--color-border)' }}>Qty</th>
-                          <th style={{ textAlign: 'right', padding: '8px 12px', fontSize: '10px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--color-border)' }}>Harga</th>
-                          <th style={{ textAlign: 'right', padding: '8px 12px', fontSize: '10px', fontWeight: 700, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--color-border)' }}>Kerugian</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -335,12 +329,6 @@ export function PaketDetailModal({ paketId, onClose }: PaketDetailModalProps) {
                             </td>
                             <td style={{ padding: '8px 12px', textAlign: 'center', color: 'var(--color-ink)' }}>
                               {item.qty}
-                            </td>
-                            <td style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--color-ink)' }}>
-                              {formatRupiah(item.harga_satuan_snapshot)}
-                            </td>
-                            <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 600, color: 'var(--color-danger)' }}>
-                              {formatRupiah(item.kerugian_per_baris)}
                             </td>
                           </tr>
                         ))}
