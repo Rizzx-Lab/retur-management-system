@@ -76,15 +76,6 @@ export function ProdukScan() {
     };
   }, []);
 
-  const formatRupiah = (n: number) =>
-    new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(n);
-
-  const totalKerugian = lines.reduce((sum, l) => sum + l.kerugian_per_baris, 0);
-
   const loadRingkasan = useCallback(async () => {
     if (!paketId) return;
     try {
@@ -111,6 +102,52 @@ export function ProdukScan() {
   useEffect(() => {
     void loadRingkasan();
   }, [loadRingkasan]);
+
+  /**
+   * Check if a line with the exact product name (case-insensitive) already exists
+   * in the current list. If so, increment its qty via editProduk instead of
+   * creating a duplicate entry. Otherwise, call tambahProduk as normal.
+   * @param addQty - quantity being added; used for the merge increment
+   */
+  const mergeOrAddProduk = useCallback(
+    async (
+      productName: string,
+      addQty: number,
+      addFn: () => Promise<{ success: boolean; message?: string }>
+    ): Promise<{ merged: boolean; success: boolean; message?: string }> => {
+      const match = lines.find(
+        (l) => l.nama_produk_snapshot.toLowerCase() === productName.toLowerCase()
+      );
+      if (match) {
+        try {
+          const result = await editProduk(paketId!, match.id, {
+            qty: match.qty + addQty,
+            correction_mode: isCorrectionMode,
+          });
+          if (!isMountedRef.current) return { merged: false, success: false };
+          if (!result.success) return { merged: false, success: false, message: result.message };
+          await loadRingkasan();
+          return { merged: true, success: true };
+        } catch (err: unknown) {
+          if (!isMountedRef.current) return { merged: false, success: false };
+          if (isConflictError(err)) {
+            setLocked(true);
+            setErrorMessage('Tahap 2 sudah diselesaikan.');
+            setState('error');
+          }
+          return {
+            merged: false,
+            success: false,
+            message: err instanceof Error ? err.message : 'Gagal memperbarui produk.',
+          };
+        }
+      }
+      const addResult = await addFn();
+      if (!isMountedRef.current) return { merged: false, success: false };
+      return { merged: false, ...addResult };
+    },
+    [lines, paketId, isCorrectionMode, loadRingkasan]
+  );
 
   const handleBarcode = useCallback(
     async (barcode: string) => {
@@ -147,39 +184,33 @@ export function ProdukScan() {
       if (!paketId || !foundProduct) return;
       setState('adding');
 
-      try {
-        const result = await tambahProduk(paketId, {
-          master_produk_id: foundProduct.master_produk_id,
-          barcode_snapshot: foundProduct.barcode,
-          qty,
-          is_manual_input: false,
-          correction_mode: isCorrectionMode,
-        });
-
-        if (!isMountedRef.current) return;
-
-        if (!result.success) {
-          setAddingError(result.message);
-          setState('product-found');
-          return;
+      const { success, message } = await mergeOrAddProduk(
+        foundProduct.nama_produk,
+        qty,
+        async () => {
+          const result = await tambahProduk(paketId, {
+            master_produk_id: foundProduct.master_produk_id,
+            barcode_snapshot: foundProduct.barcode,
+            qty,
+            is_manual_input: false,
+            correction_mode: isCorrectionMode,
+          });
+          return result;
         }
+      );
 
-        await loadRingkasan();
-        setFoundProduct(null);
-        setState('ready');
-      } catch (err: unknown) {
-        if (!isMountedRef.current) return;
-        if (isConflictError(err)) {
-          setLocked(true);
-          setErrorMessage('Tahap 2 sudah diselesaikan.');
-          setState('error');
-        } else {
-          setAddingError(err instanceof Error ? err.message : 'Gagal menambahkan produk.');
-          setState('product-found');
-        }
+      if (!isMountedRef.current) return;
+
+      if (!success) {
+        setAddingError(message ?? 'Gagal menambahkan produk.');
+        setState('product-found');
+        return;
       }
+
+      setFoundProduct(null);
+      setState('ready');
     },
-    [paketId, foundProduct, loadRingkasan]
+    [paketId, foundProduct, isCorrectionMode, mergeOrAddProduk]
   );
 
   const handleAddManual = useCallback(
@@ -193,37 +224,31 @@ export function ProdukScan() {
       if (!paketId) return;
       setState('adding');
 
-      try {
-        const result = await tambahProduk(paketId, {
-          ...data,
-          correction_mode: isCorrectionMode,
-        });
-
-        if (!isMountedRef.current) return;
-
-        if (!result.success) {
-          setAddingError(result.message);
-          setState('product-not-found');
-          return;
+      const { success, message } = await mergeOrAddProduk(
+        data.nama_produk,
+        data.qty,
+        async () => {
+          const result = await tambahProduk(paketId, {
+            ...data,
+            correction_mode: isCorrectionMode,
+          });
+          return result;
         }
+      );
 
-        await loadRingkasan();
-        setShowManual(false);
-        setLastBarcode('');
-        setState('ready');
-      } catch (err: unknown) {
-        if (!isMountedRef.current) return;
-        if (isConflictError(err)) {
-          setLocked(true);
-          setErrorMessage('Tahap 2 sudah diselesaikan.');
-          setState('error');
-        } else {
-          setAddingError(err instanceof Error ? err.message : 'Gagal menambahkan produk.');
-          setState('product-not-found');
-        }
+      if (!isMountedRef.current) return;
+
+      if (!success) {
+        setAddingError(message ?? 'Gagal menambahkan produk.');
+        setState('product-not-found');
+        return;
       }
+
+      setShowManual(false);
+      setLastBarcode('');
+      setState('ready');
     },
-    [paketId, isCorrectionMode, loadRingkasan]
+    [paketId, isCorrectionMode, mergeOrAddProduk]
   );
 
   // ── Inline product search ─────────────────────────────────────────────────────
@@ -324,56 +349,51 @@ export function ProdukScan() {
     setState('adding');
     setAddingError(null);
 
-    try {
-      let result;
-      if (inlineSelected !== null) {
-        // Barcode-matched path — backend derives all snapshot fields from master_produk_id
-        result = await tambahProduk(paketId, {
-          master_produk_id: inlineSelected.id,
-          qty: inlineQty,
-          is_manual_input: false,
-          correction_mode: isCorrectionMode,
-        });
-      } else {
-        // True free-text manual entry — worker typed a name with no master match
-        result = await tambahProduk(paketId, {
-          nama_produk: inlineQuery.trim(),
-          harga_satuan: 0,
-          qty: inlineQty,
-          is_manual_input: true,
-          correction_mode: isCorrectionMode,
-        });
+    const productName =
+      inlineSelected !== null ? inlineSelected.nama_produk : inlineQuery.trim();
+
+    const { success, message } = await mergeOrAddProduk(
+      productName,
+      inlineQty,
+      async () => {
+        if (inlineSelected !== null) {
+          // Barcode-matched path — backend derives all snapshot fields from master_produk_id
+          return await tambahProduk(paketId, {
+            master_produk_id: inlineSelected.id,
+            qty: inlineQty,
+            is_manual_input: false,
+            correction_mode: isCorrectionMode,
+          });
+        } else {
+          // True free-text manual entry — worker typed a name with no master match
+          return await tambahProduk(paketId, {
+            nama_produk: inlineQuery.trim(),
+            harga_satuan: 0,
+            qty: inlineQty,
+            is_manual_input: true,
+            correction_mode: isCorrectionMode,
+          });
+        }
       }
+    );
 
-      if (!isMountedRef.current) return;
+    if (!isMountedRef.current) return;
 
-      if (!result.success) {
-        setAddingError(result.message);
-        setState('ready');
-        return;
-      }
-
-      // Reset inline form
-      setInlineQuery('');
-      setInlineQty(1);
-      setInlineSelected(null);
-      setShowSuggestions(false);
-      setInlineSuggestions([]);
-
-      await loadRingkasan();
+    if (!success) {
+      setAddingError(message ?? 'Gagal menambahkan produk.');
       setState('ready');
-    } catch (err: unknown) {
-      if (!isMountedRef.current) return;
-      if (isConflictError(err)) {
-        setLocked(true);
-        setErrorMessage('Tahap 2 sudah diselesaikan.');
-        setState('error');
-      } else {
-        setAddingError(err instanceof Error ? err.message : 'Gagal menambahkan produk.');
-        setState('ready');
-      }
+      return;
     }
-  }, [paketId, locked, inlineQuery, inlineSelected, inlineQty, isCorrectionMode, loadRingkasan]);
+
+    // Reset inline form
+    setInlineQuery('');
+    setInlineQty(1);
+    setInlineSelected(null);
+    setShowSuggestions(false);
+    setInlineSuggestions([]);
+
+    setState('ready');
+  }, [paketId, locked, inlineQuery, inlineSelected, inlineQty, isCorrectionMode, mergeOrAddProduk]);
 
   const handleEdit = useCallback(
     async (dataProdukId: number, qty: number) => {
@@ -727,14 +747,6 @@ export function ProdukScan() {
                 <Plus size={20} />
                 <span>TAMBAH PRODUK</span>
               </button>
-            )}
-
-            {/* Summary Total */}
-            {lines.length > 0 && (
-              <div className="ps-summary-total">
-                <span className="ps-total-label">Total Kerugian:</span>
-                <span className="ps-total-value">{formatRupiah(totalKerugian)}</span>
-              </div>
             )}
 
             {/* Selesaikan Button */}
