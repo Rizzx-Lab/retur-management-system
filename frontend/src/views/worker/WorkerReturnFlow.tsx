@@ -677,8 +677,7 @@ export function WorkerReturnFlow() {
                 {line.brand_snapshot && <div className="produk-ringkasan-line-brand">{line.brand_snapshot}</div>}
               </div>
               <div className="produk-ringkasan-line-price">
-                <div className="produk-ringkasan-line-qty">{line.qty} x {formatRupiah(line.harga_satuan_snapshot)}</div>
-                <div className="produk-ringkasan-line-total">{formatRupiah(line.kerugian_per_baris)}</div>
+                <div className="produk-ringkasan-line-qty">Qty: {line.qty}</div>
               </div>
             </div>
           ))}

@@ -43,15 +43,6 @@ export function QtyConfirmModal({
     }
   }, [qty, onConfirm]);
 
-  const formatRupiah = (n: number) =>
-    new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(n);
-
-  const total = qty * product.harga_satuan;
-
   return (
     <div className="paket-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="qty-modal-title" onClick={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="paket-modal paket-modal--confirm">
@@ -76,10 +67,6 @@ export function QtyConfirmModal({
             <div className="qty-modal-field">
               <span className="qty-modal-label">Brand</span>
               <span className="qty-modal-value">{product.brand.nama}</span>
-            </div>
-            <div className="qty-modal-field">
-              <span className="qty-modal-label">Harga Satuan</span>
-              <span className="qty-modal-value qty-modal-value--price">{formatRupiah(product.harga_satuan)}</span>
             </div>
             <div className="qty-modal-field">
               <span className="qty-modal-label">Satuan</span>
@@ -126,12 +113,6 @@ export function QtyConfirmModal({
               <Plus size={18} strokeWidth={2.5} />
             </button>
           </div>
-        </div>
-
-        {/* Total Preview */}
-        <div className="qty-modal-total-section">
-          <span className="qty-modal-label">Total Kerugian</span>
-          <span className="qty-modal-total-value">{formatRupiah(total)}</span>
         </div>
 
         {/* Actions */}

@@ -22,6 +22,7 @@ namespace App\Observers;
 
 use App\Jobs\SyncSingleRecordToSheets;
 use App\Models\PaketRetur;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class PaketReturObserver
@@ -63,9 +64,19 @@ class PaketReturObserver
             PaketRetur::STATUS_SYNCED,
         ], true);
 
+        // Read updated_at and synced_at fresh from the database instead of trusting the
+        // in-memory model.  DataProdukObserver::touchParentPaket() uses a raw DB query
+        // (DB::table(...)->update()) to bump paket_retur.updated_at, which bypasses
+        // Eloquent and leaves the current model instance's updated_at stale.  Any other
+        // code that raw-updates this table's updated_at would have the same effect.
+        // Reading only the two columns we need is cheaper than a full $paket->refresh().
+        $freshTimestamps = DB::table('paket_retur')
+            ->where('id', $paket->id)
+            ->first(['updated_at', 'synced_at']);
+
         $needsResync = $paket->sheets_row_id !== null
-            && $paket->synced_at !== null
-            && $paket->updated_at > $paket->synced_at;
+            && $freshTimestamps?->synced_at !== null
+            && $freshTimestamps->updated_at > $freshTimestamps->synced_at;
 
         // Check if this is a first-time sync (never synced)
         $isFirstSync = $paket->sheets_row_id === null;
