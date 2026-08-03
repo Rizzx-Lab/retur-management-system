@@ -335,7 +335,10 @@ class SheetsSyncOrchestrator
                 ->whereNull('sheets_row_id')
                 ->count(),
             'needs_resync' => \App\Models\PaketRetur::query()
-                ->where('status', \App\Models\PaketRetur::STATUS_SYNCED)
+                ->where(function ($q) {
+                    $q->where('status', \App\Models\PaketRetur::STATUS_TAHAP2_COMPLETED)
+                      ->orWhere('status', \App\Models\PaketRetur::STATUS_SYNCED);
+                })
                 ->whereNotNull('sheets_row_id')
                 ->whereRaw('updated_at > synced_at')
                 ->count(),
