@@ -26,7 +26,6 @@ export function ManualProdukEntry({
 }: ManualProdukEntryProps) {
   const [namaProduk, setNamaProduk] = useState('');
   const [brandManual, setBrandManual] = useState('');
-  const [hargaSatuan, setHargaSatuan] = useState('');
   const [qty, setQty] = useState('1');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -35,17 +34,13 @@ export function ManualProdukEntry({
     if (!namaProduk.trim()) {
       newErrors.nama_produk = 'Nama produk wajib diisi.';
     }
-    const harga = parseFloat(hargaSatuan);
-    if (!hargaSatuan || isNaN(harga) || harga <= 0) {
-      newErrors.harga_satuan = 'Harga satuan wajib diisi dan harus angka positif.';
-    }
     const qtyNum = parseInt(qty, 10);
     if (!qty || isNaN(qtyNum) || qtyNum < 1) {
       newErrors.qty = 'Jumlah wajib diisi dan minimal 1.';
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [namaProduk, hargaSatuan, qty]);
+  }, [namaProduk, qty]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -54,30 +49,13 @@ export function ManualProdukEntry({
       await onSubmit({
         nama_produk: namaProduk.trim(),
         brand_manual: brandManual.trim(),
-        harga_satuan: parseFloat(hargaSatuan),
+        harga_satuan: 0,
         qty: parseInt(qty, 10),
         is_manual_input: true,
       });
     },
-    [validate, onSubmit, namaProduk, brandManual, hargaSatuan, qty]
+    [validate, onSubmit, namaProduk, brandManual, qty]
   );
-
-  const formatRupiah = (n: string) => {
-    const num = parseFloat(n);
-    if (isNaN(num)) return '';
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(num);
-  };
-
-  const previewTotal = () => {
-    const h = parseFloat(hargaSatuan);
-    const q = parseInt(qty, 10);
-    if (isNaN(h) || isNaN(q) || h <= 0 || q < 1) return null;
-    return formatRupiah(String(h * q));
-  };
 
   return (
     <div className="manual-produk-entry">
@@ -127,56 +105,24 @@ export function ManualProdukEntry({
           />
         </div>
 
-        <div className="form-row-2">
-          <div className="form-field">
-            <label className="form-label" htmlFor="manual-harga">
-              Harga Satuan (Rp) <span className="field-required">*</span>
-            </label>
-            <input
-              id="manual-harga"
-              type="number"
-              min={0}
-              step={100}
-              className={`field-input ${errors.harga_satuan ? 'field-input-error' : ''}`}
-              value={hargaSatuan}
-              onChange={(e) => setHargaSatuan(e.target.value)}
-              placeholder="85000"
-              disabled={submitting}
-            />
-            {errors.harga_satuan && (
-              <p className="form-error">{errors.harga_satuan}</p>
-            )}
-            {hargaSatuan && (
-              <p className="form-help">{formatRupiah(hargaSatuan)}</p>
-            )}
-          </div>
-
-          <div className="form-field">
-            <label className="form-label" htmlFor="manual-qty">
-              Jumlah <span className="field-required">*</span>
-            </label>
-            <input
-              id="manual-qty"
-              type="number"
-              min={1}
-              className={`field-input ${errors.qty ? 'field-input-error' : ''}`}
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-              placeholder="1"
-              disabled={submitting}
-            />
-            {errors.qty && (
-              <p className="form-error">{errors.qty}</p>
-            )}
-          </div>
+        <div className="form-field">
+          <label className="form-label" htmlFor="manual-qty">
+            Jumlah <span className="field-required">*</span>
+          </label>
+          <input
+            id="manual-qty"
+            type="number"
+            min={1}
+            className={`field-input ${errors.qty ? 'field-input-error' : ''}`}
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+            placeholder="1"
+            disabled={submitting}
+          />
+          {errors.qty && (
+            <p className="form-error">{errors.qty}</p>
+          )}
         </div>
-
-        {previewTotal() && (
-          <div className="manual-total-preview">
-            <span>Total: </span>
-            <strong>{previewTotal()}</strong>
-          </div>
-        )}
 
         <div className="form-actions">
           <button

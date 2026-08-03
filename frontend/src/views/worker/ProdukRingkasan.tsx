@@ -25,13 +25,6 @@ export function ProdukRingkasan() {
   const [data, setData] = useState<RingkasanResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const formatRupiah = (n: number) =>
-    new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(n);
-
   const loadRingkasan = useCallback(async () => {
     if (!paketId) return;
     try {
@@ -193,12 +186,7 @@ export function ProdukRingkasan() {
               )}
             </div>
             <div className="produk-ringkasan-line-price">
-              <div className="produk-ringkasan-line-qty">
-                {line.qty} × {formatRupiah(line.harga_satuan_snapshot)}
-              </div>
-              <div className="produk-ringkasan-line-total">
-                {formatRupiah(line.kerugian_per_baris)}
-              </div>
+              <div className="produk-ringkasan-line-qty">Qty: {line.qty}</div>
             </div>
           </div>
         ))}
