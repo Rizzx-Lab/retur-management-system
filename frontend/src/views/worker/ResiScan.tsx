@@ -196,7 +196,6 @@ export function ResiScan() {
       setKotaPenerima(data.data?.kota_penerima ?? '');
       setKotaPelanggan(data.data?.kota_pelanggan ?? null);
       setNamaPelanggan(data.data?.nama_pelanggan_resolved ?? null);
-      setLegacyNamaPelanggan(data.data?.nama_pelanggan ?? '');
       setLegacyAlamatKota(data.data?.alamat_kota ?? '');
       setConfidenceScores({ ...data.confidence_scores });
       setKodeToko(data.kode_toko);
