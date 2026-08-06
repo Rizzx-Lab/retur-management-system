@@ -142,9 +142,23 @@ export function ProdukScan() {
           };
         }
       }
-      const addResult = await addFn();
-      if (!isMountedRef.current) return { merged: false, success: false };
-      return { merged: false, ...addResult };
+      try {
+        const addResult = await addFn();
+        if (!isMountedRef.current) return { merged: false, success: false };
+        return { merged: false, ...addResult };
+      } catch (err: unknown) {
+        if (!isMountedRef.current) return { merged: false, success: false };
+        if (isConflictError(err)) {
+          setLocked(true);
+          setErrorMessage('Tahap 2 sudah diselesaikan.');
+          setState('error');
+        }
+        return {
+          merged: false,
+          success: false,
+          message: err instanceof Error ? err.message : 'Gagal menambahkan produk.',
+        };
+      }
     },
     [lines, paketId, isCorrectionMode, loadRingkasan]
   );
@@ -208,9 +222,10 @@ export function ProdukScan() {
       }
 
       setFoundProduct(null);
+      await loadRingkasan();
       setState('ready');
     },
-    [paketId, foundProduct, isCorrectionMode, mergeOrAddProduk]
+    [paketId, foundProduct, isCorrectionMode, mergeOrAddProduk, loadRingkasan]
   );
 
   const handleAddManual = useCallback(
@@ -246,9 +261,10 @@ export function ProdukScan() {
 
       setShowManual(false);
       setLastBarcode('');
+      await loadRingkasan();
       setState('ready');
     },
-    [paketId, isCorrectionMode, mergeOrAddProduk]
+    [paketId, isCorrectionMode, mergeOrAddProduk, loadRingkasan]
   );
 
   // ── Inline product search ─────────────────────────────────────────────────────
@@ -392,8 +408,9 @@ export function ProdukScan() {
     setShowSuggestions(false);
     setInlineSuggestions([]);
 
+    await loadRingkasan();
     setState('ready');
-  }, [paketId, locked, inlineQuery, inlineSelected, inlineQty, isCorrectionMode, mergeOrAddProduk]);
+  }, [paketId, locked, inlineQuery, inlineSelected, inlineQty, isCorrectionMode, mergeOrAddProduk, loadRingkasan]);
 
   const handleEdit = useCallback(
     async (dataProdukId: number, qty: number) => {
