@@ -31,6 +31,8 @@ class CorrectResiRequest extends FormRequest
             'kota_penerima' => ['nullable', 'string', 'max:200'],
             // Resolved customer city (worker can override when ambiguous)
             'kota_pelanggan' => ['nullable', 'string', 'max:200'],
+            // Resolved customer name — explicit worker override (takes priority over auto-resolution)
+            'nama_pelanggan_resolved' => ['nullable', 'string', 'max:300'],
             // Deprecated legacy fields (still accepted for backward compat)
             'nama_pelanggan' => ['nullable', 'string', 'max:300'],
             'alamat_kota' => ['nullable', 'string', 'max:200'],

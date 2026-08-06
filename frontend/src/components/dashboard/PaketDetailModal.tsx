@@ -276,6 +276,7 @@ export function PaketDetailModal({ paketId, onClose }: PaketDetailModalProps) {
                     <Field label="Platform" value={dr.platform?.nama ?? '—'} />
                     <Field label="Ekspedisi" value={dr.ekspedisi?.nama ?? '—'} />
                     <Field label="Kota Pelanggan" value={dr.kota_pelanggan ?? '—'} />
+                    <Field label="Nama Pelanggan" value={dr.nama_pelanggan_resolved ?? '—'} />
                     <Field label="Kode Transit" value={dr.kode_transit ?? '—'} mono />
                     <Field label="Nama Penerima" value={dr.nama_penerima ?? '—'} />
                     <Field label="Kota Pengirim" value={dr.kota_pengirim ?? '—'} />

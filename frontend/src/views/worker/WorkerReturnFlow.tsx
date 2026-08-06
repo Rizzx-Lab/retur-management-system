@@ -250,54 +250,93 @@ export function WorkerReturnFlow() {
     }
   }, [state.paketId, state.locked, updateState]);
 
+  /**
+   * Check if a line with the exact product name (case-insensitive) already exists
+   * in the current list. If so, increment its qty via editProduk instead of
+   * creating a duplicate entry. Otherwise, call tambahProduk as normal.
+   * @param addQty - quantity being added; used for the merge increment
+   */
+  const mergeOrAddProduk = useCallback(
+    async (
+      productName: string,
+      addQty: number,
+      addFn: () => Promise<{ success: boolean; message?: string }>
+    ): Promise<{ merged: boolean; success: boolean; message?: string }> => {
+      const match = state.lines.find(
+        (l) => l.nama_produk_snapshot.toLowerCase() === productName.toLowerCase()
+      );
+      if (match) {
+        try {
+          const result = await editProduk(state.paketId!, match.id, { qty: match.qty + addQty });
+          if (!isMountedRef.current) return { merged: false, success: false };
+          if (!result.success) return { merged: false, success: false, message: result.message };
+          const data = await getRingkasan(state.paketId!);
+          updateState({ lines: data.lines ?? [] });
+          return { merged: true, success: true };
+        } catch (err: unknown) {
+          if (!isMountedRef.current) return { merged: false, success: false };
+          if (isConflictError(err)) {
+            updateState({ locked: true, produkState: 'error', errorMessage: 'Tahap 2 sudah diselesaikan.' });
+          }
+          return { merged: false, success: false, message: err instanceof Error ? err.message : 'Gagal memperbarui produk.' };
+        }
+      }
+      const addResult = await addFn();
+      if (!isMountedRef.current) return { merged: false, success: false };
+      return { merged: false, ...addResult };
+    },
+    [state.lines, state.paketId, updateState]
+  );
+
   const handleAddFound = useCallback(async (qty: number) => {
-    if (!state.paketId || !state.foundProduct) return;
+    const foundProduct = state.foundProduct;
+    const paketId = state.paketId;
+    if (!paketId || !foundProduct) return;
     updateState({ produkState: 'adding' });
-    try {
-      const result = await tambahProduk(state.paketId, {
-        master_produk_id: state.foundProduct.master_produk_id,
-        barcode_snapshot: state.foundProduct.barcode,
-        qty,
-        is_manual_input: false,
-      });
-      if (!isMountedRef.current) return;
-      if (!result.success) {
-        updateState({ addingError: result.message, produkState: 'found' });
-        return;
+
+    const { success, message } = await mergeOrAddProduk(
+      foundProduct.nama_produk,
+      qty,
+      async () => {
+        const result = await tambahProduk(paketId, {
+          master_produk_id: foundProduct.master_produk_id,
+          barcode_snapshot: foundProduct.barcode,
+          qty,
+          is_manual_input: false,
+        });
+        return result;
       }
-      const data = await getRingkasan(state.paketId);
-      updateState({ foundProduct: null, lines: data.lines ?? [], produkState: 'ready' });
-    } catch (err: unknown) {
-      if (!isMountedRef.current) return;
-      if (isConflictError(err)) {
-        updateState({ locked: true, produkState: 'error', errorMessage: 'Tahap 2 sudah diselesaikan.' });
-      } else {
-        updateState({ addingError: err instanceof Error ? err.message : 'Gagal menambahkan.', produkState: 'found' });
-      }
+    );
+
+    if (!isMountedRef.current) return;
+    if (!success) {
+      updateState({ addingError: message ?? 'Gagal menambahkan.', produkState: 'found' });
+      return;
     }
-  }, [state.paketId, state.foundProduct, updateState]);
+    updateState({ foundProduct: null, produkState: 'ready' });
+  }, [state.paketId, state.foundProduct, mergeOrAddProduk, updateState]);
 
   const handleAddManual = useCallback(async (data: { nama_produk: string; brand_manual: string; harga_satuan: number; qty: number; is_manual_input: true }) => {
-    if (!state.paketId) return;
+    const paketId = state.paketId;
+    if (!paketId) return;
     updateState({ produkState: 'adding' });
-    try {
-      const result = await tambahProduk(state.paketId, data);
-      if (!isMountedRef.current) return;
-      if (!result.success) {
-        updateState({ addingError: result.message, produkState: 'not_found' });
-        return;
+
+    const { success, message } = await mergeOrAddProduk(
+      data.nama_produk,
+      data.qty,
+      async () => {
+        const result = await tambahProduk(paketId, data);
+        return result;
       }
-      const ringkasan = await getRingkasan(state.paketId);
-      updateState({ showManual: false, lastBarcode: '', lines: ringkasan.lines ?? [], produkState: 'ready' });
-    } catch (err: unknown) {
-      if (!isMountedRef.current) return;
-      if (isConflictError(err)) {
-        updateState({ locked: true, produkState: 'error', errorMessage: 'Tahap 2 sudah diselesaikan.' });
-      } else {
-        updateState({ addingError: err instanceof Error ? err.message : 'Gagal menambahkan.', produkState: 'not_found' });
-      }
+    );
+
+    if (!isMountedRef.current) return;
+    if (!success) {
+      updateState({ addingError: message ?? 'Gagal menambahkan.', produkState: 'not_found' });
+      return;
     }
-  }, [state.paketId, updateState]);
+    updateState({ showManual: false, lastBarcode: '', produkState: 'ready' });
+  }, [state.paketId, mergeOrAddProduk, updateState]);
 
   const handleEditLine = useCallback(async (dataProdukId: number, qty: number) => {
     if (!state.paketId) return;

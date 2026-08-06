@@ -193,6 +193,9 @@ class ResiScanService
                 // Deprecated but still accepted for backward compat
                 'nama_pelanggan' => 'nama_pengirim',
                 'alamat_kota' => 'kota_pengirim',
+                // Explicit worker override for resolved customer name — stored directly,
+                // not mapped to any other column; takes priority over resolveKotaPelanggan()
+                'nama_pelanggan_resolved' => 'nama_pelanggan_resolved',
                 // enum FKs
                 'brand' => 'brand_id',
                 'platform' => 'platform_id',
@@ -200,6 +203,13 @@ class ResiScanService
             ];
 
             $ekstraFieldsChanged = false;
+
+            // Save explicit worker override for nama_pelanggan_resolved before the foreach loop.
+            // This is stored directly — it takes priority over resolveKotaPelanggan()'s
+            // auto-resolution result and must not be silently overwritten.
+            if (array_key_exists('nama_pelanggan_resolved', $corrections)) {
+                $dataResi->nama_pelanggan_resolved = $corrections['nama_pelanggan_resolved'];
+            }
 
             foreach ($corrections as $field => $value) {
                 if (!isset($fieldMapping[$field])) {
@@ -243,11 +253,16 @@ class ResiScanService
                     $corrections['nama_pelanggan'] ?? null  // Worker override for customer name
                 );
                 $dataResi->kota_pelanggan = $kotaPelangganResult['kota_pelanggan'];
-                $dataResi->nama_pelanggan_resolved = $kotaPelangganResult['nama_pelanggan_resolved'];
+                // Only overwrite nama_pelanggan_resolved if the worker did NOT explicitly
+                // provide it — their manual input takes priority over auto-resolution.
+                if (!array_key_exists('nama_pelanggan_resolved', $corrections)) {
+                    $dataResi->nama_pelanggan_resolved = $kotaPelangganResult['nama_pelanggan_resolved'];
+                }
 
                 // If brand was resolved from sender/recipient name, set brand_id
-                // and recompute kode_toko using the already-resolved ekspedisi/platform
-                if ($kotaPelangganResult['matched_brand_id']) {
+                // and recompute kode_toko using the already-resolved ekspedisi/platform.
+                // Only auto-assign if the worker did NOT explicitly override the brand.
+                if ($kotaPelangganResult['matched_brand_id'] && !isset($corrections['brand'])) {
                     $dataResi->brand_id = $kotaPelangganResult['matched_brand_id'];
                     $this->recomputeKodeToko($paket, $dataResi);
                 }
@@ -370,7 +385,8 @@ class ResiScanService
 
             // Resolve enum IDs
             $jenisShippingId = $this->resolveJenisShipping($data['jenis_shipping'] ?? null);
-            $brandId = $this->resolveBrand($data['brand'] ?? null);
+            $brandResolution = $this->resolveBrand($data['brand'] ?? null);
+            $brandId = $brandResolution !== null ? $brandResolution['brand_id'] : null;
             $platformId = $this->resolvePlatform($data['platform'] ?? null);
             $ekspedisiId = $this->resolveEkspedisi($data['ekspedisi'] ?? null);
 
@@ -505,7 +521,9 @@ class ResiScanService
 
             // Resolve enum IDs from extracted values
             $jenisShippingId = $this->resolveJenisShipping($extraction['jenis_shipping']['value'] ?? null);
-            $brandId = $this->resolveBrand($extraction['brand']['value'] ?? null);
+            $brandResolution = $this->resolveBrand($extraction['brand']['value'] ?? null);
+            $brandId = $brandResolution !== null ? $brandResolution['brand_id'] : null;
+            $brandConfidence = $brandResolution !== null ? $brandResolution['confidence'] : 0;
             $platformId = $this->resolvePlatform($extraction['platform']['value'] ?? null);
             $ekspedisiId = $this->resolveEkspedisi($extraction['ekspedisi']['value'] ?? null);
 
@@ -545,16 +563,44 @@ class ResiScanService
             $paket->ongkir_kerugian = $ongkirkerugian;
             $paket->recomputeTotals(); // total_kerugian = total_kerugian_produk + ongkir_kerugian
 
-            // If enum_brand lookup from sender/recipient resolved a brand that
-            // wasn't captured by the OCR brand field, update brand_id and kode_toko.
-            if ($matchedBrandId && !$brandId) {
+            // Determine the winning brand_id from two scoring processes:
+            //   Process 1 (resolveBrand):   brand from OCR's dedicated brand field
+            //   Process 2 (resolveKotaPelanggan): brand from sender/recipient name match
+            //
+            // Priority rule:
+            //   - Process 2 wins if its score is STRICTLY HIGHER than process 1's score
+            //   - On a TIE (both score 100): prefer the brand with the LONGER slug — longer
+            //     slug = more specific sub-brand (e.g. "yummys-mom-n-babe" beats "yummys").
+            //     This is a heuristic specific to this dataset's brand seeding pattern.
+            //   - Otherwise: process 1 wins (or is already null, handled by the > check)
+            if ($matchedBrandId !== null && ($brandId === null || $kotaPelangganResult['match_confidence'] > $brandConfidence)) {
                 $brandId = $matchedBrandId;
+            } elseif ($matchedBrandId !== null && $brandId !== null
+                && $kotaPelangganResult['match_confidence'] === $brandConfidence) {
+                // Tie-break: prefer the brand with the longer slug (more specific).
+                $brandRecordP1 = EnumBrand::find($brandId);
+                $brandRecordP2 = EnumBrand::find($matchedBrandId);
+                if ($brandRecordP1 !== null
+                    && $brandRecordP2 !== null
+                    && strlen($brandRecordP2->slug) > strlen($brandRecordP1->slug)) {
+                    $brandId = $matchedBrandId;
+                }
+            }
+
+            // Apply winning brand_id to kode_toko and log — only when an override happened
+            // (process 2 won, or tie-break switched brand). The initial kode_toko lookup
+            // at lines 533-541 already handles the "process 1 only" path; this block
+            // only runs when that result needs updating.
+            if ($matchedBrandId !== null && $brandId !== null) {
                 $brandRecord = EnumBrand::find($brandId);
-                Log::info('ResiScanService: Brand resolved via sender/recipient name match', [
+                $isOverride = $brandId === $matchedBrandId;
+                Log::info('ResiScanService: Brand assigned', [
                     'paket_id' => $paket->id,
+                    'brand_id' => $brandId,
                     'brand' => $brandRecord?->nama,
                     'matched_side' => $kotaPelangganResult['matched_side'],
                     'match_confidence' => $kotaPelangganResult['match_confidence'],
+                    'override' => $isOverride,
                 ]);
                 if ($brandId && $platformId && $ekspedisiId) {
                     $kode = TabelKode::lookup($brandId, $platformId, $ekspedisiId);
@@ -1146,14 +1192,17 @@ class ResiScanService
      * Uses the same similarity-scoring approach as scoreBrandMatch() for consistency.
      *
      * @param string|null $value The OCR'd brand value
-     * @return int|null The matched brand ID, or null if below threshold
+     * @return array{brand_id: int, confidence: float}|null The matched brand with its confidence score, or null if below threshold
      */
-    private function resolveBrand(?string $value): ?int
+    private function resolveBrand(?string $value): ?array
     {
         if (!$value) return null;
 
         $match = $this->scoreBrandMatch($value);
-        return $match !== null ? $match['brand']->id : null;
+        return $match !== null ? [
+            'brand_id' => $match['brand']->id,
+            'confidence' => $match['confidence'],
+        ] : null;
     }
 
     /**
@@ -1195,7 +1244,7 @@ class ResiScanService
     {
         return match ($field) {
             'jenis_shipping_id' => $this->resolveJenisShipping($value),
-            'brand_id' => $this->resolveBrand($value),
+            'brand_id' => $this->resolveBrand($value)['brand_id'] ?? null,
             'platform_id' => $this->resolvePlatform($value),
             'ekspedisi_id' => $this->resolveEkspedisi($value),
             default => null,

@@ -62,6 +62,7 @@ export interface PaketDetailDataResi {
   nama_penerima: string | null;
   kota_penerima: string | null;
   kota_pelanggan: string | null;
+  nama_pelanggan_resolved: string | null;
   brand: { id: number; nama: string } | null;
   platform: { id: number; nama: string } | null;
   ekspedisi: { id: number; nama: string } | null;
