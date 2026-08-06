@@ -142,6 +142,8 @@ export interface CorrectionPayload {
   kota_penerima?: string;
   // Resolved customer city (worker override when ambiguous)
   kota_pelanggan?: string;
+  // Resolved customer name — explicit worker override (takes priority over auto-resolution)
+  nama_pelanggan_resolved?: string;
   // Deprecated legacy fields (accepted for backward compat)
   nama_pelanggan?: string;
   alamat_kota?: string;

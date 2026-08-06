@@ -202,6 +202,7 @@ class PaketController extends Controller
                 'nama_penerima' => $dataResi->nama_penerima,
                 'kota_penerima' => $dataResi->kota_penerima,
                 'kota_pelanggan' => $dataResi->kota_pelanggan,
+                'nama_pelanggan_resolved' => $dataResi->nama_pelanggan_resolved,
                 'brand' => $dataResi->brand ? [
                     'id' => $dataResi->brand->id,
                     'nama' => $dataResi->brand->nama,

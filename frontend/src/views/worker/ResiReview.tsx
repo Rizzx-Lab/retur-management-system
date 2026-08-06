@@ -213,7 +213,7 @@ export function ResiReview() {
 
     // --- NEW: kota_pelanggan and nama_pelanggan (main editable fields) ---
     if (kotaPelanggan !== null) changes.kota_pelanggan = kotaPelanggan;
-    if (namaPelanggan !== null) changes.nama_pelanggan = namaPelanggan;
+    if (namaPelanggan !== null) changes.nama_pelanggan_resolved = namaPelanggan;
 
     try {
       const response = await correctResi(paketId, changes);

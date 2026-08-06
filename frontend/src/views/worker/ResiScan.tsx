@@ -90,7 +90,6 @@ export function ResiScan() {
   const [confidenceScores, setConfidenceScores] = useState<Record<string, number>>({});
   const [kodeToko, setKodeToko] = useState<string | null>(null);
   const [ocrTextRaw, setOcrTextRaw] = useState<string | null>(null);
-  const [legacyNamaPelanggan, setLegacyNamaPelanggan] = useState('');
   const [legacyAlamatKota, setLegacyAlamatKota] = useState('');
 
   const [jenisShippingOptions, setJenisShippingOptions] = useState<EnumOption[]>([]);
@@ -386,7 +385,7 @@ export function ResiScan() {
     if (namaPenerima) changes.nama_penerima = namaPenerima;
     if (kotaPenerima) changes.kota_penerima = kotaPenerima;
     if (kotaPelanggan !== null) changes.kota_pelanggan = kotaPelanggan;
-    if (namaPelanggan !== null) changes.nama_pelanggan = namaPelanggan;
+    if (namaPelanggan !== null) changes.nama_pelanggan_resolved = namaPelanggan;
 
     try {
       const correctionResp = await correctResi(paketId, changes);
@@ -555,7 +554,7 @@ export function ResiScan() {
               <div className="data-card__content">
                 <div className="data-item">
                   <span className="data-item__label">Nama Pelanggan</span>
-                  <span className="data-item__value">{namaPengirim || legacyNamaPelanggan || '-'}</span>
+                  <span className="data-item__value">{namaPelanggan ?? '-'}</span>
                 </div>
                 <div className="data-item">
                   <span className="data-item__label">Alamat</span>
