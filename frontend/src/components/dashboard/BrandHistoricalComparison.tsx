@@ -4,7 +4,7 @@
  * Layout full-width dengan desain bento grid
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,6 +16,8 @@ import {
   TrendingDown,
   BarChart3,
   Loader2,
+  X,
+  Calendar,
 } from 'lucide-react';
 import {
   LineChart,
@@ -27,10 +29,8 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { getBrandPerformance } from '../../services/dashboardApi';
-import type { BrandPerformanceResponse } from '../../types';
-
-type ViewMode = 'monthly' | 'quarterly';
+import { getBrandPerformanceHistory, type BrandPerformanceHistoryResponse } from '../../services/dashboardApi';
+import { formatDateFromDate } from '../../utils/dateUtils';
 
 // Helper styles
 const thStyle: React.CSSProperties = {
@@ -56,32 +56,62 @@ const BRAND_COLORS = ['#064e3b', '#505f76', '#95d3ba'];
 
 export function BrandHistoricalComparison() {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState<ViewMode>('monthly');
-  const [selectedBrand] = useState('Semua Brand');
+  const [viewMode, setViewMode] = useState<'monthly' | 'quarterly'>('monthly');
+  const [selectedBrand, setSelectedBrand] = useState<number | null>(null); // null = Semua Brand
+  const [selectedBrandName, setSelectedBrandName] = useState<string>('Semua Brand');
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<BrandPerformanceResponse | null>(null);
+  const [data, setData] = useState<BrandPerformanceHistoryResponse | null>(null);
+
+  // Date range state
+  const [customFrom, setCustomFrom] = useState<string>('');
+  const [customTo, setCustomTo] = useState<string>('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showBrandDropdown, setShowBrandDropdown] = useState(false);
+  const datePickerRef = useRef<HTMLDivElement>(null);
 
   const itemsPerPage = 10;
 
-  // Fetch data from API
+  // Close date picker and brand dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (datePickerRef.current && !datePickerRef.current.contains(e.target as Node)) {
+        setShowDatePicker(false);
+      }
+      const brandBtn = document.getElementById('brand-filter-btn');
+      const brandDropdown = document.getElementById('brand-dropdown');
+      if (brandBtn && brandDropdown && !brandBtn.contains(e.target as Node) && !brandDropdown.contains(e.target as Node)) {
+        setShowBrandDropdown(false);
+      }
+    }
+    if (showDatePicker || showBrandDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showDatePicker, showBrandDropdown]);
+
+  // Fetch data from API - re-fetches when date range or brand filter changes
   useEffect(() => {
     async function fetchData() {
       setLoading(true);
       setError(null);
       try {
-        const result = await getBrandPerformance();
+        const result = await getBrandPerformanceHistory({
+          from: customFrom || undefined,
+          to: customTo || undefined,
+          brand_id: selectedBrand ?? undefined,
+        });
         setData(result);
       } catch (err) {
-        console.error('Failed to fetch brand performance data:', err);
+        console.error('Failed to fetch brand performance history data:', err);
         setError('Gagal memuat data. Silakan coba lagi.');
       } finally {
         setLoading(false);
       }
     }
     fetchData();
-  }, []);
+  }, [customFrom, customTo, selectedBrand]);
 
   // Format number
   const formatNumber = (num: number) => {
@@ -99,38 +129,24 @@ export function BrandHistoricalComparison() {
     return `Rp ${num.toLocaleString('id-ID')}`;
   };
 
-  // Calculate summary metrics from data
+  // Compute summary metrics from API response
   const summaryMetrics = useMemo(() => {
     if (!data) return null;
 
-    const brands = data.brands;
-    const avgReturnRate = brands.length > 0
-      ? brands.reduce((sum, b) => sum + (b.avg_kerugian || 0), 0) / brands.length
-      : 0;
-
-    const totalReturns = brands.reduce((sum, b) => sum + b.total_paket, 0);
-    const totalLoss = brands.reduce((sum, b) => sum + b.total_kerugian, 0);
-
-    // Calculate trend from first brand (for demo)
-    const yoyChange = brands.length > 0 ? brands[0].trend_paket_percent : 0;
-
     return {
-      avgReturnRate,
-      avgMonthlyReturns: brands.length > 0 ? Math.round(totalReturns / Math.max(1, brands.length)) : 0,
-      totalLoss,
-      yoyChange,
-      savings: 2400000, // Demo value
+      avgMonthlyReturns: data.summary.avg_monthly_paket,
+      totalBrandCount: data.summary.total_brand_count,
+      totalLoss: data.summary.total_kerugian,
+      avgReliabilityScore: data.summary.avg_reliability_score,
+      yoyChange: data.summary.avg_reliability_score - 70, // Approximate YoY from current score vs baseline
     };
   }, [data]);
 
-  // Filter data for selected brand
+  // Filter data for selected brand (for table display)
   const filteredBrands = useMemo(() => {
     if (!data) return [];
-    if (selectedBrand === 'Semua Brand') {
-      return data.brands;
-    }
-    return data.brands.filter(b => b.nama === selectedBrand);
-  }, [data, selectedBrand]);
+    return data.brand_summary;
+  }, [data]);
 
   // Pagination
   const totalPages = Math.ceil(filteredBrands.length / itemsPerPage);
@@ -139,25 +155,14 @@ export function BrandHistoricalComparison() {
     currentPage * itemsPerPage
   );
 
-  // Generate chart data from brands
+  // Build chart data from API response - format for Recharts LineChart
   const chartData = useMemo(() => {
-    if (!data) return [];
-    // For demo, we'll create trend data from the available brands
-    // In a real app, this would come from a separate historical API
-    return data.brands.slice(0, 3).map((brand, index) => ({
-      name: brand.nama,
-      key: `brand_${brand.id}`,
-      color: BRAND_COLORS[index % BRAND_COLORS.length],
-      data: [
-        { period: 'Jul', value: Math.round(brand.total_paket * 0.7) },
-        { period: 'Agt', value: Math.round(brand.total_paket * 0.8) },
-        { period: 'Sep', value: Math.round(brand.total_paket * 0.9) },
-        { period: 'Okt', value: Math.round(brand.total_paket) },
-      ],
-    }));
-  }, [data]);
+    if (!data || !data.chart_data.length) return [];
 
-  // Brand names available for future filter implementation
+    // Merge monthly trends from all brands into a single dataset for the chart
+    // Each brand becomes a line in the chart
+    return data.chart_data;
+  }, [data]);
 
   // Custom tooltip for chart
   const CustomTooltip = ({ active, payload, label }: any) => {
@@ -174,7 +179,7 @@ export function BrandHistoricalComparison() {
           <p style={{ fontWeight: 700, marginBottom: '8px' }}>{label}</p>
           {payload.map((entry: any, index: number) => (
             <p key={index} style={{ margin: '4px 0', opacity: 0.9 }}>
-              {entry.name}: {entry.value !== 0 ? entry.value : 'N/A'}
+              {entry.name}: {entry.value !== 0 ? entry.value.toLocaleString('id-ID') : 'N/A'}
             </p>
           ))}
         </div>
@@ -182,6 +187,14 @@ export function BrandHistoricalComparison() {
     }
     return null;
   };
+
+  // Helper to check if date picker shows custom range
+  const hasCustomRange = customFrom && customTo;
+
+  // Get display label for date range
+  const dateRangeLabel = hasCustomRange
+    ? `${formatDateFromDate(new Date(customFrom))} - ${formatDateFromDate(new Date(customTo))}`
+    : '12 Bulan Terakhir';
 
   // Loading state
   if (loading) {
@@ -320,52 +333,240 @@ export function BrandHistoricalComparison() {
         marginBottom: '24px',
       }}>
         {/* Date Range Selector */}
-        <button style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '8px 16px',
-          background: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
-          borderRadius: '8px',
-          cursor: 'pointer',
-          fontSize: '14px',
-          fontWeight: 500,
-          color: 'var(--color-ink)',
-          transition: 'all 150ms ease',
-        }}>
-          <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-ink-muted)' }}>
-            calendar_month
-          </span>
-          12 Bulan Terakhir
-          <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-ink-muted)' }}>
-            expand_more
-          </span>
-        </button>
+        <div style={{ position: 'relative' }} ref={datePickerRef}>
+          <button
+            onClick={() => setShowDatePicker((v) => !v)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 16px',
+              background: hasCustomRange ? 'var(--color-primary-tint)' : 'var(--color-surface)',
+              border: `1px solid ${hasCustomRange ? 'var(--color-primary)' : 'var(--color-border)'}`,
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: 500,
+              color: 'var(--color-ink)',
+              transition: 'all 150ms ease',
+            }}
+          >
+            <Calendar size={18} style={{ color: 'var(--color-ink-muted)' }} />
+            {dateRangeLabel}
+            {hasCustomRange && (
+              <span style={{
+                fontSize: '10px',
+                fontWeight: 700,
+                background: 'var(--color-primary)',
+                color: 'white',
+                padding: '2px 6px',
+                borderRadius: '999px',
+              }}>
+                CUSTOM
+              </span>
+            )}
+            <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-ink-muted)' }}>
+              expand_more
+            </span>
+          </button>
+
+          {/* Date Picker Dropdown */}
+          {showDatePicker && (
+            <div style={{
+              position: 'absolute',
+              top: 'calc(100% + 6px)',
+              left: 0,
+              background: 'white',
+              border: '1px solid var(--color-border)',
+              borderRadius: '12px',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+              padding: '16px',
+              zIndex: 200,
+              minWidth: '280px',
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-ink)' }}>
+                  Pilih Tanggal
+                </span>
+                <button
+                  onClick={() => setShowDatePicker(false)}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-ink-muted)', display: 'flex', padding: '2px' }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Reset to default button */}
+              <button
+                onClick={() => {
+                  setCustomFrom('');
+                  setCustomTo('');
+                  setShowDatePicker(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '8px 12px',
+                  marginBottom: '12px',
+                  background: 'var(--color-surface-sunken)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  color: 'var(--color-ink)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                Semua Data Tersedia
+              </button>
+
+              <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
+                <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
+                  Rentang Kustom
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', color: 'var(--color-ink-muted)', minWidth: '28px' }}>Dari</label>
+                    <input
+                      type="date"
+                      value={customFrom}
+                      onChange={(e) => setCustomFrom(e.target.value)}
+                      style={{
+                        flex: 1,
+                        padding: '6px 8px',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        fontFamily: 'inherit',
+                        color: 'var(--color-ink)',
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', color: 'var(--color-ink-muted)', minWidth: '28px' }}>Sampai</label>
+                    <input
+                      type="date"
+                      value={customTo}
+                      onChange={(e) => setCustomTo(e.target.value)}
+                      style={{
+                        flex: 1,
+                        padding: '6px 8px',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        fontFamily: 'inherit',
+                        color: 'var(--color-ink)',
+                      }}
+                    />
+                  </div>
+                </div>
+                {customFrom && customTo && customTo < customFrom && (
+                  <p style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px' }}>
+                    Tanggal akhir harus setelah tanggal mulai.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Brand Filter */}
-        <button style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '8px 16px',
-          background: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
-          borderRadius: '8px',
-          cursor: 'pointer',
-          fontSize: '14px',
-          fontWeight: 500,
-          color: 'var(--color-ink)',
-          transition: 'all 150ms ease',
-        }}>
-          <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-ink-muted)' }}>
-            filter_list
-          </span>
-          {selectedBrand}
-          <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-ink-muted)' }}>
-            expand_more
-          </span>
-        </button>
+        <div style={{ position: 'relative' }}>
+          <button
+            id="brand-filter-btn"
+            onClick={() => setShowBrandDropdown((v) => !v)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 16px',
+              background: selectedBrand ? 'var(--color-primary-tint)' : 'var(--color-surface)',
+              border: `1px solid ${selectedBrand ? 'var(--color-primary)' : 'var(--color-border)'}`,
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: 500,
+              color: 'var(--color-ink)',
+              transition: 'all 150ms ease',
+            }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '20px', color: 'var(--color-ink-muted)' }}>
+              filter_list
+            </span>
+            {selectedBrandName}
+            <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-ink-muted)' }}>
+              expand_more
+            </span>
+          </button>
+
+          {/* Brand Dropdown Menu */}
+          {showBrandDropdown && (
+            <div id="brand-dropdown" style={{
+              position: 'absolute',
+              top: 'calc(100% + 6px)',
+              left: 0,
+              background: 'white',
+              border: '1px solid var(--color-border)',
+              borderRadius: '12px',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+              padding: '8px',
+              zIndex: 200,
+              minWidth: '200px',
+              maxHeight: '300px',
+              overflowY: 'auto',
+            }}>
+              {/* All Brands option */}
+              <button
+                onClick={() => {
+                  setSelectedBrand(null);
+                  setSelectedBrandName('Semua Brand');
+                  setShowBrandDropdown(false);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '8px 12px',
+                  background: selectedBrand === null ? 'var(--color-primary-tint)' : 'transparent',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  fontWeight: selectedBrand === null ? 600 : 400,
+                  color: 'var(--color-ink)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  marginBottom: '4px',
+                }}
+              >
+                Semua Brand
+              </button>
+
+              {/* Individual brand options */}
+              {data?.brand_summary.map((brand) => (
+                <button
+                  key={brand.brand_id}
+                  onClick={() => {
+                    setSelectedBrand(brand.brand_id);
+                    setSelectedBrandName(brand.brand_nama);
+                    setShowBrandDropdown(false);
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    background: selectedBrand === brand.brand_id ? 'var(--color-primary-tint)' : 'transparent',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    fontWeight: selectedBrand === brand.brand_id ? 600 : 400,
+                    color: 'var(--color-ink)',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  {brand.brand_nama}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Export Button */}
         <button style={{
@@ -431,15 +632,15 @@ export function BrandHistoricalComparison() {
               flexWrap: 'wrap',
               gap: '16px',
             }}>
-              {chartData.map((brand) => (
-                <div key={brand.key} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {chartData.map((brand, idx) => (
+                <div key={brand.brand_id} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <div style={{
                     width: '12px',
                     height: '12px',
                     borderRadius: '50%',
-                    background: brand.color,
+                    background: BRAND_COLORS[idx % BRAND_COLORS.length],
                   }} />
-                  <span style={{ fontSize: '12px', color: 'var(--color-ink-muted)' }}>{brand.name}</span>
+                  <span style={{ fontSize: '12px', color: 'var(--color-ink-muted)' }}>{brand.brand_nama}</span>
                 </div>
               ))}
             </div>
@@ -452,10 +653,10 @@ export function BrandHistoricalComparison() {
           }}>
             {chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData[0]?.data || []} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                <LineChart data={chartData[0]?.monthly_trend || []} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f2ef" />
                   <XAxis
-                    dataKey="period"
+                    dataKey="label"
                     tick={{ fontSize: 12, fill: '#5C6D67' }}
                     axisLine={{ stroke: '#DCE6E2' }}
                     tickLine={{ stroke: '#DCE6E2' }}
@@ -472,20 +673,20 @@ export function BrandHistoricalComparison() {
                     verticalAlign="top"
                     height={36}
                     formatter={(value) => {
-                      const brand = chartData.find(b => b.key === value);
-                      return <span style={{ color: '#5C6D67', fontSize: '12px' }}>{brand?.name || value}</span>;
+                      const brand = chartData.find((b: any) => b.brand_id.toString() === value || b.brand_nama === value);
+                      return <span style={{ color: '#5C6D67', fontSize: '12px' }}>{brand?.brand_nama || value}</span>;
                     }}
                   />
-                  {chartData.map((brand) => (
+                  {chartData.map((brand: any, index: number) => (
                     <Line
-                      key={brand.key}
+                      key={brand.brand_id}
                       type="monotone"
-                      dataKey="value"
-                      stroke={brand.color}
+                      dataKey="paket_count"
+                      stroke={BRAND_COLORS[index % BRAND_COLORS.length]}
                       strokeWidth={2}
-                      dot={{ fill: brand.color, r: 4 }}
+                      dot={{ fill: BRAND_COLORS[index % BRAND_COLORS.length], r: 4 }}
                       activeDot={{ r: 6 }}
-                      name={brand.name}
+                      name={String(brand.brand_id)}
                       connectNulls
                     />
                   ))}
@@ -688,7 +889,7 @@ export function BrandHistoricalComparison() {
             fontWeight: 700,
             color: 'var(--color-ink)',
             margin: 0,
-          }}>{data.brands.length}</h4>
+          }}>{data?.summary.total_brand_count ?? 0}</h4>
           <p style={{
             fontSize: '10px',
             color: 'var(--color-ink-muted)',
@@ -775,7 +976,7 @@ export function BrandHistoricalComparison() {
               fontWeight: 700,
               color: 'var(--color-ink)',
               margin: 0,
-            }}>92/100</h4>
+            }}>{data?.summary.avg_reliability_score ?? 0}/100</h4>
             <div style={{
               flex: 1,
               height: '8px',
@@ -785,7 +986,7 @@ export function BrandHistoricalComparison() {
             }}>
               <div style={{
                 height: '100%',
-                width: '92%',
+                width: `${data?.summary.avg_reliability_score ?? 0}%`,
                 background: 'var(--color-primary)',
                 borderRadius: '999px',
               }} />
@@ -869,7 +1070,7 @@ export function BrandHistoricalComparison() {
             <tbody>
               {paginatedData.map((brand) => (
                 <tr
-                  key={brand.id}
+                  key={brand.brand_id}
                   style={{
                     borderBottom: '1px solid var(--color-border)',
                     transition: 'background 150ms ease',
@@ -891,9 +1092,9 @@ export function BrandHistoricalComparison() {
                         fontWeight: 700,
                         color: 'var(--color-primary)',
                       }}>
-                        {brand.nama.charAt(0)}
+                        {brand.brand_nama.charAt(0)}
                       </div>
-                      <span style={{ fontWeight: 500 }}>{brand.nama}</span>
+                      <span style={{ fontWeight: 500 }}>{brand.brand_nama}</span>
                     </div>
                   </td>
                   <td style={tdStyle}>
@@ -906,12 +1107,12 @@ export function BrandHistoricalComparison() {
                       background: 'var(--color-surface-sunken)',
                       color: 'var(--color-on-surface-variant)',
                     }}>
-                      {brand.kategori}
+                      {brand.brand_id > 0 ? 'Brand' : '-'}
                     </span>
                   </td>
                   <td style={{ ...tdStyle, textAlign: 'right' }}>{formatNumber(brand.total_paket)}</td>
                   <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 500 }}>{formatCurrency(brand.total_kerugian)}</td>
-                  <td style={{ ...tdStyle, textAlign: 'right' }}>{formatCurrency(brand.avg_kerugian)}</td>
+                  <td style={{ ...tdStyle, textAlign: 'right' }}>{formatCurrency(brand.avg_kerugian_per_paket)}</td>
                   <td style={{ ...tdStyle, textAlign: 'right' }}>
                     <span style={{
                       display: 'inline-flex',

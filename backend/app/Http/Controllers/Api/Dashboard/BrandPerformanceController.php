@@ -60,4 +60,37 @@ class BrandPerformanceController extends Controller
             ...$result,
         ]);
     }
+
+    /**
+     * GET /api/dashboard/brand-performance/history
+     *
+     * Ambil data historis performansi brand untuk halaman perbandingan historis.
+     *
+     * Query params:
+     *   - from: YYYY-MM-DD (default: earliest available data)
+     *   - to: YYYY-MM-DD (default: today)
+     *   - brand_id: integer (optional, filter ke brand tertentu)
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function historical(Request $request): JsonResponse
+    {
+        $from = $request->query('from')
+            ? Carbon::parse($request->query('from'))->startOfDay()
+            : null;
+        $to = $request->query('to')
+            ? Carbon::parse($request->query('to'))->endOfDay()
+            : null;
+        $brandId = $request->query('brand_id')
+            ? (int) $request->query('brand_id')
+            : null;
+
+        $result = $this->brandPerformanceService->getHistoricalTrend($from, $to, $brandId);
+
+        return response()->json([
+            'success' => true,
+            ...$result,
+        ]);
+    }
 }

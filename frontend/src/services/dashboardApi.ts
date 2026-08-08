@@ -232,6 +232,71 @@ export async function getBrandPerformance(params?: {
   return handleResponse<import('../types').BrandPerformanceResponse>(res);
 }
 
+// Brand Performance Historical Trend
+
+export interface BrandHistoricalTrendItem {
+  month: string;
+  label: string;
+  paket_count: number;
+  total_kerugian: number;
+}
+
+export interface BrandChartDataItem {
+  brand_id: number;
+  brand_nama: string;
+  monthly_trend: BrandHistoricalTrendItem[];
+  reliability_score: number;
+}
+
+export interface BrandSummaryItem {
+  brand_id: number;
+  brand_nama: string;
+  total_paket: number;
+  total_kerugian: number;
+  avg_kerugian_per_paket: number;
+  trend_paket_percent: number;
+  trend_direction: 'up' | 'down' | 'stable';
+  reliability_score: number;
+  has_low_confidence_pct: number;
+  ongkir_unresolved_pct: number;
+}
+
+export interface BrandPerformanceHistoryResponse {
+  success: boolean;
+  meta: {
+    from: string | null;
+    to: string;
+    brand_count: number;
+    total_paket: number;
+    oldest_data_month: string | null;
+  };
+  summary: {
+    avg_monthly_paket: number;
+    total_brand_count: number;
+    total_kerugian: number;
+    avg_reliability_score: number;
+  };
+  chart_data: BrandChartDataItem[];
+  brand_summary: BrandSummaryItem[];
+}
+
+export async function getBrandPerformanceHistory(params?: {
+  from?: string;
+  to?: string;
+  brand_id?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.from) qs.set('from', params.from);
+  if (params?.to) qs.set('to', params.to);
+  if (params?.brand_id) qs.set('brand_id', String(params.brand_id));
+
+  const url = `${API_BASE}/dashboard/brand-performance/history${qs.size ? '?' + qs : ''}`;
+  const res = await fetch(url, {
+    headers: getHeaders(),
+  });
+  return handleResponse<BrandPerformanceHistoryResponse>(res);
+}
+
 // Pelanggan (Customer) list - shows real customer names via nama_pelanggan_resolved
 
 export async function getPelangganList(params?: {
