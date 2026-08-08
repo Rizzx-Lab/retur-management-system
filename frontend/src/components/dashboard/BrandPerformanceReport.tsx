@@ -4,7 +4,7 @@
  * Mengikuti struktur PlatformDetailView untuk layout full-width yang konsisten
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -74,9 +74,28 @@ export function BrandPerformanceReport() {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<BrandPerformanceResponse | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<BrandPerformanceItem | null>(null);
-  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
+  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'custom'>('monthly');
+
+  // Custom date range state
+  const [customFrom, setCustomFrom] = useState<string>('');
+  const [customTo, setCustomTo] = useState<string>('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const datePickerRef = useRef<HTMLDivElement>(null);
 
   const itemsPerPage = 10;
+
+  // Close date picker on outside click (reused pattern from BrandHistoricalComparison.tsx)
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (datePickerRef.current && !datePickerRef.current.contains(e.target as Node)) {
+        setShowDatePicker(false);
+      }
+    }
+    if (showDatePicker) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showDatePicker]);
 
   // Fetch data from API
   useEffect(() => {
@@ -84,7 +103,20 @@ export function BrandPerformanceReport() {
       setLoading(true);
       setError(null);
       try {
-        const result = await getBrandPerformance({ period });
+        const params: Parameters<typeof getBrandPerformance>[0] = {};
+
+        if (period === 'custom') {
+          // When Custom is selected, send from/to if both are set
+          if (customFrom && customTo) {
+            params.from = customFrom;
+            params.to = customTo;
+          }
+        } else {
+          // For preset periods, send period only
+          params.period = period;
+        }
+
+        const result = await getBrandPerformance(params);
         setData(result);
       } catch (err) {
         console.error('Failed to fetch brand performance data:', err);
@@ -94,7 +126,7 @@ export function BrandPerformanceReport() {
       }
     }
     fetchData();
-  }, [period]);
+  }, [period, customFrom, customTo]);
 
   // Filter brands based on search
   const filteredBrands = (data?.brands ?? []).filter(brand =>
@@ -108,10 +140,16 @@ export function BrandPerformanceReport() {
     currentPage * itemsPerPage
   );
 
-  // Calculate date range string
+  // Date range calculations for header display
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-  const dateRange = `${formatDateFromDate(firstDay)} - ${formatDateFromDate(now)}`;
+
+  // Calculate date range label for header display
+  const hasCustomRange = customFrom && customTo;
+  const isCustomSelected = period === 'custom';
+  const dateRange = hasCustomRange && isCustomSelected
+    ? `${formatDateFromDate(new Date(customFrom))} - ${formatDateFromDate(new Date(customTo))}`
+    : `${formatDateFromDate(firstDay)} - ${formatDateFromDate(now)}`;
 
   const formatRupiah = (num: number) => {
     if (num >= 1000000) {
@@ -674,12 +712,16 @@ export function BrandPerformanceReport() {
             margin: 0,
           }}>Detail Performa Brand</h4>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            {/* Period Filter */}
+            {/* Period Filter with Custom Date Range */}
             <div style={{ display: 'flex', gap: '4px' }}>
               {(['daily', 'weekly', 'monthly'] as const).map((p) => (
                 <button
                   key={p}
-                  onClick={() => { setPeriod(p); setCurrentPage(1); }}
+                  onClick={() => {
+                    setPeriod(p);
+                    setCurrentPage(1);
+                    setShowDatePicker(false);
+                  }}
                   style={{
                     padding: '6px 12px',
                     borderRadius: '6px',
@@ -696,7 +738,171 @@ export function BrandPerformanceReport() {
                   {p === 'daily' ? 'Harian' : p === 'weekly' ? 'Mingguan' : 'Bulanan'}
                 </button>
               ))}
+              <button
+                onClick={() => {
+                  setPeriod('custom');
+                  setCurrentPage(1);
+                  setShowDatePicker((v) => !v);
+                }}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid',
+                  borderColor: period === 'custom' ? 'var(--color-primary)' : 'var(--color-border)',
+                  background: period === 'custom' ? 'var(--color-primary)' : 'white',
+                  color: period === 'custom' ? 'white' : 'var(--color-ink-muted)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                }}
+              >
+                Custom
+              </button>
             </div>
+
+            {/* Date Picker Dropdown (reused pattern from BrandHistoricalComparison.tsx lines 374-470) */}
+            {period === 'custom' && (
+              <div style={{ position: 'relative' }} ref={datePickerRef}>
+                <button
+                  onClick={() => setShowDatePicker((v) => !v)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '8px 16px',
+                    background: hasCustomRange ? 'var(--color-primary-tint)' : 'var(--color-surface)',
+                    border: `1px solid ${hasCustomRange ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    color: 'var(--color-ink)',
+                    transition: 'all 150ms ease',
+                  }}
+                >
+                  <Calendar size={18} style={{ color: 'var(--color-ink-muted)' }} />
+                  {hasCustomRange
+                    ? `${formatDateFromDate(new Date(customFrom))} - ${formatDateFromDate(new Date(customTo))}`
+                    : 'Pilih Tanggal'}
+                  {hasCustomRange && (
+                    <span style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      background: 'var(--color-primary)',
+                      color: 'white',
+                      padding: '2px 6px',
+                      borderRadius: '999px',
+                    }}>
+                      CUSTOM
+                    </span>
+                  )}
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--color-ink-muted)' }}>
+                    expand_more
+                  </span>
+                </button>
+
+                {showDatePicker && (
+                  <div style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    background: 'white',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '12px',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                    padding: '16px',
+                    zIndex: 200,
+                    minWidth: '280px',
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-ink)' }}>
+                        Pilih Tanggal
+                      </span>
+                      <button
+                        onClick={() => setShowDatePicker(false)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-ink-muted)', display: 'flex', padding: '2px' }}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+
+                    {/* Reset to preset button */}
+                    <button
+                      onClick={() => {
+                        setCustomFrom('');
+                        setCustomTo('');
+                        setPeriod('monthly');
+                        setShowDatePicker(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '8px 12px',
+                        marginBottom: '12px',
+                        background: 'var(--color-surface-sunken)',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        fontWeight: 500,
+                        color: 'var(--color-ink)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      Kembali ke Rentang Default
+                    </button>
+
+                    <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
+                      <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
+                        Rentang Kustom
+                      </p>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <label style={{ fontSize: '12px', color: 'var(--color-ink-muted)', minWidth: '28px' }}>Dari</label>
+                          <input
+                            type="date"
+                            value={customFrom}
+                            onChange={(e) => setCustomFrom(e.target.value)}
+                            style={{
+                              flex: 1,
+                              padding: '6px 8px',
+                              border: '1px solid var(--color-border)',
+                              borderRadius: '6px',
+                              fontSize: '12px',
+                              fontFamily: 'inherit',
+                              color: 'var(--color-ink)',
+                            }}
+                          />
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <label style={{ fontSize: '12px', color: 'var(--color-ink-muted)', minWidth: '28px' }}>Sampai</label>
+                          <input
+                            type="date"
+                            value={customTo}
+                            onChange={(e) => setCustomTo(e.target.value)}
+                            style={{
+                              flex: 1,
+                              padding: '6px 8px',
+                              border: '1px solid var(--color-border)',
+                              borderRadius: '6px',
+                              fontSize: '12px',
+                              fontFamily: 'inherit',
+                              color: 'var(--color-ink)',
+                            }}
+                          />
+                        </div>
+                      </div>
+                      {customFrom && customTo && customTo < customFrom && (
+                        <p style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px' }}>
+                          Tanggal akhir harus setelah tanggal mulai.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Search */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
               <Search size={18} style={{ position: 'absolute', left: '12px', color: 'var(--color-ink-muted)' }} />
