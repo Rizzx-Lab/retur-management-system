@@ -154,6 +154,8 @@ Route::middleware(['auth:sanctum', 'role:atasan'])->group(function () {
             ->name('unresolved-ongkir-kota');
         Route::get('/brand-performance', [BrandPerformanceController::class, 'index'])
             ->name('brand-performance');
+        Route::get('/brand-performance/history', [BrandPerformanceController::class, 'historical'])
+            ->name('brand-performance.history');
     });
 
     // Enum CRUD (brand, platform, ekspedisi, jenis_shipping) -- dipakai Dashboard
