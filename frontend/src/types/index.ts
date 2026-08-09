@@ -400,6 +400,8 @@ export interface EnumBrand {
   slug?: string;
   kategori?: string;
   is_active: boolean;
+  created_at?: string;
+  produk_count?: number;
 }
 
 export interface EnumPlatform {
