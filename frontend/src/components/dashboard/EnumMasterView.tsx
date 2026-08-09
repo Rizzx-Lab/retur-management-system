@@ -49,10 +49,20 @@ export function BrandView() {
       // Calculate stats
       const activeBrands = brandData.filter((b: EnumBrand) => b.is_active);
 
+      // Count brands created this month (compare year and month)
+      const now = new Date();
+      const thisMonth = now.getMonth();
+      const thisYear = now.getFullYear();
+      const newThisMonth = brandData.filter((b: EnumBrand) => {
+        if (!b.created_at) return false;
+        const created = new Date(b.created_at);
+        return created.getMonth() === thisMonth && created.getFullYear() === thisYear;
+      }).length;
+
       setStats({
         total: brandData.length,
         active: activeBrands.length,
-        newThisMonth: Math.min(2, brandData.length), // Placeholder
+        newThisMonth: newThisMonth,
       });
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Gagal memuat data.');
@@ -347,7 +357,7 @@ export function BrandView() {
                   </td>
                   <td className="brand-table__td">
                     <span className="brand-product-count">
-                      {Math.floor(Math.random() * 50 + 10)} Items
+                      {brand.produk_count ?? 0} Items
                     </span>
                   </td>
                   <td className="brand-table__td">

@@ -71,6 +71,7 @@ class EnumController extends Controller
      * GET /api/enums/brand/list - List all brands (including inactive, for management)
      *
      * Always ordered by id ascending. Supports search on nama.
+     * Includes real produk_count from master_produk and created_at for stats.
      */
     public function brandList(Request $request): JsonResponse
     {
@@ -86,9 +87,13 @@ class EnumController extends Controller
             $query->where('nama', 'like', '%' . $search . '%');
         }
 
+        // Eager load produk count using withCount (avoids N+1 query problem)
+        // Alias 'as produk_count' to match frontend field name
+        $query->withCount(['masterProduk as produk_count']);
+
         return response()->json([
             'success' => true,
-            'data' => $query->orderBy('id', 'asc')->get(['id', 'nama', 'slug', 'kategori', 'is_active']),
+            'data' => $query->orderBy('id', 'asc')->get(['id', 'nama', 'slug', 'kategori', 'is_active', 'created_at']),
         ]);
     }
 
