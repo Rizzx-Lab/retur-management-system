@@ -310,28 +310,27 @@ export function BrandView() {
               <th className="brand-table__th">Brand</th>
               <th className="brand-table__th">Kategori</th>
               <th className="brand-table__th">Produk</th>
-              <th className="brand-table__th">Integrasi</th>
               <th className="brand-table__th brand-table__th--right">Aksi</th>
             </tr>
           </thead>
           <tbody className="brand-table__body">
             {loading ? (
               <tr>
-                <td colSpan={5} className="brand-table__loading">
+                <td colSpan={4} className="brand-table__loading">
                   <div className="spinner" />
                   Memuat...
                 </td>
               </tr>
             ) : brands.length === 0 ? (
               <tr>
-                <td colSpan={5} className="brand-table__empty">
+                <td colSpan={4} className="brand-table__empty">
                   <Package size={48} />
                   <p>Belum ada brand. Tambahkan brand pertama Anda.</p>
                 </td>
               </tr>
             ) : filteredBrands.length === 0 ? (
               <tr>
-                <td colSpan={5} style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
+                <td colSpan={4} style={{ padding: '60px', textAlign: 'center', color: 'var(--color-ink-muted)' }}>
                   <Package size={48} style={{ marginBottom: '12px', opacity: 0.5 }} />
                   <p>Tidak ada brand yang cocok dengan filter.</p>
                 </td>
@@ -360,16 +359,6 @@ export function BrandView() {
                       {brand.produk_count ?? 0} Items
                     </span>
                   </td>
-                  <td className="brand-table__td">
-                    <div className="brand-integrations">
-                      <div className="brand-integration brand-integration--shopee">
-                        <span>S</span>
-                      </div>
-                      <div className="brand-integration brand-integration--tokopedia">
-                        <span>T</span>
-                      </div>
-                    </div>
-                  </td>
                   <td className="brand-table__td brand-table__td--right">
                     <div className="brand-actions">
                       <button
@@ -378,12 +367,6 @@ export function BrandView() {
                         onClick={() => openEdit(brand)}
                       >
                         <Pencil size={16} />
-                      </button>
-                      <button
-                        className="brand-action-btn"
-                        title="Lihat Produk"
-                      >
-                        <Package size={16} />
                       </button>
                       <button
                         className="brand-action-btn brand-action-btn--danger"
